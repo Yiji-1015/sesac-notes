@@ -1,7 +1,7 @@
 # RAG 서비스: 질문에 맞는 조각을 찾아, 그 조각만 근거로 답하고, 출처를 붙여 돌려줘요. 이 파일 하나로 실행돼요.
 # 노트의 단계 번호가 이 파일의 번호 주석과 1:1로 맞아요.
-# 검색 대상: 문서 읽기 → Chunking → 인덱싱 쪽에서 만든 가람 도서관 조각 12개 (../ingest/out/chunks.json)
-# 검색은 intfloat/multilingual-e5-small(이 PC에 받아 둔 것)로 메모리에서 해요. 실제로는 인덱싱 쪽 ⑱의 pgvector 검색 자리예요.
+# 검색 대상: 가람 도서관(가상의 도서관) 안내문을 나눈 조각 12개 (../ingest/out/chunks.json, 나누는 과정은 Chunking 쪽)
+# 검색은 intfloat/multilingual-e5-small(이 PC에 받아 둔 것)로 메모리에서 해요. 실제로는 인덱싱 쪽 ⑤의 pgvector 검색 자리예요.
 # 답을 쓰는 모델 자리는 미리 정한 답을 돌려주는 함수(fake_llm)예요. 실제로는 ChatOpenAI 같은 Chat Model이 들어가요. 키도 비용도 없어요.
 # 줄 끝의 "#@N" 표시는 노트가 "이 줄은 N단계에서 추가됨"을 알기 위한 표시예요(실행과 무관).
 

@@ -2,7 +2,7 @@
 
 노트를 쓰거나 고치기 전에 이 파일을 먼저 읽어요. 다른 사람이나 AI에게 작업을 맡길 때도 **이 파일 전체를 함께 넘겨요.** 일부만 넘기면 빠진 규칙이 다시 어긋나요 (실제로 "·" 금지를 빼고 넘겼다가 전부 다시 고친 적이 있어요).
 
-기준 페이지는 `topics/backend/document-reading.html`, `chunking.html`, `indexing.html` 세 쪽이에요 (Day24 문서 적재). 세 쪽이 `examples/ingest/ingest.py` 파일 하나를 ①~⑱로 함께 키워요.
+기준 페이지는 `topics/backend/document-reading.html`, `chunking.html`, `indexing.html` 세 쪽이에요 (Day24 문서 적재). 쪽마다 따로 실행되는 예제 파일 하나(`examples/ingest/read_docs.py`, `chunk_docs.py`, `index_docs.py`)를 ①부터 키워요. 앞 쪽의 결과는 입력 파일(`out/units.json`, `out/chunks.json`)로만 받아요.
 
 ---
 
@@ -234,7 +234,7 @@
 
 - 주제 페이지의 파일 위치와 주소 규칙. 지금은 `topics/<갈래>/<주제>.html`로 시험 중이에요. 공통 화면 코드는 `topics/steps.js`, `topics/steps.css`이고, 단계별 실행은 `tools/stepcode.py`가 맡아요.
 - 옛 Day 페이지를 옮기는 순서와, 옮긴 뒤 옛 주소를 어떻게 남길지
-- (정함, 2026-11-26) 여러 쪽을 하나의 자라는 코드로 잇지 않아요(5.1 '쪽 하나로 서요'). RAG 네 쪽은 2026-11-26에 떼어 냈어요. 아직 이어진 쪽: 문서 적재 세 쪽(`examples/ingest/ingest.py`).
+- (정함, 2026-11-26) 여러 쪽을 하나의 자라는 코드로 잇지 않아요(5.1 '쪽 하나로 서요'). RAG 네 쪽은 2026-11-26에, 문서 적재 세 쪽(옛 `examples/ingest/ingest.py` ①~⑱)은 2026-11-30에 떼어 냈어요. 메인에도 '몇 쪽 중 몇 쪽', '코드 하나로 이어짐' 같은 묶음 표시를 두지 않아요.
 - 저장소 공개 여부. GitHub 무료 플랜은 private 저장소로 Pages를 띄울 수 없어서, 선택지는 셋이에요.
   - **GitHub Pro(유료)**: private 저장소로도 Pages를 띄울 수 있어요. 다만 사이트 자체는 여전히 공개이고, 코드만 숨겨져요.
   - **private으로 바꾸고 내 PC에서만 보기**: 정적 HTML이라 `index.html`을 바로 열면 돼요. 다른 AI에게 링크로 읽히는 건 안 돼요.

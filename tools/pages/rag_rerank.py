@@ -292,7 +292,7 @@ K.build(ROOT / "topics" / "backend" / "rag-rerank.html", title="RAG 검색 고�
         libs_note="<code>search</code>, <code>find_id</code>, <code>rank_of</code>, <code>diagnose</code>, <code>fake_llm</code>, <code>check_rewrite</code>, <code>rewrite</code>, <code>search_now</code>, <code>expand</code>, <code>multi_search</code>, <code>rerank</code>, <code>find</code>, <code>timed</code>은 이 파일 안에서 정의한 함수예요.",
         next_rows=[("<a href=\"rag-service.html\">RAG 서비스</a>", "찾은 조각으로 출처가 붙은 답을 만드는 전체 흐름"), ("<a href=\"embedding.html\">Embedding과 Vector Search</a>", "①의 벡터 검색 (Bi-Encoder)"),
                    ("<a href=\"rag-eval.html\">RAG 평가</a>", "질문을 많이 모아 숫자로 재기"), ("<a href=\"llm-judge.html\">LLM으로 답 채점하기</a>", "다시 쓰기와 답을 따로 재기"),
-                   ("<a href=\"indexing.html\">문서 적재 3. 인덱싱</a>", "판 번호와 metadata")],
+                   ("<a href=\"indexing.html\">인덱싱</a>", "판 번호와 metadata")],
         sources=["다루는 범위: Day27 (2026-11-24) LangChain RAG, Query Rewrite, Expansion, Multi-query, Candidate Retrieval, Cross-Encoder Reranking, Before/After 비교와 Latency. 회의실 예약 예시 대신 이 노트의 가람 도서관 스터디룸으로 같은 흐름을 다시 만들었어요. 서비스와 API 연결은 실습 프로젝트의 몫이라 이 쪽에서는 빼고 '실제로 할 때'에 적었어요",
                  "예제: <code>examples/rag_rerank/search_fix.py</code> (이 파일 하나로 실행돼요). 조각은 <code>examples/ingest/out/chunks.json</code>과 <code>examples/rag/data/more_chunks.json</code>(<code>tools/make_rag_more.py</code>로 만든 가상 안내문)",
                  f"결과 값: <code>tools/pages/rag_rerank.py</code>가 단계별로 실제 실행한 결과 ({ENV}). 가짜 LLM의 다시 쓰기는 미리 정한 값이고, 검색 순위, 재정렬 점수, 시간은 실행 값이에요. 시간은 실행할 때마다 조금씩 달라요",

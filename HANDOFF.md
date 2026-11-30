@@ -19,7 +19,7 @@
 - 페이지에 나오는 숫자, 표, 그림은 모두 빌드할 때 예제를 실제로 돌려서 얻은 값이에요.
   - 풀이 문장 속 실행 결과 숫자도 f-string으로 실행 값을 넣어요. 설정 값(학습률 등), 데이터 크기, 수학 상수만 글로 써요.
   - "가장 높아요" 같은 말로 쓴 주장은 `S.claim(조건, "설명")`(`tools/stepcode.py`)으로 검사해요. 값이 바뀌어 주장이 틀리면 빌드가 멈춰요. 그러면 글을 고치면 돼요.
-  - 손으로 쓴 HTML인 문서 적재 세 쪽(`document-reading`, `chunking`, `indexing`)은 아직 이 검사가 없어요.
+  - 손으로 쓴 HTML인 세 쪽(`document-reading`, `chunking`, `indexing`)은 아직 이 검사가 없어요.
 - 본문에는 강의 이야기를 쓰지 않아요. 출처는 각 페이지 맨 아래 "원본 자료"에만 적어요.
 - 옛 `notes/dayNN.html`은 아직 남아 있어요. `tools/build_llms.py`(→ `all-notes.md`, `llms.txt`)는 아직 옛 노트만 읽어요.
 
@@ -130,6 +130,18 @@
 - 빌드: `C:/practice_assignment/.venv/Scripts/python.exe tools/pages/principles.py` (몇 초, GPU와 DB 필요 없음). 필요한 패키지는 pydantic, httpx, python-dotenv
 - 새 원칙을 넣을 때: 이미 어겨 본 장면이 있으면 링크만, 없으면 예제 단계 하나. 조건이 붙는 원칙(대체 경로는 드러나게, 남의 응답은 필요한 것만 엄격하게, 재시도는 멱등할 때만)은 조건까지 같이 적어요
 
+### 문서 읽기, Chunking, 인덱싱을 쪽마다 혼자 서게 나눔 (2026-11-30)
+
+- 사용자 질문: 메인의 "문서 적재 (3쪽, 코드 하나로 이어짐)"이 꼭 있어야 하나, 안 이어지게 할 수 없나. RAG 네 쪽과 같은 이유(STYLE.md 5.1 "쪽 하나로 서요")로 나눴어요
+- `examples/ingest/ingest.py`(①~⑱)를 지우고 세 파일로: `read_docs.py`(①~⑦, raw/ → out/units.json), `chunk_docs.py`(①~⑥, out/units.json → out/chunks.json), `index_docs.py`(①~⑤, out/chunks.json → PostgreSQL). 쪽 사이에 오가는 건 입력 파일뿐이에요
+  - 세 파일을 따로 돌린 결과(units.json, chunks.json, dropped.json)가 옛 파일의 결과와 바이트까지 같은 걸 확인했어요. 쪽의 실행 결과 값도 번호만 바뀌고 모두 같아요
+  - `out/units.json`도 무시 목록에 걸려 있어서 `git add -f`로 올렸어요(Chunking 쪽의 입력)
+- 생성기(`tools/io_ingest.py`, `io_chunking.py`, `io_indexing.py`)는 임시 폴더에 입력 파일을 넣고(`stepcode.workdir(EX, setup=...)`) 그 쪽 파일만 돌려요. "14일 → 21일" 실험은 원문(raw/) 대신 units.json의 guide.md 글을 고쳐서 해요. 인덱싱의 판 2 조각은 고친 units.json으로 `chunk_docs.py`를 실제로 돌려 만들어요
+- 쪽의 HTML(손으로 쓴 것)은 번호를 바꾸고(Chunking ⑧~⑬ → ①~⑥, 인덱싱 ⑭~⑱ → ①~⑤), "1쪽, 2쪽, 3쪽" 말을 쪽 이름으로, 앞 쪽 결과는 "입력"으로 바꿨어요. 머리의 "문서 적재 2/3쪽" 줄은 다른 쪽처럼 "백엔드 > 검색과 RAG"로
+- 다른 곳: 만들 때 지킬 것의 장면 링크 `indexing#s17` → `#s4`, RAG 서비스와 검색 고치기, Embedding 쪽의 "문서 적재 1~3쪽", "문서 적재 3. 인덱싱" 글
+- 빌드: `tools/io_ingest.py`(OCR 필요), `tools/io_chunking.py`, `NOTES_PG_ENV=<.env> tools/io_indexing.py`(노트 전용 DB를 만들었다 지워요). 모두 `HF_HUB_OFFLINE=1`
+- 아직 이어진 쪽(같은 문제): 머신러닝 기초 1~3쪽이 `examples/ml/requests_model.py` 하나(①~⑰)를 나눠 써요. 강화학습, 데이터 분석 기초처럼 "N쪽 ⑥" 식으로 앞 쪽 단계를 가리키는 말이 남은 쪽도 있어요
+
 ### RAG 네 쪽을 혼자 서게 다시 씀 (2026-11-26)
 
 - 사용자 피드백: "실습 코드와 무리하게 이으려니 더 어렵고 복잡하다. 실습 코드를 몰라도 이해되게." 그래서 RAG 서비스, 검색 고치기, RAG 평가, AI Agent가 `examples/rag/rag_service.py` 하나(①~㉜, 1,041줄)를 이어 키우던 것을 **쪽마다 따로 실행되는 예제**로 바꿨어요(STYLE.md 5.1 "쪽 하나로 서요")
@@ -137,7 +149,7 @@
 - 뺀 것: 가짜 HTTP 서버(MockTransport, Responses API 모양), 응답 묶음(raw, parsed, parsing_error), state 키 규칙, 요청 모델과 켜고 끄는 값, 매 쪽의 FastAPI 단계, PostgreSQL 연결, create_agent. 필요한 설명은 각 쪽 '실제로 할 때'에 글로 남겼어요
 - LLM 자리는 모두 '미리 정한 답을 돌려주는 함수'예요(RAG 서비스 `fake_llm`, 검색 고치기 `fake_llm`, AI Agent `fake_model`). RAG 평가는 답 문장을 검토표에서 그대로 써요
 - 만들 때 지킬 것(`principles.py`)의 장면 링크를 새 번호로 바꿨어요. RAG 서비스 ⑥의 "langchain-openai 판에 따라 깨진 JSON이 예외로 온다" 장면은 사라져서, '판을 적어 두기' 원칙은 RAG 평가 ①(묶음의 판과 조각의 판)으로 잇게 바꿨어요
-- 남은 일: 문서 적재 세 쪽(`examples/ingest/ingest.py` ①~⑱)도 아직 코드 하나를 나눠 써요
+- 문서 적재 세 쪽도 2026-11-30에 떼어 냈어요(바로 위 절)
 
 ### Day29 (2026-11-26) AI Agent Fundamentals와 Tool Calling
 
@@ -158,7 +170,7 @@
 - 실제로 나온 결과: 후보 Recall은 셋 다 0.92(Q05 상호대차는 후보 밖), Context Recall@3 0.73 → 0.88, MRR 0.76 → 0.92, Q10은 재정렬로 nDCG가 조금 내려감, 숫자 규칙은 Q12는 잡고 Q04는 놓치고 Q05는 헛통과, 핵심 사실 글자 대조는 Q09에 0, 충실성 평균 0.92로 기준은 넘었지만 근거 없는 답 둘 때문에 품질 기준에서 막힘
 - 단계 번호를 ⑳ 너머로 늘린 것(`tools/stepcode.py`, `tools/pagekit.py`, `topics/steps.js`가 ㉑~㉟를 받음)은 그대로 둬요
 - 빌드: `HF_HUB_OFFLINE=1 C:/practice_assignment/.venv/Scripts/python.exe tools/pages/rag_eval.py` (1분 안쪽, GPU 필요). 시간 값은 실행마다 조금 달라요
-- `examples/ingest/out/chunks.json`은 무시 목록(`examples/*/out/`)에 걸려 있어서 `git add -f`로 올려 뒀어요
+- `examples/ingest/out/chunks.json`과 `units.json`은 무시 목록(`examples/*/out/`)에 걸려 있어서 `git add -f`로 올려 뒀어요
 - 원본: `강의자료-원본/Day28_20261125_RAG_Evaluation_Debugging.html` (내용은 `globalThis.LECTURE_DATA` JSON 안). 용어 `terms/day28.json`, 용어집의 Day28 링크는 이 쪽으로
 
 ### Day27 (2026-11-24) LangChain RAG와 Reranking

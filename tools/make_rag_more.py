@@ -2,7 +2,7 @@
 
 인덱싱 쪽의 조각 12개(examples/ingest/out/chunks.json)만으로는 후보 수와 재정렬의 차이가 잘 보이지 않아서,
 같은 도서관의 안내 조각을 더 썼다. 내용은 이 노트용으로 지어낸 가상 자료다.
-chunk_id는 인덱싱 쪽(examples/ingest/ingest.py ⑪)과 같은 방식으로 내용에서 만든다.
+chunk_id는 Chunking 쪽(examples/ingest/chunk_docs.py ④)과 같은 방식으로 내용에서 만든다.
 실행: python tools/make_rag_more.py  →  examples/rag/data/more_chunks.json
 """
 import hashlib

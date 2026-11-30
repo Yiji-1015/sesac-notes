@@ -14522,7 +14522,7 @@ top_k, search는 이 파일 안에서 정의한 함수예요.
 
 | 주제 | 연결 |
 |---|---|
-| 문서 적재 1~3쪽 | 실제 문서를 조각으로 나눠 이 방식으로 넣고 검색하기 |
+| 문서 읽기, Chunking, 인덱싱 | 실제 문서를 조각으로 나눠 이 방식으로 넣고 검색하기 |
 | PostgreSQL 기초 | B-tree 인덱스와 실행 계획 |
 
 ### 원본 자료
@@ -14540,7 +14540,7 @@ top_k, search는 이 파일 안에서 정의한 함수예요.
 ---
 
 ## 문서 읽기: 여러 형식의 파일을 깨끗한 글로
-_문서 적재 1/3쪽 | 다음:_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/document-reading.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/ingest/ingest.py
+_백엔드 > 검색과 RAG_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/document-reading.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/ingest/read_docs.py
 
 
 ### 💡 한 문장으로
@@ -14755,7 +14755,7 @@ PDF 안의 글자는 "이 쪽의 이 위치에 이 글자를 그려라"는 명�
 
 이 단계까지 실행하면
 
-examples/ingest/ingest.py
+examples/ingest/read_docs.py
 
 이 단계에서 추가된 줄앞 단계에서 만든 줄
 
@@ -14792,7 +14792,7 @@ read_text_file, read_html, read_pdf, read_scan, clean은 이 파일 안에서 �
 
 | 주제 | 연결 |
 |---|---|
-| 2쪽 Chunking | 여기서 만든 글을 검색할 조각으로 나누기 |
+| Chunking | 여기서 만든 글을 검색할 조각으로 나누기 |
 | OCR과 문서 구조화 | 흐린 스캔을 OCR 전에 다듬는 방법 |
 
 ### 원본 자료
@@ -14801,7 +14801,7 @@ read_text_file, read_html, read_pdf, read_scan, clean은 이 파일 안에서 �
 
 - 예제 문서: examples/ingest/raw/. 이 노트용으로 직접 만든 가상 자료이고, tools/make_ingest_examples.py로 다시 만들 수 있어요.
 
-- 전체 코드: examples/ingest/ingest.py (그대로 실행 가능)
+- 전체 코드: examples/ingest/read_docs.py (이 파일 하나로 실행돼요. 결과는 out/units.json)
 
 - 결과 값: tools/io_ingest.py가 코드를 단계별로 실제 실행해 만든 topics/backend/document-reading-data.js. 실행 환경
 
@@ -14810,7 +14810,7 @@ read_text_file, read_html, read_pdf, read_scan, clean은 이 파일 안에서 �
 ---
 
 ## Chunking: 글을 검색할 조각으로 나누기
-_문서 적재 2/3쪽 | 이전:_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/chunking.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/ingest/ingest.py
+_백엔드 > 검색과 RAG_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/chunking.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/ingest/chunk_docs.py
 
 
 ### 💡 한 문장으로
@@ -14821,7 +14821,7 @@ Chunking은 긴 글을 질문 하나에 답할 수 있는 짧은 조각으로 �
 
 RAG는 질문이 오면 관련 글을 찾아서 LLM에게 근거로 붙여 주는 방식이에요. 여기서 검색은 "질문과 가장 비슷한 텍스트를 찾는 일"이고, 비슷한지는 보통 텍스트를 숫자 목록(벡터)으로 바꿔서 비교해요.
 
-이 쪽의 입력은 1쪽에서 정리한 글 7개예요.
+이 쪽의 입력은 가상의 「가람 도서관」 안내문 7개에서 본문만 꺼내 정리해 둔 글이에요(out/units.json). 글마다 어느 파일의 어디에서 나왔는지(file, where)와 정리된 본문(clean)이 있어요. 파일에서 글을 꺼내는 과정은 문서 읽기에서 다뤄요.
 
 그런데 찾아서 넘기는 단위를 이 글 통째로 하면 문제가 세 가지 생겨요. 이 중 guide.md로 확인해 볼게요.
 
@@ -14829,7 +14829,7 @@ RAG는 질문이 오면 관련 글을 찾아서 LLM에게 근거로 붙여 주�
 
 #### 이유 1. 모델이 한 번에 읽을 수 있는 길이에 한도가 있어요
 
-텍스트를 벡터로 바꾸는 모델을 Embedding 모델이라고 해요. 이 모델은 입력 길이에 상한이 있고, 길이는 글자가 아니라 토큰으로 세요. 토큰은 모델이 글을 읽는 단위로, 단어를 더 잘게 쪼갠 조각이에요 (⑨에서 실제로 쪼개 봐요). 예를 들어 한국어를 지원하는 Embedding 모델 multilingual-e5-small은 512토큰을 넘는 부분을 잘라 버려요 (공식 문서 값).
+텍스트를 벡터로 바꾸는 모델을 Embedding 모델이라고 해요. 이 모델은 입력 길이에 상한이 있고, 길이는 글자가 아니라 토큰으로 세요. 토큰은 모델이 글을 읽는 단위로, 단어를 더 잘게 쪼갠 조각이에요 (②에서 실제로 쪼개 봐요). 예를 들어 한국어를 지원하는 Embedding 모델 multilingual-e5-small은 512토큰을 넘는 부분을 잘라 버려요 (공식 문서 값).
 
 예제 글은 짧아서 한 번에 들어가지만, 실제 문서는 한도의 수십 배예요. 통째로 넣으면 앞부분만 벡터에 반영되고 나머지는 검색에서 아예 사라져요.
 
@@ -14851,13 +14851,13 @@ RAG는 질문이 오면 관련 글을 찾아서 LLM에게 근거로 붙여 주�
 
 한도는 512가 아니라 64토큰으로 잡았어요. 예제 글이 짧아서, 512로 두면 다시 자를 일이 없어 과정이 보이지 않거든요. 실제로는 모델 한도 안에서 검색이 잘 되는 크기를 실험해서 정해요.
 
-아래에서 ⑧부터 ⑬까지 한 단계씩 따라가요. 번호가 ⑧부터인 건 1쪽의 코드(①~⑦)에 이어서 같은 파일이 계속 자라기 때문이에요. 오른쪽 코드에서 1쪽 부분은 접혀 있고, 눌러서 펼칠 수 있어요.
+아래에서 ①부터 ⑥까지 한 단계씩 따라가요. 코드는 chunk_docs.py 파일 하나이고, 입력 units.json만 있으면 혼자 돌아요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
-코드의 ⑧ 부분
+코드의 ① 부분
 
-#### ⑧ 제목으로 나누기
+#### ① 제목으로 나누기
 
 글 안의 제목 줄을 찾아서, 제목과 다음 제목 사이를 한 섹션으로 묶어요.
 
@@ -14869,9 +14869,9 @@ RAG는 질문이 오면 관련 글을 찾아서 LLM에게 근거로 붙여 주�
 
 글마다 제목 모양이 달라요
 
-Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 찾도록 규칙을 만들고, 제목이 없는 글(공지, 웹페이지, 스캔본)은 글 전체를 한 섹션으로 둬요. 어차피 짧아서, 길면 ⑩에서 다시 잘라요.
+Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 찾도록 규칙을 만들고, 제목이 없는 글(공지, 웹페이지, 스캔본)은 글 전체를 한 섹션으로 둬요. 어차피 짧아서, 길면 ③에서 다시 잘라요.
 
-하나 더 볼 게 있어요. 회원 규정은 첫 제목(제1조) 앞에도 글이 있어요. 1쪽에서 다 지우지 못한 머리말 "가람 도서관 회원 규정"이에요. 이것도 일단 섹션으로 두고, ⑫에서 다시 만나요.
+하나 더 볼 게 있어요. 회원 규정은 첫 제목(제1조) 앞에도 글이 있어요. 글을 정리할 때 다 지우지 못한 머리말 "가람 도서관 회원 규정"이에요. 이것도 일단 섹션으로 두고, ⑤에서 다시 만나요.
 
 코드 읽기
 
@@ -14886,15 +14886,15 @@ Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 �
 
 이 단계까지 실행하면
 
-코드의 ⑨ 부분
+코드의 ② 부분
 
-#### ⑨ 토큰 세기
+#### ② 토큰 세기
 
 섹션마다 토큰이 몇 개인지 세요.
 
 한 줄을 실제로 토큰으로 나눠 보면 이래요.
 
-글자 수와 토큰 수는 1:1이 아니에요. 글을 토큰으로 쪼개는 도구를 Tokenizer라고 하는데, 모델마다 쪼개는 방식이 달라요. 그래서 길이 검사는 실제로 쓸 모델의 Tokenizer로 해야 해요. 여기서는 3쪽에서 벡터를 만들 Embedding 모델 intfloat/multilingual-e5-small의 Tokenizer로 세요.
+글자 수와 토큰 수는 1:1이 아니에요. 글을 토큰으로 쪼개는 도구를 Tokenizer라고 하는데, 모델마다 쪼개는 방식이 달라요. 그래서 길이 검사는 실제로 쓸 모델의 Tokenizer로 해야 해요. 여기서는 나중에 벡터를 만들 때 쓸 Embedding 모델 intfloat/multilingual-e5-small의 Tokenizer로 세요.
 
 코드 읽기
 
@@ -14906,9 +14906,9 @@ Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 �
 
 이 단계까지 실행하면
 
-코드의 ⑩ 부분
+코드의 ③ 부분
 
-#### ⑩ 긴 섹션만 줄 단위로 다시 묶기
+#### ③ 긴 섹션만 줄 단위로 다시 묶기
 
 한도를 넘은 섹션만, 줄을 하나씩 담다가 한도에 닿으면 새 조각을 시작해요.
 
@@ -14927,15 +14927,15 @@ Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 �
 
 🔁 바꿔 보기: MAX_TOKENS를 64에서 40으로 줄이면 조각은 몇 개가 될까?
 
-먼저 예상해 보고 펼쳐 보세요. 힌트: ⑨의 토큰 수를 보세요.
+먼저 예상해 보고 펼쳐 보세요. 힌트: ②의 토큰 수를 보세요.
 
-코드의 ⑪ 부분
+코드의 ④ 부분
 
-#### ⑪ 조각 기록 만들기
+#### ④ 조각 기록 만들기
 
 조각마다 ID, 출처(파일, 쪽, 제목), 글 안의 위치, 토큰 수, 본문을 한 기록으로 묶어요.
 
-검색 결과로 조각이 나왔을 때 "이게 어디서 왔지?"를 되짚으려면 출처와 위치가 있어야 하고, 같은 조각을 두 번 저장하지 않으려면 내용으로 정해지는 ID가 있어야 해요. ID는 1쪽 ①에서 본 SHA-256 지문으로 만들어요. 여기에 파일, 쪽, 위치, 본문을 합친 글을 넣어요.
+검색 결과로 조각이 나왔을 때 "이게 어디서 왔지?"를 되짚으려면 출처와 위치가 있어야 하고, 같은 조각을 두 번 저장하지 않으려면 내용으로 정해지는 ID가 있어야 해요. ID는 내용으로 만드는 짧은 지문, SHA-256으로 만들어요(같은 내용이면 언제나 같은 값, 한 글자만 달라도 다른 값). 여기에 파일, 쪽, 위치, 본문을 합친 글을 넣어요.
 
 코드 읽기
 
@@ -14951,9 +14951,9 @@ Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 �
 
 먼저 예상해 보고 펼쳐 보세요.
 
-코드의 ⑫ 부분
+코드의 ⑤ 부분
 
-#### ⑫ 검사하기
+#### ⑤ 검사하기
 
 저장하기 전에 세 가지를 확인해요.
 
@@ -14963,7 +14963,7 @@ Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 �
 
 - 너무 짧지 않나: MIN_CHARS(예시 설정 20자)보다 짧은 조각은 답이 될 내용이 없다고 보고 빼요. 단, 무엇을 왜 뺐는지 dropped에 남겨요.
 
-⑧에서 만난 머리말 "가람 도서관 회원 규정"이 여기서 걸려요.
+①에서 만난 머리말 "가람 도서관 회원 규정"이 여기서 걸려요.
 
 이 단계까지 실행하면
 
@@ -14975,15 +14975,15 @@ Markdown은 #, 회원 규정은 제1조 같은 줄이 제목이에요. 둘 다 �
 
 먼저 예상해 보고 펼쳐 보세요. 힌트: 한글 한 글자는 UTF-8에서 3바이트예요.
 
-코드의 ⑬ 부분
+코드의 ⑥ 부분
 
-#### ⑬ 조각 저장
+#### ⑥ 조각 저장
 
 남은 조각은 chunks.json, 뺀 조각은 dropped.json으로 저장해요.
 
 이 단계까지 실행하면
 
-examples/ingest/ingest.py
+examples/ingest/chunk_docs.py
 
 이 단계에서 추가된 줄앞 단계에서 만든 줄
 
@@ -14995,20 +14995,20 @@ examples/ingest/ingest.py
 
 | 상황 | 어떻게 |
 |---|---|
-| Embedding 모델을 바꾼다 | ⑨의 MODEL을 같이 바꿔요. 토큰 나누는 방식과 한도가 모델마다 달라서, 길이 검사는 언제나 벡터를 만들 그 모델로 해요. |
-| 웹페이지의 제목 | 1쪽 ③에서 본문 글자만 꺼내면서 <h1>, <h2> 같은 제목 표시가 사라졌어요. 웹페이지가 길다면, 읽을 때 제목을 ## 제목처럼 바꿔 두면 ⑧이 그대로 나눌 수 있어요. |
-| 제목 없이 긴 글 | ⑧이 글 전체를 한 섹션으로 두고, ⑩이 줄 단위로 나눠요. 줄이 아주 길면 문장 단위로 한 번 더 잘라요. |
-| 줄 하나가 한도보다 길다 | ⑩은 그 줄을 혼자 한 조각으로 두기 때문에 ⑫ 검사에서 멈춰요. 그 줄만 문장 단위로, 그래도 길면 글자 수로 잘라요. |
+| Embedding 모델을 바꾼다 | ②의 MODEL을 같이 바꿔요. 토큰 나누는 방식과 한도가 모델마다 달라서, 길이 검사는 언제나 벡터를 만들 그 모델로 해요. |
+| 웹페이지의 제목 | 웹페이지에서 본문 글자만 꺼내면서 <h1>, <h2> 같은 제목 표시가 사라졌어요. 웹페이지가 길다면, 읽을 때 제목을 ## 제목처럼 바꿔 두면 ①이 그대로 나눌 수 있어요. |
+| 제목 없이 긴 글 | ①이 글 전체를 한 섹션으로 두고, ③이 줄 단위로 나눠요. 줄이 아주 길면 문장 단위로 한 번 더 잘라요. |
+| 줄 하나가 한도보다 길다 | ③은 그 줄을 혼자 한 조각으로 두기 때문에 ⑤ 검사에서 멈춰요. 그 줄만 문장 단위로, 그래도 길면 글자 수로 잘라요. |
 | 글 앞부분 글자 수가 바뀌었다 | ID에 위치가 들어가서, 뒤쪽 조각의 ID도 같이 바뀌어요 (아래 실제 결과). 바뀐 ID만 다시 벡터로 바꾸면 돼요. |
 
 ### 📦 이 코드에 쓴 라이브러리
 
 | 단계 | 함수 | 하는 일 |
 |---|---|---|
-| ⑧ ⑩ | re.compile(pattern, re.M), finditer(), m.start(), m.end(), m.group(1) | 제목 줄과 한 줄씩 찾기 (표준 라이브러리 re) |
-| ⑨ | AutoTokenizer.from_pretrained(name), tok(text, add_special_tokens=False)["input_ids"] | Tokenizer 불러오기, 토큰 번호 목록 (transformers) |
-| ⑪ | json.dumps(..., ensure_ascii=False, sort_keys=True), hashlib.sha256(b).hexdigest() | 키 순서를 고정한 글 만들기, 지문으로 ID 만들기 |
-| ⑬ | Path.write_text(..., encoding="utf-8") | 저장 |
+| ① ③ | re.compile(pattern, re.M), finditer(), m.start(), m.end(), m.group(1) | 제목 줄과 한 줄씩 찾기 (표준 라이브러리 re) |
+| ② | AutoTokenizer.from_pretrained(name), tok(text, add_special_tokens=False)["input_ids"] | Tokenizer 불러오기, 토큰 번호 목록 (transformers) |
+| ④ | json.dumps(..., ensure_ascii=False, sort_keys=True), hashlib.sha256(b).hexdigest() | 키 순서를 고정한 글 만들기, 지문으로 ID 만들기 |
+| ⑥ | Path.write_text(..., encoding="utf-8") | 저장 |
 
 split_sections, count, split_long은 이 파일 안에서 정의한 함수예요.
 
@@ -15016,16 +15016,16 @@ split_sections, count, split_long은 이 파일 안에서 정의한 함수예요
 
 | 주제 | 연결 |
 |---|---|
-| 1쪽 문서 읽기 | 여기서 나눈 글을 파일에서 꺼내고 정리하는 과정 |
-| 3쪽 인덱싱 | 조각을 벡터로 바꿔 DB에 저장하고, 검색하기 |
+| 문서 읽기 | 여기서 나눈 글을 파일에서 꺼내고 정리하는 과정 |
+| 인덱싱 | 조각을 벡터로 바꿔 DB에 저장하고, 검색하기 |
 
 ### 원본 자료
 
 - 다루는 범위: Day24 (2026-11-19) Document Parsing, Chunking, Indexing 중 Chunking, 검증, Metadata 부분
 
-- 예제 문서: examples/ingest/raw/ (이 노트용으로 직접 만든 가상 자료)
+- 입력: examples/ingest/out/units.json (이 노트용으로 직접 만든 가상 자료 examples/ingest/raw/에서 꺼낸 글)
 
-- 전체 코드: examples/ingest/ingest.py
+- 전체 코드: examples/ingest/chunk_docs.py (이 파일 하나로 실행돼요)
 
 - 결과 값: tools/io_chunking.py가 코드를 단계별로 실제 실행해 만든 topics/backend/chunking-data.js. 실행 환경 . "왜"의 유사도는 scikit-learn TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 2))와 코사인 유사도, 강의 PDF 토큰 수는 pypdf로 글자를 뽑아 같은 Tokenizer로 센 값
 
@@ -15034,7 +15034,7 @@ split_sections, count, split_long은 이 파일 안에서 정의한 함수예요
 ---
 
 ## 인덱싱: 조각을 DB에 넣고 검색하기
-_문서 적재 3/3쪽 | 이전:_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/indexing.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/ingest/ingest.py
+_백엔드 > 검색과 RAG_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/indexing.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/ingest/index_docs.py
 
 
 ### 💡 한 문장으로
@@ -15043,11 +15043,11 @@ _문서 적재 3/3쪽 | 이전:_  /  페이지: https://yiji-1015.github.io/sesa
 
 ### 🤔 왜 필요할까?
 
-입력은 2쪽에서 만든 조각 12개(chunks.json)예요. 이걸 검색에 쓰려면 세 가지가 필요해요.
+입력은 가상의 「가람 도서관」 안내문을 검색할 조각으로 나눠 둔 12개예요(out/chunks.json). 조각마다 내용으로 만든 ID(chunk_id), 출처(file, where), 섹션 제목(heading), 본문(body)이 있어요. 나누는 과정은 Chunking에서 다뤄요. 이걸 검색에 쓰려면 세 가지가 필요해요.
 
 #### 필요 1. 질문과 비슷한 조각을 찾기
 
-2쪽 "왜"에서 본 것처럼, 비슷한지는 텍스트를 숫자 목록(벡터)으로 바꿔 거리를 재서 판단해요. 질문이 올 때마다 모든 조각의 벡터를 새로 만들면 느리니까, 조각의 벡터는 미리 만들어 저장해 두고 질문의 벡터만 그때 만들어요.
+질문과 비슷한지는 텍스트를 숫자 목록(벡터)으로 바꿔 거리를 재서 판단해요. 질문이 올 때마다 모든 조각의 벡터를 새로 만들면 느리니까, 조각의 벡터는 미리 만들어 저장해 두고 질문의 벡터만 그때 만들어요.
 
 저장과 거리 계산, 가까운 순 정렬은 DB에 맡겨요. 여기서는 PostgreSQL에 벡터 기능을 더하는 확장 pgvector를 써요. 같은 DB에 출처, 판 번호 같은 정보도 함께 둘 수 있어요.
 
@@ -15067,17 +15067,17 @@ _문서 적재 3/3쪽 | 이전:_  /  페이지: https://yiji-1015.github.io/sesa
 
 상자를 누르면 그 단계로 이동해요.
 
-아래에서 ⑭부터 ⑱까지 한 단계씩 따라가요. 1쪽(①~⑦)과 2쪽(⑧~⑬)에 이어서 같은 파일이 계속 자라요. 오른쪽 코드에서 앞 쪽 부분은 접혀 있어요.
+아래에서 ①부터 ⑤까지 한 단계씩 따라가요. 코드는 index_docs.py 파일 하나이고, 입력 chunks.json과 PostgreSQL만 있으면 혼자 돌아요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
-코드의 ⑭ 부분
+코드의 ① 부분
 
-#### ⑭ 벡터 만들기
+#### ① 벡터 만들기
 
 Embedding 모델로 조각마다 384칸짜리 벡터를 만들어요.
 
-모델은 2쪽 ⑨에서 토큰을 센 그 모델, intfloat/multilingual-e5-small이에요. 한국어를 포함한 여러 언어를 같은 공간의 벡터로 바꿔 줘서, 글자가 겹치지 않아도 뜻이 비슷하면 가까운 벡터가 나와요.
+모델은 intfloat/multilingual-e5-small이에요. 조각의 길이 한도를 잴 때 쓴 Tokenizer와 같은 모델이어야 한도가 맞아요. 한국어를 포함한 여러 언어를 같은 공간의 벡터로 바꿔 줘서, 글자가 겹치지 않아도 뜻이 비슷하면 가까운 벡터가 나와요.
 
 이 모델은 입력 앞에 무엇인지 표시를 붙여 쓰도록 학습됐어요. 저장할 조각에는 passage: , 검색할 질문에는 query: 를 붙여요. 실제로 모델에 들어가는 글은 이래요.
 
@@ -15088,16 +15088,16 @@ normalize_embeddings=True로 벡터 길이를 1로 맞추면, 두 벡터를 곱�
 | 코드 | 뜻 |
 |---|---|
 | SentenceTransformer(MODEL) | 문장을 벡터로 바꾸는 모델을 불러와요. 이 PC에 받아 둔 파일을 써요. |
-| model.get_sentence_embedding_dimension() | 벡터 칸 수(이 모델은 384). ⑮의 테이블이 이 값을 따라가요. |
+| model.get_sentence_embedding_dimension() | 벡터 칸 수(이 모델은 384). ②의 테이블이 이 값을 따라가요. |
 | model.encode(texts, normalize_embeddings=True) | 글 목록을 한 번에 벡터 목록으로. 길이는 1로 맞춰요. |
 | f"{kind}: {t}" | 조각이면 passage: , 질문이면 query: 를 앞에 붙여요. |
-| embed_text(c) | 2쪽에서 찾은 섹션 제목을 본문 앞에 붙여요. "열람실" 같은 제목이 본문에 없어도 문맥이 들어가게요. |
+| embed_text(c) | 조각의 섹션 제목(heading)을 본문 앞에 붙여요. "열람실" 같은 제목이 본문에 없어도 문맥이 들어가게요. |
 
 이 단계까지 실행하면
 
-코드의 ⑮ 부분
+코드의 ② 부분
 
-#### ⑮ 테이블 만들기
+#### ② 테이블 만들기
 
 DB에 접속해서 테이블 두 개를 만들어요. 문서마다 공개된 판을 적는 documents, 조각과 벡터를 담는 chunks예요.
 
@@ -15113,14 +15113,14 @@ chunks의 기본 키는 (파일, 판, 조각 ID) 세 개를 합친 거예요. �
 | CREATE TABLE IF NOT EXISTS | 이미 있으면 그냥 넘어가요. 다시 실행해도 안전해요. |
 | published int | 지금 검색에 보이는 판 번호. 처음엔 비어 있어요(NULL). |
 | REFERENCES documents (file) | documents에 없는 파일의 조각은 넣을 수 없어요. |
-| location | 2쪽의 where(쪽 정보)예요. WHERE는 SQL 문법 단어라 열 이름을 바꿨어요. |
-| embedding vector({DIM}) | ⑭의 모델 칸 수(384)만큼의 벡터를 담는 열 |
+| location | 조각의 where(쪽 정보)예요. WHERE는 SQL 문법 단어라 열 이름을 바꿨어요. |
+| embedding vector({DIM}) | ①의 모델 칸 수(384)만큼의 벡터를 담는 열 |
 
 이 단계까지 실행하면
 
-코드의 ⑯ 부분
+코드의 ③ 부분
 
-#### ⑯ 새 판 적재하기
+#### ③ 새 판 적재하기
 
 이번 판 번호(VERSION = 1)를 붙여 조각을 모두 넣어요. 아직 공개는 하지 않아요.
 
@@ -15138,9 +15138,9 @@ chunks의 기본 키는 (파일, 판, 조각 ID) 세 개를 합친 거예요. �
 
 먼저 예상해 보고 펼쳐 보세요.
 
-코드의 ⑰ 부분
+코드의 ④ 부분
 
-#### ⑰ 확인하고 공개하기
+#### ④ 확인하고 공개하기
 
 파일마다 "넣으려던 조각 수"와 "DB에 실제로 들어간 수"를 비교해요. 모두 맞으면 공개 판을 바꾸고, 하나라도 틀리면 전부 취소해요.
 
@@ -15160,9 +15160,9 @@ chunks의 기본 키는 (파일, 판, 조각 ID) 세 개를 합친 거예요. �
 
 먼저 예상해 보고 펼쳐 보세요. 판 1은 이미 공개된 상태예요.
 
-코드의 ⑱ 부분
+코드의 ⑤ 부분
 
-#### ⑱ 검색하기
+#### ⑤ 검색하기
 
 질문을 벡터로 바꾸고, 공개된 판의 조각 중에서 가장 가까운 것 3개를 가져와요.
 
@@ -15171,7 +15171,7 @@ chunks의 기본 키는 (파일, 판, 조각 ID) 세 개를 합친 거예요. �
 | 코드 | 뜻 |
 |---|---|
 | JOIN documents d ON d.file = c.file AND d.published = c.version | 조각의 판이 그 문서의 공개 판과 같은 것만 남겨요. 공개 안 된 판은 여기서 걸러져요. |
-| c.embedding <=> %s | pgvector의 코사인 거리 연산자. ⑭에서 본 "1 − 코사인 유사도"예요. |
+| c.embedding <=> %s | pgvector의 코사인 거리 연산자. ①에서 본 "1 − 코사인 유사도"예요. |
 | ORDER BY distance LIMIT %s | 거리가 작은 순으로 k개만 |
 
 이 단계까지 실행하면
@@ -15182,7 +15182,7 @@ chunks의 기본 키는 (파일, 판, 조각 ID) 세 개를 합친 거예요. �
 
 의미 검색도 놓치는 것
 
-examples/ingest/ingest.py
+examples/ingest/index_docs.py
 
 이 단계에서 추가된 줄앞 단계에서 만든 줄
 
@@ -15194,21 +15194,21 @@ examples/ingest/ingest.py
 
 | 상황 | 어떻게 |
 |---|---|
-| 다른 Embedding 모델로 바꾸기 | 2쪽 ⑨의 MODEL 한 줄만 바꾸면 토큰 세기와 벡터가 같이 바뀌어요. DIM도 모델에서 읽어요. 단, 이미 저장된 벡터와 새 모델의 벡터는 섞어 쓸 수 없어서 전부 다시 만들어요. 접두어(query: , passage: ) 같은 사용법은 모델마다 달라서 그 모델의 문서를 확인해요. 자세한 내용은 Embedding과 벡터 검색를 보세요. |
+| 다른 Embedding 모델로 바꾸기 | ①의 MODEL을 바꾸면 벡터가 바뀌어요. DIM도 모델에서 읽어요. 조각의 토큰 한도도 새 모델로 다시 재야 해요(Chunking). 단, 이미 저장된 벡터와 새 모델의 벡터는 섞어 쓸 수 없어서 전부 다시 만들어요. 접두어(query: , passage: ) 같은 사용법은 모델마다 달라서 그 모델의 문서를 확인해요. 자세한 내용은 Embedding과 벡터 검색를 보세요. |
 | 조각이 아주 많다 | 지금은 모든 조각과 거리를 재요. 수십만 개가 되면 CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops)로 근사 검색 인덱스를 만들어요. 아주 조금 덜 정확한 대신 훨씬 빨라요. |
-| 판마다 조각을 전부 다시 넣는 게 아깝다 | 지금은 판 2에도 바뀌지 않은 조각까지 다시 넣어요(단순하고 확인이 쉬워요). 조각이 많으면 2쪽의 chunk_id로 바뀐 조각만 찾아 새로 벡터를 만들고, 나머지는 재사용하는 방식도 있어요. |
+| 판마다 조각을 전부 다시 넣는 게 아깝다 | 지금은 판 2에도 바뀌지 않은 조각까지 다시 넣어요(단순하고 확인이 쉬워요). 조각이 많으면 내용으로 만든 chunk_id로 바뀐 조각만 찾아 새로 벡터를 만들고, 나머지는 재사용하는 방식도 있어요. |
 | 옛 판 정리 | 공개가 바뀐 뒤에도 옛 판은 잠시 남겨 두면, 문제가 생겼을 때 published만 되돌려 바로 복구할 수 있어요. 일정 기간이 지나면 지워요. |
-| 두 작업이 동시에 공개하려 한다 | ⑰에서 SELECT … FROM documents WHERE file = %s FOR UPDATE로 그 문서 행을 먼저 잠그면, 한쪽이 끝날 때까지 다른 쪽이 기다려요. |
+| 두 작업이 동시에 공개하려 한다 | ④에서 SELECT … FROM documents WHERE file = %s FOR UPDATE로 그 문서 행을 먼저 잠그면, 한쪽이 끝날 때까지 다른 쪽이 기다려요. |
 
 ### 📦 이 코드에 쓴 라이브러리
 
 | 단계 | 함수와 SQL | 하는 일 |
 |---|---|---|
-| ⑭ | SentenceTransformer(name), encode(texts, normalize_embeddings=True), get_sentence_embedding_dimension() | Embedding 모델로 벡터 만들기 (sentence-transformers) |
-| ⑮ | psycopg.connect(), register_vector(conn), CREATE EXTENSION, CREATE TABLE | 접속, 벡터 타입 등록, 테이블 (psycopg, pgvector) |
-| ⑯ | conn.transaction(), conn.execute(sql, params), INSERT … ON CONFLICT DO NOTHING | 트랜잭션 안에서 적재 |
-| ⑰ | collections.Counter, SELECT count(*), UPDATE | 개수 확인, 공개 판 바꾸기 |
-| ⑱ | JOIN, <=>, ORDER BY … LIMIT | 공개 판에서 가까운 순 검색 (pgvector) |
+| ① | SentenceTransformer(name), encode(texts, normalize_embeddings=True), get_sentence_embedding_dimension() | Embedding 모델로 벡터 만들기 (sentence-transformers) |
+| ② | psycopg.connect(), register_vector(conn), CREATE EXTENSION, CREATE TABLE | 접속, 벡터 타입 등록, 테이블 (psycopg, pgvector) |
+| ③ | conn.transaction(), conn.execute(sql, params), INSERT … ON CONFLICT DO NOTHING | 트랜잭션 안에서 적재 |
+| ④ | collections.Counter, SELECT count(*), UPDATE | 개수 확인, 공개 판 바꾸기 |
+| ⑤ | JOIN, <=>, ORDER BY … LIMIT | 공개 판에서 가까운 순 검색 (pgvector) |
 
 embed, embed_text, search는 이 파일 안에서 정의한 함수예요.
 
@@ -15216,7 +15216,7 @@ embed, embed_text, search는 이 파일 안에서 정의한 함수예요.
 
 | 주제 | 연결 |
 |---|---|
-| 2쪽 Chunking | 여기서 넣은 조각을 만드는 과정 |
+| Chunking | 여기서 넣은 조각을 만드는 과정 |
 | Embedding과 벡터 검색 | 뜻을 반영하는 진짜 Embedding, 유사도, HNSW |
 | PostgreSQL 기초 | 트랜잭션, 기본 키, 제약 조건 |
 | RAG 서비스 | 검색한 조각을 근거로 LLM에게 출처가 붙은 답을 받기 |
@@ -15225,9 +15225,9 @@ embed, embed_text, search는 이 파일 안에서 정의한 함수예요.
 
 - 다루는 범위: Day24 (2026-11-19) Document Parsing, Chunking, Indexing 중 저장, 공개, 검색 부분. pgvector 기본은 Day23
 
-- 예제 문서: examples/ingest/raw/ (이 노트용으로 직접 만든 가상 자료)
+- 입력: examples/ingest/out/chunks.json (이 노트용으로 직접 만든 가상 자료 examples/ingest/raw/를 나눈 조각)
 
-- 전체 코드: examples/ingest/ingest.py
+- 전체 코드: examples/ingest/index_docs.py (이 파일 하나로 실행돼요. PostgreSQL과 pgvector가 필요해요)
 
 - 결과 값: tools/io_indexing.py가 노트 전용 DB를 만들어 코드를 단계별로 실제 실행하고 지운 결과 (topics/backend/indexing-data.js). 실행 환경
 
@@ -15608,7 +15608,7 @@ search, to_documents, build_context, fake_llm, check, make_rag_service, broken_s
 | RAG 검색 고치기 | 질문 다시 쓰기, 여러 질문, 재정렬 |
 | RAG 평가 | 검색과 답을 숫자로 재기 |
 | AI Agent와 도구 | 순서를 모델이 고르는 흐름 |
-| 문서 적재 3. 인덱싱 | 이 쪽이 검색하는 조각을 만든 곳 |
+| 인덱싱 | 이 쪽이 검색하는 조각을 만든 곳 |
 | Prompt와 출력 계약 | 출력 모양과 출처 검사 규칙 |
 | LLM API 클라이언트 | 진짜 모델 API 부르기, 재시도, 비용 |
 
@@ -15616,7 +15616,7 @@ search, to_documents, build_context, fake_llm, check, make_rag_service, broken_s
 
 - 다루는 범위: Day26 (2026-11-23) Basic RAG와 LangChain. RAG와 미세조정 비교, 검색 결과와 자료, candidate_k와 context_k, 글자 예산, Runnable과 invoke, Document, ChatPromptTemplate, Chat Model과 AIMessage, 답의 모양 검사, citation과 grounding, 정보 부족과 실패 구분, 서비스 조립. 실습 프로젝트의 가짜 HTTP 서버, 응답 묶음(raw, parsed, parsing_error), FastAPI 단계는 따라 하지 않고 '실제로 할 때'에 글로 적었어요
 
-- 예제: examples/rag/rag_service.py (이 파일 하나로 실행돼요). 검색 대상은 examples/ingest/out/chunks.json(문서 적재 1~3쪽의 결과). 분류는 파일마다 붙인 예시 값이에요
+- 예제: examples/rag/rag_service.py (이 파일 하나로 실행돼요). 검색 대상은 examples/ingest/out/chunks.json(문서 읽기, Chunking 쪽의 결과). 분류는 파일마다 붙인 예시 값이에요
 
 - 결과 값: tools/pages/rag_service.py가 단계별로 실제 실행한 결과 (Python 3.13.16, langchain-core 1.8.4, pydantic 2.13.4, sentence-transformers 6.3.0, intfloat/multilingual-e5-small). 가짜 모델의 답 문장은 미리 정한 값이에요
 
@@ -16109,7 +16109,7 @@ search, find_id, rank_of, diagnose, fake_llm, check_rewrite, rewrite, search_now
 | Embedding과 Vector Search | ①의 벡터 검색 (Bi-Encoder) |
 | RAG 평가 | 질문을 많이 모아 숫자로 재기 |
 | LLM으로 답 채점하기 | 다시 쓰기와 답을 따로 재기 |
-| 문서 적재 3. 인덱싱 | 판 번호와 metadata |
+| 인덱싱 | 판 번호와 metadata |
 
 ### 원본 자료
 
@@ -17795,7 +17795,7 @@ _백엔드 > 외전: 서비스를 완성하는 흐름_  /  페이지: https://yi
 | 경계와 계약 |  |  |  |
 | 7. 내 입력은 엄격하게, 남의 응답은 필요한 것만 | 우리가 받는 입력은 모르는 칸과 빠진 칸을 거부하고, 남의 응답은 필요한 칸만 엄격하게 읽어요. 없는 값을 기본값으로 채우지 않아요 확인: 모르는 칸, 빠진 칸, 상대의 새 칸을 넣어 시험해 봤나? | 오타 칸이 조용히 무시되거나, 상대가 칸 하나 늘린 날 서비스가 깨져요 | 이 쪽 ③ RAG 서비스 ⑥ AI Agent와 도구 ② |
 | 8. 설정은 누가 어느 파일을 읽는지부터 | 설정 파일의 위치, 키 이름, 읽는 때를 확인하고, 설치와 실행에 같은 파이썬을 써요. 비밀값은 코드, 기록, Git에 남기지 않고, 예시값이면 시작에서 멈춰요 확인: 읽은 파일과 키 목록을 (값은 가리고) 출력해 볼 수 있나? | 값을 넣었는데 '설정하세요'가 나오고, 키가 공개 저장소에 올라가요 | 이 쪽 ④ 외전: 서비스 완성 ① |
-| 9. 남의 자원은 읽기만, 준비 상태는 단계별로 | 공유 DB 같은 자원은 다시 만들거나 지우지 않고 읽기만 해요. 설치됨, 켜짐, 데이터 있음, 판 맞음을 따로 확인하고, 준비와 실행과 검증을 다른 명령으로 나눠요 확인: 점검이 단계마다 따로 보고하나? 실행이 시작 데이터를 건드리지 않나? | 시험하다가 남의 데이터를 지우거나, 낡은 데이터로 엉뚱한 결과가 나와요 | AI Agent와 도구 ② 외전: 서비스 완성 ② 인덱싱 ⑰ |
+| 9. 남의 자원은 읽기만, 준비 상태는 단계별로 | 공유 DB 같은 자원은 다시 만들거나 지우지 않고 읽기만 해요. 설치됨, 켜짐, 데이터 있음, 판 맞음을 따로 확인하고, 준비와 실행과 검증을 다른 명령으로 나눠요 확인: 점검이 단계마다 따로 보고하나? 실행이 시작 데이터를 건드리지 않나? | 시험하다가 남의 데이터를 지우거나, 낡은 데이터로 엉뚱한 결과가 나와요 | AI Agent와 도구 ② 외전: 서비스 완성 ② 인덱싱 ④ |
 | 10. 권한은 서버가 정하고, 겹겹이 막기 | 요청에 든 권한이나 사용자 정보를 믿지 않고 인증된 서버 값으로 정해요. 앱의 범위 제한은 인증이 아니에요. 입력 검사, 데이터 조건, 계정 권한을 겹쳐 두고, 자동 반복에는 상한을 걸어요 확인: 클라이언트가 보낸 권한 칸이 무시되나? 상한을 넘으면 멈추나? | 요청에 'admin'만 넣으면 권한이 올라가고, 반복 호출로 비용이 폭발해요 | AI Agent와 도구 ② AI Agent와 도구 ⑤ AI Agent와 도구 ③ |
 | 11. 재시도는 멱등할 때만 | 자동 재시도는 같은 요청이 두 번 처리돼도 결과가 같을 때만 켜요. 바꾸는 요청에는 고유 키를 붙이고, 시간 제한을 함께 둬요 확인: 같은 요청을 두 번 보내면 결과가 하나인가? | 응답만 늦었던 요청이 다시 처리돼 예약이나 결제가 두 번 생겨요 | 이 쪽 ⑤ |
 | 판단과 비교 |  |  |  |
@@ -17827,13 +17827,13 @@ _백엔드 > 외전: 서비스를 완성하는 흐름_  /  페이지: https://yi
 
 | 모드 | 값 | 시간 (평균) |
 |---|---|---|
-| live (실제 계산) | 8,999,955,000,050,000 | 9.078 ms |
-| fixture (미리 적어 둔 값) | 8,999,955,000,050,000 | 0.0001 ms |
-| 모드를 안 보고 섞으면 |  | 4.539 ms |
+| live (실제 계산) | 8,999,955,000,050,000 | 10.456 ms |
+| fixture (미리 적어 둔 값) | 8,999,955,000,050,000 | 0.0002 ms |
+| 모드를 안 보고 섞으면 |  | 5.228 ms |
 
 값은 똑같아서, 값만 검사하면 둘 다 '정답'이에요. 시험용 값(fixture)으로도 검사가 통과하는 건 정상이에요. 문제는 그 결과를 실제 결과와 구별할 수 없을 때예요.
 
-모드를 안 보고 시간 평균을 내면 4.54ms로, 실제(9.08ms)의 절반쯤으로 나와요. 결과마다 execution_mode를 적어 두면 실제만 골라 낼 수 있어요. 아예 실행하지 않았다면 not_run으로 남기고, 0이나 빈 값으로 채우지 않아요.
+모드를 안 보고 시간 평균을 내면 5.23ms로, 실제(10.46ms)의 절반쯤으로 나와요. 결과마다 execution_mode를 적어 두면 실제만 골라 낼 수 있어요. 아예 실행하지 않았다면 not_run으로 남기고, 0이나 빈 값으로 채우지 않아요.
 
 코드의 ② 부분
 

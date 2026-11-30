@@ -226,10 +226,9 @@
           <h3>검색과 RAG</h3>
           <p>문서를 검색할 수 있게 쌓고, 질문과 가까운 근거 찾기</p>
           <a class="item" href="topics/backend/embedding.html"><b>Embedding과 Vector Search</b><small>유사도, 정규화, Sentence Transformers, pgvector, HNSW</small></a>
-          <div class="subgroup">문서 적재 (3쪽, 코드 하나로 이어짐)</div>
-          <a class="item" href="topics/backend/document-reading.html"><b>1. 문서 읽기</b><small>여러 형식의 파일에서 본문만 꺼내고 잡음 정리. 인코딩, HTML, PDF, OCR, NFC</small></a>
-          <a class="item" href="topics/backend/chunking.html"><b>2. Chunking</b><small>글을 검색할 조각으로 나누기. 제목 분할, 토큰 한도, 조각 ID, 검사</small></a>
-          <a class="item" href="topics/backend/indexing.html"><b>3. 인덱싱</b><small>조각을 DB에 넣고 검색하기. pgvector, 판 번호, 확인 후 공개</small></a>
+          <a class="item" href="topics/backend/document-reading.html"><b>문서 읽기</b><small>여러 형식의 파일에서 본문만 꺼내고 잡음 정리. 인코딩, HTML, PDF, OCR, NFC</small></a>
+          <a class="item" href="topics/backend/chunking.html"><b>Chunking</b><small>글을 검색할 조각으로 나누기. 제목 분할, 토큰 한도, 조각 ID, 검사</small></a>
+          <a class="item" href="topics/backend/indexing.html"><b>인덱싱</b><small>조각을 DB에 넣고 검색하기. pgvector, 판 번호, 확인 후 공개</small></a>
           <a class="item" href="topics/backend/rag-service.html"><b>RAG 서비스</b><small>찾은 조각으로 출처가 붙은 답 만들기. LangChain Runnable과 Document, 근거 고르기, Prompt, 답 검사, 정보 부족과 실패 구분</small></a>
           <a class="item" href="topics/backend/rag-rerank.html"><b>RAG 검색 고치기</b><small>실패를 자리별로 나누기, 질문 다시 쓰기, 후보 수와 판 조건, 용어 넓히기와 여러 질문, Cross-Encoder 재정렬, 하나씩 켜서 비교</small></a>
           <a class="item" href="topics/backend/rag-eval.html"><b>RAG 평가</b><small>정답 묶음, Hit@k, Recall@k, Precision@k, MRR, nDCG, 충실성과 정보 부족, 설정 비교와 실패 유형, 품질 기준</small></a>
@@ -260,6 +259,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">11/30</td><td><a href="topics/backend/document-reading.html">문서 읽기</a>, <a href="topics/backend/chunking.html">Chunking</a>, <a href="topics/backend/indexing.html">인덱싱</a>을 쪽마다 혼자 읽히게 나눔: 세 쪽이 나눠 쓰던 코드(①~⑱)를 쪽마다 따로 실행되는 파일(read_docs.py ①~⑦, chunk_docs.py ①~⑥, index_docs.py ①~⑤)로 나누고, 앞 쪽 결과는 입력 파일(units.json, chunks.json)로만 받아요. 실행 결과 값은 그대로. 메인의 "문서 적재 (3쪽, 코드 하나로 이어짐)" 소제목과 쪽 번호를 뺌</td></tr>
         <tr><td class="when">11/27</td><td><a href="topics/backend/principles.html">만들 때 지킬 것</a>을 "공통" 블록에서 백엔드의 "외전: 서비스를 완성하는 흐름"으로 옮기고, 강의처럼 들리던 말(어디서나, 습관, 외우기보다)을 단정적인 문장으로 바꿈</td></tr>
         <tr><td class="when">11/26</td><td><a href="topics/backend/rag-service.html">RAG 서비스</a>, <a href="topics/backend/rag-rerank.html">검색 고치기</a>, <a href="topics/backend/rag-eval.html">RAG 평가</a>, <a href="topics/backend/agent-tools.html">AI Agent와 도구</a> 다시 씀: 실습 코드를 몰라도 읽히게, 코드 하나(①~㉜)를 네 쪽이 이어 키우던 것을 쪽마다 따로 실행되는 예제(①~⑦)로 바꿈. 가짜 HTTP 서버, 응답 묶음, 요청 모델, API 단계, PostgreSQL 연결을 빼고 각 쪽의 개념만 남김. LLM 자리는 미리 정한 답을 돌려주는 함수</td></tr>
         <tr><td class="when">11/26</td><td>새 블록 "공통": <a href="topics/backend/principles.html">만들 때 지킬 것</a>. 무엇을 만들든 결과를 믿을 수 있게 하는 원칙 13개를 네 묶음(결과가 어디서 왔나, 실패를 드러내기, 경계와 계약, 판단과 비교)으로 모아, 노트에서 실제로 어겨 본 단계로 잇고, 장면이 없던 일곱 가지(실행 모드, 원본 보존, 엄격한 입력과 응답 읽기, 설정, 멱등한 재시도, 판, 규칙과 모델)는 작은 예제로 직접 어겨 봄</td></tr>

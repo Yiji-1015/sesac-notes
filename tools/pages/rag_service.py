@@ -191,10 +191,10 @@ K.build(ROOT / "topics" / "backend" / "rag-service.html", title="RAG 서비스",
         why=why, whole=whole, steps=steps, code_file="examples/rag/rag_service.py", practice=practice, libs=libs,
         libs_note="<code>search</code>, <code>to_documents</code>, <code>build_context</code>, <code>fake_llm</code>, <code>check</code>, <code>make_rag_service</code>, <code>broken_search</code>은 이 파일 안에서 정의한 함수예요.",
         next_rows=[("<a href=\"rag-rerank.html\">RAG 검색 고치기</a>", "질문 다시 쓰기, 여러 질문, 재정렬"), ("<a href=\"rag-eval.html\">RAG 평가</a>", "검색과 답을 숫자로 재기"),
-                   ("<a href=\"agent-tools.html\">AI Agent와 도구</a>", "순서를 모델이 고르는 흐름"), ("<a href=\"indexing.html\">문서 적재 3. 인덱싱</a>", "이 쪽이 검색하는 조각을 만든 곳"),
+                   ("<a href=\"agent-tools.html\">AI Agent와 도구</a>", "순서를 모델이 고르는 흐름"), ("<a href=\"indexing.html\">인덱싱</a>", "이 쪽이 검색하는 조각을 만든 곳"),
                    ("<a href=\"prompt-contract.html\">Prompt와 출력 계약</a>", "출력 모양과 출처 검사 규칙"), ("<a href=\"llm-client.html\">LLM API 클라이언트</a>", "진짜 모델 API 부르기, 재시도, 비용")],
         sources=["다루는 범위: Day26 (2026-11-23) Basic RAG와 LangChain. RAG와 미세조정 비교, 검색 결과와 자료, candidate_k와 context_k, 글자 예산, Runnable과 invoke, Document, ChatPromptTemplate, Chat Model과 AIMessage, 답의 모양 검사, citation과 grounding, 정보 부족과 실패 구분, 서비스 조립. 실습 프로젝트의 가짜 HTTP 서버, 응답 묶음(raw, parsed, parsing_error), FastAPI 단계는 따라 하지 않고 '실제로 할 때'에 글로 적었어요",
-                 "예제: <code>examples/rag/rag_service.py</code> (이 파일 하나로 실행돼요). 검색 대상은 <code>examples/ingest/out/chunks.json</code>(문서 적재 1~3쪽의 결과). 분류는 파일마다 붙인 예시 값이에요",
+                 "예제: <code>examples/rag/rag_service.py</code> (이 파일 하나로 실행돼요). 검색 대상은 <code>examples/ingest/out/chunks.json</code>(문서 읽기, Chunking 쪽의 결과). 분류는 파일마다 붙인 예시 값이에요",
                  f"결과 값: <code>tools/pages/rag_service.py</code>가 단계별로 실제 실행한 결과 ({ENV}). 가짜 모델의 답 문장은 미리 정한 값이에요",
                  "공식 문서: <a href=\"https://python.langchain.com/docs/concepts/runnables/\" target=\"_blank\">Runnable</a>, <a href=\"https://python.langchain.com/docs/concepts/structured_outputs/\" target=\"_blank\">Structured outputs</a>, <a href=\"https://python.langchain.com/docs/integrations/chat/openai/\" target=\"_blank\">ChatOpenAI</a>, <a href=\"https://docs.pydantic.dev/latest/concepts/json/\" target=\"_blank\">Pydantic JSON</a>"])
 print("ok")

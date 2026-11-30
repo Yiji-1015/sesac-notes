@@ -1,6 +1,6 @@
 window.PAGE = {
  "steps": {
-  "8": {
+  "1": {
    "sections": [
     {
      "file": "guide.md",
@@ -121,7 +121,7 @@ window.PAGE = {
     }
    ]
   },
-  "9": {
+  "2": {
    "max": 64,
    "sections": [
     {
@@ -217,7 +217,7 @@ window.PAGE = {
     }
    ]
   },
-  "10": {
+  "3": {
    "longs": [
     {
      "file": "guide.md",
@@ -241,7 +241,7 @@ window.PAGE = {
     }
    ]
   },
-  "11": {
+  "4": {
    "n": 14,
    "first": {
     "chunk_id": "068063fe6b85",
@@ -354,7 +354,7 @@ window.PAGE = {
     }
    ]
   },
-  "12": {
+  "5": {
    "kept": 12,
    "min": 20,
    "dropped": [
@@ -374,7 +374,7 @@ window.PAGE = {
     }
    ]
   },
-  "13": {
+  "6": {
    "printed": "글 7개 → 조각 12개 저장 (뺀 조각 2개)",
    "chunks": [
     {
@@ -797,43 +797,19 @@ window.PAGE = {
   },
   {
    "t": "import hashlib",
-   "s": 1
-  },
-  {
-   "t": "import io",
-   "s": 5
-  },
-  {
-   "t": "import json",
-   "s": 7
-  },
-  {
-   "t": "import re",
-   "s": 6
-  },
-  {
-   "t": "import unicodedata",
-   "s": 6
-  },
-  {
-   "t": "from bs4 import BeautifulSoup",
-   "s": 3
-  },
-  {
-   "t": "from pypdf import PdfReader",
    "s": 4
   },
   {
-   "t": "from PIL import Image",
-   "s": 5
+   "t": "import json",
+   "s": 1
   },
   {
-   "t": "import pytesseract",
-   "s": 5
+   "t": "import re",
+   "s": 1
   },
   {
    "t": "from transformers import AutoTokenizer",
-   "s": 9
+   "s": 2
   },
   {
    "t": "",
@@ -844,768 +820,365 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "RAW = HERE / \"raw\"",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "# ① 파일 목록과 원본 기록",
-   "s": 1
-  },
-  {
-   "t": "manifest = []",
-   "s": 1
-  },
-  {
-   "t": "for path in sorted(RAW.iterdir()):",
-   "s": 1
-  },
-  {
-   "t": "    data = path.read_bytes()",
-   "s": 1
-  },
-  {
-   "t": "    manifest.append({",
-   "s": 1
-  },
-  {
-   "t": "        \"file\": path.name,",
-   "s": 1
-  },
-  {
-   "t": "        \"type\": path.suffix.lower(),",
-   "s": 1
-  },
-  {
-   "t": "        \"bytes\": len(data),",
-   "s": 1
-  },
-  {
-   "t": "        \"sha256\": hashlib.sha256(data).hexdigest()[:12],",
-   "s": 1
-  },
-  {
-   "t": "    })",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "# ② 글자 파일 읽기",
-   "s": 2
-  },
-  {
-   "t": "ENCODING = {\"old_notice.txt\": \"cp949\"}  # 열어 보고 확인한 예외만 적어요",
-   "s": 2
-  },
-  {
-   "t": "units = []  # 읽어 낸 글: 어느 파일의 어디에서 나온 무슨 글인지",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "def read_text_file(m):",
-   "s": 2
-  },
-  {
-   "t": "    data = (RAW / m[\"file\"]).read_bytes()",
-   "s": 2
-  },
-  {
-   "t": "    try:",
-   "s": 2
-  },
-  {
-   "t": "        text = data.decode(ENCODING.get(m[\"file\"], \"utf-8\"))",
-   "s": 2
-  },
-  {
-   "t": "    except UnicodeDecodeError as e:",
-   "s": 2
-  },
-  {
-   "t": "        m[\"status\"], m[\"error\"] = \"decode_error\", str(e)",
-   "s": 2
-  },
-  {
-   "t": "        return",
-   "s": 2
-  },
-  {
-   "t": "    units.append({\"file\": m[\"file\"], \"where\": \"전체\", \"raw\": text})",
-   "s": 2
-  },
-  {
-   "t": "    m[\"status\"] = \"parsed\"",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "for m in manifest:",
-   "s": 2
-  },
-  {
-   "t": "    if m[\"type\"] in (\".txt\", \".md\"):",
-   "s": 2
-  },
-  {
-   "t": "        read_text_file(m)",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "# ③ 웹페이지 읽기",
-   "s": 3
-  },
-  {
-   "t": "def read_html(m):",
-   "s": 3
-  },
-  {
-   "t": "    soup = BeautifulSoup((RAW / m[\"file\"]).read_text(encoding=\"utf-8\"), \"html.parser\")",
-   "s": 3
-  },
-  {
-   "t": "    main = soup.select_one(\"main\")",
-   "s": 3
-  },
-  {
-   "t": "    if main is None:",
-   "s": 3
-  },
-  {
-   "t": "        m[\"status\"] = \"main_not_found\"",
-   "s": 3
-  },
-  {
-   "t": "        return",
-   "s": 3
-  },
-  {
-   "t": "    for table in main.select(\"table\"):",
-   "s": 3
-  },
-  {
-   "t": "        rows = [[c.get_text(strip=True) for c in tr.select(\"th, td\")] for tr in table.select(\"tr\")]",
-   "s": 3
-  },
-  {
-   "t": "        head = rows[0]",
-   "s": 3
-  },
-  {
-   "t": "        lines = [\", \".join(f\"{h}: {v}\" for h, v in zip(head, r)) for r in rows[1:]]",
-   "s": 3
-  },
-  {
-   "t": "        table.replace_with(\"\\n\".join(lines))",
-   "s": 3
-  },
-  {
-   "t": "    units.append({\"file\": m[\"file\"], \"where\": \"main\", \"raw\": main.get_text(\"\\n\")})",
-   "s": 3
-  },
-  {
-   "t": "    m[\"status\"] = \"parsed\"",
-   "s": 3
-  },
-  {
-   "t": "",
-   "s": 3
-  },
-  {
-   "t": "for m in manifest:",
-   "s": 3
-  },
-  {
-   "t": "    if m[\"type\"] == \".html\":",
-   "s": 3
-  },
-  {
-   "t": "        read_html(m)",
-   "s": 3
-  },
-  {
-   "t": "",
-   "s": 3
-  },
-  {
-   "t": "# ④ PDF 읽기",
-   "s": 4
-  },
-  {
-   "t": "def read_pdf(m):",
-   "s": 4
-  },
-  {
-   "t": "    pages = [p.extract_text() or \"\" for p in PdfReader(RAW / m[\"file\"]).pages]",
-   "s": 4
-  },
-  {
-   "t": "    if not any(t.strip() for t in pages):",
-   "s": 4
-  },
-  {
-   "t": "        m[\"status\"] = \"needs_ocr\"  # 글자가 하나도 없음 → ⑤에서 OCR",
-   "s": 4
-  },
-  {
-   "t": "        return",
-   "s": 4
-  },
-  {
-   "t": "    for n, text in enumerate(pages, start=1):",
-   "s": 4
-  },
-  {
-   "t": "        units.append({\"file\": m[\"file\"], \"where\": f\"{n}쪽\", \"raw\": text})",
-   "s": 4
-  },
-  {
-   "t": "    m[\"status\"] = \"parsed\"",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "for m in manifest:",
-   "s": 4
-  },
-  {
-   "t": "    if m[\"type\"] == \".pdf\":",
-   "s": 4
-  },
-  {
-   "t": "        read_pdf(m)",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "# ⑤ 스캔 PDF는 OCR로",
-   "s": 5
-  },
-  {
-   "t": "pytesseract.pytesseract.tesseract_cmd = r\"C:\\Program Files\\Tesseract-OCR\\tesseract.exe\"  # 이 PC의 설치 위치",
-   "s": 5
-  },
-  {
-   "t": "OCR_CONFIG = \"--tessdata-dir C:/Users/pc_28/tessdata_local --psm 6 -c preserve_interword_spaces=1\"",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "def read_scan(m):",
-   "s": 5
-  },
-  {
-   "t": "    for n, page in enumerate(PdfReader(RAW / m[\"file\"]).pages, start=1):",
-   "s": 5
-  },
-  {
-   "t": "        img = Image.open(io.BytesIO(page.images[0].data))",
-   "s": 5
-  },
-  {
-   "t": "        text = pytesseract.image_to_string(img, lang=\"kor\", config=OCR_CONFIG)",
-   "s": 5
-  },
-  {
-   "t": "        units.append({\"file\": m[\"file\"], \"where\": f\"{n}쪽 (OCR)\", \"raw\": text})",
-   "s": 5
-  },
-  {
-   "t": "    m[\"status\"] = \"ocr\"",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "for m in manifest:",
-   "s": 5
-  },
-  {
-   "t": "    if m.get(\"status\") == \"needs_ocr\":",
-   "s": 5
-  },
-  {
-   "t": "        read_scan(m)",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "# ⑥ 잡음 정리 (Cleaning)",
-   "s": 6
-  },
-  {
-   "t": "PAGE_NO = re.compile(r\"^\\s*\\d+\\s*/\\s*\\d+\\s*$\")  # 줄 전체가 \"1 / 2\" 꼴일 때만",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "def clean(text):",
-   "s": 6
-  },
-  {
-   "t": "    text = unicodedata.normalize(\"NFC\", text)",
-   "s": 6
-  },
-  {
-   "t": "    lines = [ln for ln in text.splitlines() if not PAGE_NO.match(ln)]",
-   "s": 6
-  },
-  {
-   "t": "    lines = [re.sub(r\"[ \\t]+\", \" \", ln).strip() for ln in lines]",
-   "s": 6
-  },
-  {
-   "t": "    return re.sub(r\"\\n{3,}\", \"\\n\\n\", \"\\n\".join(lines)).strip()",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "for u in units:",
-   "s": 6
-  },
-  {
-   "t": "    u[\"clean\"] = clean(u[\"raw\"])",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "# ⑦ 상태 정리하고 저장",
-   "s": 7
-  },
-  {
-   "t": "for m in manifest:",
-   "s": 7
-  },
-  {
-   "t": "    m.setdefault(\"status\", \"unsupported\")  # 어느 단계도 읽지 못한 형식",
-   "s": 7
-  },
-  {
-   "t": "",
-   "s": 7
-  },
-  {
    "t": "OUT = HERE / \"out\"",
-   "s": 7
+   "s": 1
   },
   {
-   "t": "OUT.mkdir(exist_ok=True)",
-   "s": 7
-  },
-  {
-   "t": "(OUT / \"manifest.json\").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding=\"utf-8\")",
-   "s": 7
-  },
-  {
-   "t": "(OUT / \"units.json\").write_text(json.dumps(units, ensure_ascii=False, indent=2), encoding=\"utf-8\")",
-   "s": 7
-  },
-  {
-   "t": "print(f\"파일 {len(manifest)}개 → 글 {len(units)}개 저장\")",
-   "s": 7
+   "t": "units = json.loads((OUT / \"units.json\").read_text(encoding=\"utf-8\"))",
+   "s": 1
   },
   {
    "t": "",
-   "s": 7
+   "s": 1
   },
   {
-   "t": "# ⑧ 제목으로 나누기",
-   "s": 8
+   "t": "# ① 제목으로 나누기",
+   "s": 1
   },
   {
    "t": "HEADING = re.compile(r\"^(#{1,6} .+|제\\d+조 .+)$\", re.M)  # Markdown 제목, 규정의 \"제N조\"",
-   "s": 8
+   "s": 1
   },
   {
    "t": "",
-   "s": 8
+   "s": 1
   },
   {
    "t": "def split_sections(text):",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    heads = list(HEADING.finditer(text))",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    if not heads:",
-   "s": 8
+   "s": 1
   },
   {
    "t": "        return [{\"heading\": None, \"start\": 0, \"end\": len(text)}]  # 제목이 없으면 글 전체가 한 섹션",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    secs = []",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    if heads[0].start() > 0:",
-   "s": 8
+   "s": 1
   },
   {
    "t": "        secs.append({\"heading\": None, \"start\": 0, \"end\": heads[0].start()})  # 첫 제목 앞의 글",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    for i, h in enumerate(heads):",
-   "s": 8
+   "s": 1
   },
   {
    "t": "        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)",
-   "s": 8
+   "s": 1
   },
   {
    "t": "        secs.append({\"heading\": h.group(1).lstrip(\"# \"), \"start\": min(h.end() + 1, end), \"end\": end})",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    for s in secs:",
-   "s": 8
+   "s": 1
   },
   {
    "t": "        s[\"end\"] = s[\"start\"] + len(text[s[\"start\"]:s[\"end\"]].rstrip())  # 끝의 빈 줄 빼기",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    return [s for s in secs if s[\"end\"] > s[\"start\"]]  # 제목만 있고 본문이 없는 섹션 빼기",
-   "s": 8
+   "s": 1
   },
   {
    "t": "",
-   "s": 8
+   "s": 1
   },
   {
    "t": "sections = []",
-   "s": 8
+   "s": 1
   },
   {
    "t": "for i, u in enumerate(units):",
-   "s": 8
+   "s": 1
   },
   {
    "t": "    for s in split_sections(u[\"clean\"]):",
-   "s": 8
+   "s": 1
   },
   {
    "t": "        sections.append({\"u\": i, **s})  # u: 몇 번째 글에서 나왔는지",
-   "s": 8
+   "s": 1
   },
   {
    "t": "",
-   "s": 8
+   "s": 1
   },
   {
-   "t": "# ⑨ 토큰 세기",
-   "s": 9
+   "t": "# ② 토큰 세기",
+   "s": 2
   },
   {
-   "t": "MODEL = \"intfloat/multilingual-e5-small\"  # 3쪽에서 벡터를 만들 Embedding 모델",
-   "s": 9
+   "t": "MODEL = \"intfloat/multilingual-e5-small\"  # 나중에 벡터를 만들 Embedding 모델과 같은 것",
+   "s": 2
   },
   {
    "t": "tok = AutoTokenizer.from_pretrained(MODEL)",
-   "s": 9
+   "s": 2
   },
   {
    "t": "MAX_TOKENS = 64  # 예시 설정",
-   "s": 9
+   "s": 2
   },
   {
    "t": "",
-   "s": 9
+   "s": 2
   },
   {
    "t": "def count(t):",
-   "s": 9
+   "s": 2
   },
   {
    "t": "    return len(tok(t, add_special_tokens=False)[\"input_ids\"])",
-   "s": 9
+   "s": 2
   },
   {
    "t": "",
-   "s": 9
+   "s": 2
   },
   {
    "t": "for s in sections:",
-   "s": 9
+   "s": 2
   },
   {
    "t": "    s[\"tokens\"] = count(units[s[\"u\"]][\"clean\"][s[\"start\"]:s[\"end\"]])",
-   "s": 9
+   "s": 2
   },
   {
    "t": "",
-   "s": 9
+   "s": 2
   },
   {
-   "t": "# ⑩ 긴 섹션만 줄 단위로 다시 묶기",
-   "s": 10
+   "t": "# ③ 긴 섹션만 줄 단위로 다시 묶기",
+   "s": 3
   },
   {
    "t": "def split_long(s):",
-   "s": 10
+   "s": 3
   },
   {
    "t": "    if s[\"tokens\"] <= MAX_TOKENS:",
-   "s": 10
+   "s": 3
   },
   {
    "t": "        return [s]",
-   "s": 10
+   "s": 3
   },
   {
    "t": "    text = units[s[\"u\"]][\"clean\"]",
-   "s": 10
+   "s": 3
   },
   {
    "t": "    pieces, cur = [], None",
-   "s": 10
+   "s": 3
   },
   {
    "t": "    for m in re.finditer(r\"[^\\n]+\", text[s[\"start\"]:s[\"end\"]]):",
-   "s": 10
+   "s": 3
   },
   {
    "t": "        a, b = s[\"start\"] + m.start(), s[\"start\"] + m.end()",
-   "s": 10
+   "s": 3
   },
   {
    "t": "        if cur and count(text[cur[\"start\"]:b]) <= MAX_TOKENS:",
-   "s": 10
+   "s": 3
   },
   {
    "t": "            cur[\"end\"] = b  # 지금 조각에 이어 붙이기",
-   "s": 10
+   "s": 3
   },
   {
    "t": "        else:",
-   "s": 10
+   "s": 3
   },
   {
    "t": "            cur = {**s, \"start\": a, \"end\": b}",
-   "s": 10
+   "s": 3
   },
   {
    "t": "            pieces.append(cur)  # 새 조각 시작",
-   "s": 10
+   "s": 3
   },
   {
    "t": "    return pieces",
-   "s": 10
+   "s": 3
   },
   {
    "t": "",
-   "s": 10
+   "s": 3
   },
   {
-   "t": "# ⑪ 조각 기록 만들기",
-   "s": 11
+   "t": "# ④ 조각 기록 만들기",
+   "s": 4
   },
   {
    "t": "chunks = []",
-   "s": 11
+   "s": 4
   },
   {
    "t": "for s in sections:",
-   "s": 11
+   "s": 4
   },
   {
    "t": "    u = units[s[\"u\"]]",
-   "s": 11
+   "s": 4
   },
   {
    "t": "    for p in split_long(s):",
-   "s": 11
+   "s": 4
   },
   {
    "t": "        body = u[\"clean\"][p[\"start\"]:p[\"end\"]]",
-   "s": 11
+   "s": 4
   },
   {
    "t": "        key = json.dumps({\"file\": u[\"file\"], \"where\": u[\"where\"], \"start\": p[\"start\"],",
-   "s": 11
+   "s": 4
   },
   {
    "t": "                          \"end\": p[\"end\"], \"body\": body}, ensure_ascii=False, sort_keys=True)",
-   "s": 11
+   "s": 4
   },
   {
    "t": "        chunks.append({",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"chunk_id\": hashlib.sha256(key.encode(\"utf-8\")).hexdigest()[:12],",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"file\": u[\"file\"],",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"where\": u[\"where\"],",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"heading\": p[\"heading\"],",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"char_start\": p[\"start\"],",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"char_end\": p[\"end\"],",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"tokens\": count(body),",
-   "s": 11
+   "s": 4
   },
   {
    "t": "            \"body\": body,",
-   "s": 11
+   "s": 4
   },
   {
    "t": "        })",
-   "s": 11
+   "s": 4
   },
   {
    "t": "",
-   "s": 11
+   "s": 4
   },
   {
-   "t": "# ⑫ 검사하기",
-   "s": 12
+   "t": "# ⑤ 검사하기",
+   "s": 5
   },
   {
    "t": "MIN_CHARS = 20  # 예시 설정: 이보다 짧으면 답이 될 내용이 없다고 봐요",
-   "s": 12
+   "s": 5
   },
   {
    "t": "clean_of = {(u[\"file\"], u[\"where\"]): u[\"clean\"] for u in units}",
-   "s": 12
+   "s": 5
   },
   {
    "t": "kept, dropped = [], []",
-   "s": 12
+   "s": 5
   },
   {
    "t": "for c in chunks:",
-   "s": 12
+   "s": 5
   },
   {
    "t": "    assert clean_of[(c[\"file\"], c[\"where\"])][c[\"char_start\"]:c[\"char_end\"]] == c[\"body\"]  # 위치로 원문을 되찾을 수 있나",
-   "s": 12
+   "s": 5
   },
   {
    "t": "    assert c[\"tokens\"] <= MAX_TOKENS  # 모델 한도 안인가",
-   "s": 12
+   "s": 5
   },
   {
    "t": "    if len(c[\"body\"]) < MIN_CHARS:",
-   "s": 12
+   "s": 5
   },
   {
    "t": "        dropped.append({**c, \"reason\": \"too_short\"})  # 버리되, 무엇을 왜 버렸는지 남겨요",
-   "s": 12
+   "s": 5
   },
   {
    "t": "    else:",
-   "s": 12
+   "s": 5
   },
   {
    "t": "        kept.append(c)",
-   "s": 12
+   "s": 5
   },
   {
    "t": "chunks = kept",
-   "s": 12
+   "s": 5
   },
   {
    "t": "",
-   "s": 12
+   "s": 5
   },
   {
-   "t": "# ⑬ 조각 저장",
-   "s": 13
+   "t": "# ⑥ 조각 저장",
+   "s": 6
   },
   {
    "t": "(OUT / \"chunks.json\").write_text(json.dumps(chunks, ensure_ascii=False, indent=2), encoding=\"utf-8\")",
-   "s": 13
+   "s": 6
   },
   {
    "t": "(OUT / \"dropped.json\").write_text(json.dumps(dropped, ensure_ascii=False, indent=2), encoding=\"utf-8\")",
-   "s": 13
+   "s": 6
   },
   {
    "t": "print(f\"글 {len(units)}개 → 조각 {len(chunks)}개 저장 (뺀 조각 {len(dropped)}개)\")",
-   "s": 13
-  },
-  {
-   "t": "",
-   "s": 13
+   "s": 6
   }
  ],
  "names": {
-  "1": "파일 목록과 원본 기록",
-  "2": "글자 파일 읽기",
-  "3": "웹페이지 읽기",
-  "4": "PDF 읽기",
-  "5": "스캔 PDF는 OCR로",
-  "6": "잡음 정리 (Cleaning)",
-  "7": "상태 정리하고 저장",
-  "8": "제목으로 나누기",
-  "9": "토큰 세기",
-  "10": "긴 섹션만 줄 단위로 다시 묶기",
-  "11": "조각 기록 만들기",
-  "12": "검사하기",
-  "13": "조각 저장"
+  "1": "제목으로 나누기",
+  "2": "토큰 세기",
+  "3": "긴 섹션만 줄 단위로 다시 묶기",
+  "4": "조각 기록 만들기",
+  "5": "검사하기",
+  "6": "조각 저장"
  },
  "range": [
-  8,
-  13
+  1,
+  6
  ],
  "meta": {
   "python": "3.13.16",

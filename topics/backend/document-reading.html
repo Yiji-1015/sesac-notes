@@ -14,7 +14,7 @@
     <header class="note-header">
       <span class="tag llm">백엔드</span>
       <h1>문서 읽기: 여러 형식의 파일을 깨끗한 글로</h1>
-      <div class="meta">문서 적재 1/3쪽 &nbsp;|&nbsp; 다음: <a href="chunking.html" style="color:inherit;text-decoration:underline">2쪽 Chunking</a> &nbsp;|&nbsp; <a href="indexing.html" style="color:inherit;text-decoration:underline">3쪽 인덱싱</a></div>
+      <div class="meta">백엔드 &gt; 검색과 RAG</div>
     </header>
 
     <article class="note">
@@ -228,7 +228,7 @@
 
         <aside class="codepanel" id="panel">
           <div class="bar">
-            <span class="file">examples/ingest/ingest.py</span>
+            <span class="file">examples/ingest/read_docs.py</span>
             <span id="pills"></span>
             <button class="pill" id="showall" type="button">전체 보기</button>
           </div>
@@ -267,7 +267,7 @@
       <h2 id="next">이어서 볼 주제</h2>
       <table>
         <tr><th>주제</th><th>연결</th></tr>
-        <tr><td><a href="chunking.html">2쪽 Chunking</a></td><td>여기서 만든 글을 검색할 조각으로 나누기</td></tr>
+        <tr><td><a href="chunking.html">Chunking</a></td><td>여기서 만든 글을 검색할 조각으로 나누기</td></tr>
         <tr><td><a href="../model/ocr-documents.html">OCR과 문서 구조화</a></td><td>흐린 스캔을 OCR 전에 다듬는 방법</td></tr>
       </table>
 
@@ -275,7 +275,7 @@
       <ul>
         <li>다루는 범위: Day24 (2026-11-19) Document Parsing, Chunking, Indexing 중 수집, Parsing, Cleaning 부분</li>
         <li>예제 문서: <code>examples/ingest/raw/</code>. 이 노트용으로 직접 만든 가상 자료이고, <code>tools/make_ingest_examples.py</code>로 다시 만들 수 있어요.</li>
-        <li>전체 코드: <code>examples/ingest/ingest.py</code> (그대로 실행 가능)</li>
+        <li>전체 코드: <code>examples/ingest/read_docs.py</code> (이 파일 하나로 실행돼요. 결과는 <code>out/units.json</code>)</li>
         <li>결과 값: <code>tools/io_ingest.py</code>가 코드를 단계별로 실제 실행해 만든 <code>topics/backend/document-reading-data.js</code>. 실행 환경 <span id="env"></span></li>
         <li>공식 문서: <a href="https://docs.python.org/3/library/codecs.html#standard-encodings" target="_blank">Python 표준 인코딩</a>, <a href="https://docs.python.org/3/library/unicodedata.html#unicodedata.normalize" target="_blank">unicodedata.normalize</a>, <a href="https://www.crummy.com/software/BeautifulSoup/bs4/doc/" target="_blank">Beautiful Soup</a>, <a href="https://pypdf.readthedocs.io/en/stable/user/extract-text.html" target="_blank">pypdf 글자 꺼내기</a>, <a href="https://tesseract-ocr.github.io/tessdoc/" target="_blank">Tesseract</a></li>
       </ul>

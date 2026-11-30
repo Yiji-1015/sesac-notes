@@ -14,7 +14,7 @@
     <header class="note-header">
       <span class="tag llm">백엔드</span>
       <h1>인덱싱: 조각을 DB에 넣고 검색하기</h1>
-      <div class="meta">문서 적재 3/3쪽 &nbsp;|&nbsp; 이전: <a href="chunking.html" style="color:inherit;text-decoration:underline">2쪽 Chunking</a> &nbsp;|&nbsp; 처음: <a href="document-reading.html" style="color:inherit;text-decoration:underline">1쪽 문서 읽기</a></div>
+      <div class="meta">백엔드 &gt; 검색과 RAG</div>
     </header>
 
     <article class="note">
@@ -23,10 +23,10 @@
       <p class="one-line"><b>인덱싱</b>은 조각을 벡터와 함께 DB에 저장해서 <b>질문과 가까운 조각을 찾을 수 있게</b> 하고, <b>확인이 끝난 판만 검색에 보이게</b> 하는 단계예요.</p>
 
       <h2 id="why">🤔 왜 필요할까?</h2>
-      <p>입력은 <a href="chunking.html">2쪽</a>에서 만든 조각 12개(<code>chunks.json</code>)예요. 이걸 검색에 쓰려면 세 가지가 필요해요.</p>
+      <p>입력은 가상의 「가람 도서관」 안내문을 검색할 조각으로 나눠 둔 12개예요(<code>out/chunks.json</code>). 조각마다 내용으로 만든 ID(<code>chunk_id</code>), 출처(<code>file</code>, <code>where</code>), 섹션 제목(<code>heading</code>), 본문(<code>body</code>)이 있어요. 나누는 과정은 <a href="chunking.html">Chunking</a>에서 다뤄요. 이걸 검색에 쓰려면 세 가지가 필요해요.</p>
 
       <h3>필요 1. 질문과 비슷한 조각을 찾기</h3>
-      <p>2쪽 "왜"에서 본 것처럼, 비슷한지는 텍스트를 숫자 목록(<b>벡터</b>)으로 바꿔 거리를 재서 판단해요. 질문이 올 때마다 모든 조각의 벡터를 새로 만들면 느리니까, 조각의 벡터는 <b>미리 만들어 저장</b>해 두고 질문의 벡터만 그때 만들어요.</p>
+      <p>질문과 비슷한지는 텍스트를 숫자 목록(<b>벡터</b>)으로 바꿔 거리를 재서 판단해요. 질문이 올 때마다 모든 조각의 벡터를 새로 만들면 느리니까, 조각의 벡터는 <b>미리 만들어 저장</b>해 두고 질문의 벡터만 그때 만들어요.</p>
       <p>저장과 거리 계산, 가까운 순 정렬은 DB에 맡겨요. 여기서는 PostgreSQL에 벡터 기능을 더하는 확장 <b>pgvector</b>를 써요. 같은 DB에 출처, 판 번호 같은 정보도 함께 둘 수 있어요.</p>
 
       <h3>필요 2. 문서는 바뀌어요</h3>
@@ -42,38 +42,38 @@
       <p>상자를 누르면 그 단계로 이동해요.</p>
       <div class="flow" id="flow"></div>
       <div class="out" id="final"></div>
-      <p>아래에서 <b>⑭부터 ⑱까지</b> 한 단계씩 따라가요. 1쪽(①~⑦)과 2쪽(⑧~⑬)에 이어서 같은 파일이 계속 자라요. 오른쪽 코드에서 앞 쪽 부분은 접혀 있어요.</p>
+      <p>아래에서 <b>①부터 ⑤까지</b> 한 단계씩 따라가요. 코드는 <code>index_docs.py</code> 파일 하나이고, 입력 <code>chunks.json</code>과 PostgreSQL만 있으면 혼자 돌아요.</p>
 
       <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
       <div class="scrolly">
         <div class="steps">
 
-          <!-- ⑭ -->
-          <section class="step" data-step="14" id="s14">
-            <span class="label">코드의 ⑭ 부분</span>
-            <h3>⑭ 벡터 만들기</h3>
+          <!-- ① -->
+          <section class="step" data-step="1" id="s1">
+            <span class="label">코드의 ① 부분</span>
+            <h3>① 벡터 만들기</h3>
             <p class="does">Embedding 모델로 조각마다 384칸짜리 벡터를 만들어요.</p>
-            <p>모델은 2쪽 ⑨에서 토큰을 센 그 모델, <code>intfloat/multilingual-e5-small</code>이에요. 한국어를 포함한 여러 언어를 같은 공간의 벡터로 바꿔 줘서, 글자가 겹치지 않아도 <b>뜻이 비슷하면 가까운 벡터</b>가 나와요.</p>
+            <p>모델은 <code>intfloat/multilingual-e5-small</code>이에요. 조각의 길이 한도를 잴 때 쓴 Tokenizer와 <b>같은 모델</b>이어야 한도가 맞아요. 한국어를 포함한 여러 언어를 같은 공간의 벡터로 바꿔 줘서, 글자가 겹치지 않아도 <b>뜻이 비슷하면 가까운 벡터</b>가 나와요.</p>
             <p>이 모델은 입력 앞에 무엇인지 표시를 붙여 쓰도록 학습됐어요. 저장할 조각에는 <code>passage: </code>, 검색할 질문에는 <code>query: </code>를 붙여요. 실제로 모델에 들어가는 글은 이래요.</p>
-            <div class="out" id="o14a"></div>
+            <div class="out" id="o1a"></div>
             <p><code>normalize_embeddings=True</code>로 벡터 길이를 1로 맞추면, 두 벡터를 곱해서 더한 값(내적)이 바로 <b>코사인 유사도</b>예요. 같은 방향이면 1에 가까워요. DB에서는 이걸 거리로 써요: <b>코사인 거리 = 1 − 코사인 유사도</b>. 작을수록 가까워요.</p>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
               <tr><td><code>SentenceTransformer(MODEL)</code></td><td>문장을 벡터로 바꾸는 모델을 불러와요. 이 PC에 받아 둔 파일을 써요.</td></tr>
-              <tr><td><code>model.get_sentence_embedding_dimension()</code></td><td>벡터 칸 수(이 모델은 384). ⑮의 테이블이 이 값을 따라가요.</td></tr>
+              <tr><td><code>model.get_sentence_embedding_dimension()</code></td><td>벡터 칸 수(이 모델은 384). ②의 테이블이 이 값을 따라가요.</td></tr>
               <tr><td><code>model.encode(texts, normalize_embeddings=True)</code></td><td>글 목록을 한 번에 벡터 목록으로. 길이는 1로 맞춰요.</td></tr>
               <tr><td><code>f"{kind}: {t}"</code></td><td>조각이면 <code>passage: </code>, 질문이면 <code>query: </code>를 앞에 붙여요.</td></tr>
-              <tr><td><code>embed_text(c)</code></td><td>2쪽에서 찾은 섹션 제목을 본문 앞에 붙여요. "열람실" 같은 제목이 본문에 없어도 문맥이 들어가게요.</td></tr>
+              <tr><td><code>embed_text(c)</code></td><td>조각의 섹션 제목(<code>heading</code>)을 본문 앞에 붙여요. "열람실" 같은 제목이 본문에 없어도 문맥이 들어가게요.</td></tr>
             </table>
             <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o14"></div>
+            <div class="out" id="o1"></div>
           </section>
 
-          <!-- ⑮ -->
-          <section class="step" data-step="15" id="s15">
-            <span class="label">코드의 ⑮ 부분</span>
-            <h3>⑮ 테이블 만들기</h3>
+          <!-- ② -->
+          <section class="step" data-step="2" id="s2">
+            <span class="label">코드의 ② 부분</span>
+            <h3>② 테이블 만들기</h3>
             <p class="does">DB에 접속해서 테이블 두 개를 만들어요. 문서마다 공개된 판을 적는 <code>documents</code>, 조각과 벡터를 담는 <code>chunks</code>예요.</p>
             <p><code>chunks</code>의 기본 키는 <b>(파일, 판, 조각 ID)</b> 세 개를 합친 거예요. 그래서 같은 조각이 판 1에도, 판 2에도 있을 수 있어요. 대신 같은 판에 같은 조각이 두 번 들어갈 수는 없어요.</p>
             <p class="kicker">코드 읽기</p>
@@ -85,17 +85,17 @@
               <tr><td><code>CREATE TABLE IF NOT EXISTS</code></td><td>이미 있으면 그냥 넘어가요. 다시 실행해도 안전해요.</td></tr>
               <tr><td><code>published int</code></td><td>지금 검색에 보이는 판 번호. 처음엔 비어 있어요(<code>NULL</code>).</td></tr>
               <tr><td><code>REFERENCES documents (file)</code></td><td><code>documents</code>에 없는 파일의 조각은 넣을 수 없어요.</td></tr>
-              <tr><td><code>location</code></td><td>2쪽의 <code>where</code>(쪽 정보)예요. <code>WHERE</code>는 SQL 문법 단어라 열 이름을 바꿨어요.</td></tr>
-              <tr><td><code>embedding vector({DIM})</code></td><td>⑭의 모델 칸 수(384)만큼의 벡터를 담는 열</td></tr>
+              <tr><td><code>location</code></td><td>조각의 <code>where</code>(쪽 정보)예요. <code>WHERE</code>는 SQL 문법 단어라 열 이름을 바꿨어요.</td></tr>
+              <tr><td><code>embedding vector({DIM})</code></td><td>①의 모델 칸 수(384)만큼의 벡터를 담는 열</td></tr>
             </table>
             <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o15"></div>
+            <div class="out" id="o2"></div>
           </section>
 
-          <!-- ⑯ -->
-          <section class="step" data-step="16" id="s16">
-            <span class="label">코드의 ⑯ 부분</span>
-            <h3>⑯ 새 판 적재하기</h3>
+          <!-- ③ -->
+          <section class="step" data-step="3" id="s3">
+            <span class="label">코드의 ③ 부분</span>
+            <h3>③ 새 판 적재하기</h3>
             <p class="does">이번 판 번호(<code>VERSION = 1</code>)를 붙여 조각을 모두 넣어요. 아직 <b>공개는 하지 않아요</b>.</p>
             <p class="kicker">코드 읽기</p>
             <table>
@@ -105,18 +105,18 @@
               <tr><td><code>%s</code></td><td>값이 들어갈 자리. 값은 따로 넘겨서 psycopg가 안전하게 채워요. SQL 문자열에 값을 직접 이어 붙이지 않아요.</td></tr>
             </table>
             <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o16"></div>
+            <div class="out" id="o3"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: 같은 코드를 한 번 더 실행하면 조각은 몇 개가 될까? <code>ON CONFLICT DO NOTHING</code>을 빼고 다시 실행하면?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요.</p>
-              <div id="t16"></div>
+              <div id="t3"></div>
             </details>
           </section>
 
-          <!-- ⑰ -->
-          <section class="step" data-step="17" id="s17">
-            <span class="label">코드의 ⑰ 부분</span>
-            <h3>⑰ 확인하고 공개하기</h3>
+          <!-- ④ -->
+          <section class="step" data-step="4" id="s4">
+            <span class="label">코드의 ④ 부분</span>
+            <h3>④ 확인하고 공개하기</h3>
             <p class="does">파일마다 "넣으려던 조각 수"와 "DB에 실제로 들어간 수"를 비교해요. 모두 맞으면 공개 판을 바꾸고, 하나라도 틀리면 전부 취소해요.</p>
             <p>확인과 공개를 <b>한 트랜잭션</b>에 넣은 게 핵심이에요. 중간에 <code>RuntimeError</code>가 나면 그때까지 바꾼 <code>published</code>도 모두 취소돼서, 문서마다 옛 판이 그대로 보여요.</p>
             <p class="kicker">코드 읽기</p>
@@ -127,42 +127,42 @@
               <tr><td><code>raise RuntimeError(...)</code></td><td>트랜잭션 블록 안에서 오류를 내면 블록 전체가 취소돼요.</td></tr>
             </table>
             <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o17"></div>
+            <div class="out" id="o4"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: 21일로 고친 판 2를 넣다가 guide.md 조각 하나가 빠지면?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요. 판 1은 이미 공개된 상태예요.</p>
-              <div id="t17"></div>
+              <div id="t4"></div>
             </details>
           </section>
 
-          <!-- ⑱ -->
-          <section class="step" data-step="18" id="s18">
-            <span class="label">코드의 ⑱ 부분</span>
-            <h3>⑱ 검색하기</h3>
+          <!-- ⑤ -->
+          <section class="step" data-step="5" id="s5">
+            <span class="label">코드의 ⑤ 부분</span>
+            <h3>⑤ 검색하기</h3>
             <p class="does">질문을 벡터로 바꾸고, <b>공개된 판의 조각 중에서</b> 가장 가까운 것 3개를 가져와요.</p>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
               <tr><td><code>JOIN documents d ON d.file = c.file AND d.published = c.version</code></td><td>조각의 판이 그 문서의 공개 판과 같은 것만 남겨요. 공개 안 된 판은 여기서 걸러져요.</td></tr>
-              <tr><td><code>c.embedding &lt;=&gt; %s</code></td><td>pgvector의 <b>코사인 거리</b> 연산자. ⑭에서 본 "1 − 코사인 유사도"예요.</td></tr>
+              <tr><td><code>c.embedding &lt;=&gt; %s</code></td><td>pgvector의 <b>코사인 거리</b> 연산자. ①에서 본 "1 − 코사인 유사도"예요.</td></tr>
               <tr><td><code>ORDER BY distance LIMIT %s</code></td><td>거리가 작은 순으로 <code>k</code>개만</td></tr>
             </table>
             <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o18"></div>
+            <div class="out" id="o5"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: 21일로 고친 판 2를 <b>넣기만</b> 하면? 공개까지 하면?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요.</p>
-              <div id="t18"></div>
+              <div id="t5"></div>
             </details>
             <p class="kicker">의미 검색도 놓치는 것</p>
-            <div class="out" id="o18b"></div>
+            <div class="out" id="o5b"></div>
           </section>
 
         </div>
 
         <aside class="codepanel" id="panel">
           <div class="bar">
-            <span class="file">examples/ingest/ingest.py</span>
+            <span class="file">examples/ingest/index_docs.py</span>
             <span id="pills"></span>
             <button class="pill" id="showall" type="button">전체 보기</button>
           </div>
@@ -175,28 +175,28 @@
       <h2 id="practice">🛠️ 실제로 할 때</h2>
       <table>
         <tr><th>상황</th><th>어떻게</th></tr>
-        <tr><td>다른 Embedding 모델로 바꾸기</td><td>2쪽 ⑨의 <code>MODEL</code> 한 줄만 바꾸면 토큰 세기와 벡터가 같이 바뀌어요. <code>DIM</code>도 모델에서 읽어요. 단, 이미 저장된 벡터와 새 모델의 벡터는 섞어 쓸 수 없어서 전부 다시 만들어요. 접두어(<code>query: </code>, <code>passage: </code>) 같은 사용법은 모델마다 달라서 그 모델의 문서를 확인해요. 자세한 내용은 <a href="embedding.html">Embedding과 벡터 검색</a>를 보세요.</td></tr>
+        <tr><td>다른 Embedding 모델로 바꾸기</td><td>①의 <code>MODEL</code>을 바꾸면 벡터가 바뀌어요. <code>DIM</code>도 모델에서 읽어요. 조각의 토큰 한도도 새 모델로 다시 재야 해요(<a href="chunking.html">Chunking</a>). 단, 이미 저장된 벡터와 새 모델의 벡터는 섞어 쓸 수 없어서 전부 다시 만들어요. 접두어(<code>query: </code>, <code>passage: </code>) 같은 사용법은 모델마다 달라서 그 모델의 문서를 확인해요. 자세한 내용은 <a href="embedding.html">Embedding과 벡터 검색</a>를 보세요.</td></tr>
         <tr><td>조각이 아주 많다</td><td>지금은 모든 조각과 거리를 재요. 수십만 개가 되면 <code>CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops)</code>로 근사 검색 인덱스를 만들어요. 아주 조금 덜 정확한 대신 훨씬 빨라요.</td></tr>
-        <tr><td>판마다 조각을 전부 다시 넣는 게 아깝다</td><td>지금은 판 2에도 바뀌지 않은 조각까지 다시 넣어요(단순하고 확인이 쉬워요). 조각이 많으면 2쪽의 <code>chunk_id</code>로 바뀐 조각만 찾아 새로 벡터를 만들고, 나머지는 재사용하는 방식도 있어요.</td></tr>
+        <tr><td>판마다 조각을 전부 다시 넣는 게 아깝다</td><td>지금은 판 2에도 바뀌지 않은 조각까지 다시 넣어요(단순하고 확인이 쉬워요). 조각이 많으면 내용으로 만든 <code>chunk_id</code>로 바뀐 조각만 찾아 새로 벡터를 만들고, 나머지는 재사용하는 방식도 있어요.</td></tr>
         <tr><td>옛 판 정리</td><td>공개가 바뀐 뒤에도 옛 판은 잠시 남겨 두면, 문제가 생겼을 때 <code>published</code>만 되돌려 바로 복구할 수 있어요. 일정 기간이 지나면 지워요.</td></tr>
-        <tr><td>두 작업이 동시에 공개하려 한다</td><td>⑰에서 <code>SELECT … FROM documents WHERE file = %s FOR UPDATE</code>로 그 문서 행을 먼저 잠그면, 한쪽이 끝날 때까지 다른 쪽이 기다려요.</td></tr>
+        <tr><td>두 작업이 동시에 공개하려 한다</td><td>④에서 <code>SELECT … FROM documents WHERE file = %s FOR UPDATE</code>로 그 문서 행을 먼저 잠그면, 한쪽이 끝날 때까지 다른 쪽이 기다려요.</td></tr>
       </table>
 
       <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
       <table>
         <tr><th>단계</th><th>함수와 SQL</th><th>하는 일</th></tr>
-        <tr><td>⑭</td><td><code>SentenceTransformer(name)</code>, <code>encode(texts, normalize_embeddings=True)</code>, <code>get_sentence_embedding_dimension()</code></td><td>Embedding 모델로 벡터 만들기 (sentence-transformers)</td></tr>
-        <tr><td>⑮</td><td><code>psycopg.connect()</code>, <code>register_vector(conn)</code>, <code>CREATE EXTENSION</code>, <code>CREATE TABLE</code></td><td>접속, 벡터 타입 등록, 테이블 (psycopg, pgvector)</td></tr>
-        <tr><td>⑯</td><td><code>conn.transaction()</code>, <code>conn.execute(sql, params)</code>, <code>INSERT … ON CONFLICT DO NOTHING</code></td><td>트랜잭션 안에서 적재</td></tr>
-        <tr><td>⑰</td><td><code>collections.Counter</code>, <code>SELECT count(*)</code>, <code>UPDATE</code></td><td>개수 확인, 공개 판 바꾸기</td></tr>
-        <tr><td>⑱</td><td><code>JOIN</code>, <code>&lt;=&gt;</code>, <code>ORDER BY … LIMIT</code></td><td>공개 판에서 가까운 순 검색 (pgvector)</td></tr>
+        <tr><td>①</td><td><code>SentenceTransformer(name)</code>, <code>encode(texts, normalize_embeddings=True)</code>, <code>get_sentence_embedding_dimension()</code></td><td>Embedding 모델로 벡터 만들기 (sentence-transformers)</td></tr>
+        <tr><td>②</td><td><code>psycopg.connect()</code>, <code>register_vector(conn)</code>, <code>CREATE EXTENSION</code>, <code>CREATE TABLE</code></td><td>접속, 벡터 타입 등록, 테이블 (psycopg, pgvector)</td></tr>
+        <tr><td>③</td><td><code>conn.transaction()</code>, <code>conn.execute(sql, params)</code>, <code>INSERT … ON CONFLICT DO NOTHING</code></td><td>트랜잭션 안에서 적재</td></tr>
+        <tr><td>④</td><td><code>collections.Counter</code>, <code>SELECT count(*)</code>, <code>UPDATE</code></td><td>개수 확인, 공개 판 바꾸기</td></tr>
+        <tr><td>⑤</td><td><code>JOIN</code>, <code>&lt;=&gt;</code>, <code>ORDER BY … LIMIT</code></td><td>공개 판에서 가까운 순 검색 (pgvector)</td></tr>
       </table>
       <p><code>embed</code>, <code>embed_text</code>, <code>search</code>는 이 파일 안에서 정의한 함수예요.</p>
 
       <h2 id="next">이어서 볼 주제</h2>
       <table>
         <tr><th>주제</th><th>연결</th></tr>
-        <tr><td><a href="chunking.html">2쪽 Chunking</a></td><td>여기서 넣은 조각을 만드는 과정</td></tr>
+        <tr><td><a href="chunking.html">Chunking</a></td><td>여기서 넣은 조각을 만드는 과정</td></tr>
         <tr><td><a href="embedding.html">Embedding과 벡터 검색</a></td><td>뜻을 반영하는 진짜 Embedding, 유사도, HNSW</td></tr>
         <tr><td><a href="postgres.html">PostgreSQL 기초</a></td><td>트랜잭션, 기본 키, 제약 조건</td></tr>
         <tr><td><a href="rag-service.html">RAG 서비스</a></td><td>검색한 조각을 근거로 LLM에게 출처가 붙은 답을 받기</td></tr>
@@ -205,8 +205,8 @@
       <h2>원본 자료</h2>
       <ul>
         <li>다루는 범위: Day24 (2026-11-19) Document Parsing, Chunking, Indexing 중 저장, 공개, 검색 부분. pgvector 기본은 Day23</li>
-        <li>예제 문서: <code>examples/ingest/raw/</code> (이 노트용으로 직접 만든 가상 자료)</li>
-        <li>전체 코드: <code>examples/ingest/ingest.py</code></li>
+        <li>입력: <code>examples/ingest/out/chunks.json</code> (이 노트용으로 직접 만든 가상 자료 <code>examples/ingest/raw/</code>를 나눈 조각)</li>
+        <li>전체 코드: <code>examples/ingest/index_docs.py</code> (이 파일 하나로 실행돼요. PostgreSQL과 pgvector가 필요해요)</li>
         <li>결과 값: <code>tools/io_indexing.py</code>가 노트 전용 DB를 만들어 코드를 단계별로 실제 실행하고 지운 결과 (<code>topics/backend/indexing-data.js</code>). 실행 환경 <span id="env"></span></li>
         <li>공식 문서: <a href="https://github.com/pgvector/pgvector" target="_blank">pgvector</a>, <a href="https://github.com/pgvector/pgvector-python" target="_blank">pgvector-python</a>, <a href="https://www.psycopg.org/psycopg3/docs/basic/transactions.html" target="_blank">psycopg 트랜잭션</a>, <a href="https://www.postgresql.org/docs/current/sql-insert.html" target="_blank">INSERT ON CONFLICT</a>, <a href="https://www.postgresql.org/docs/current/libpq-envars.html" target="_blank">libpq 환경 변수</a>, <a href="https://sbert.net/docs/package_reference/sentence_transformer/SentenceTransformer.html" target="_blank">SentenceTransformer</a>, <a href="https://huggingface.co/intfloat/multilingual-e5-small" target="_blank">multilingual-e5-small</a></li>
       </ul>
@@ -229,66 +229,66 @@
       tbl(["순위", "version", "거리", "본문 둘째 줄"], P.why.mixed.map((r, i) => [i + 1, r.version, r.distance.toFixed(3), hl21(r.body.split("\n")[1] || first(r.body))]));
 
     /* ---------- 통째로 ---------- */
-    const docs17 = S[17].docs;
+    const docs17 = S[4].docs;
     const boxes = [
-      [14, "벡터", `${S[14].shape[0]} × ${S[14].shape[1]}`, `e5 모델, ${S[14].shape[1]}칸`],
-      [15, "테이블", "2개", "documents, chunks"],
-      [16, "적재", `${S[16].chunks}행`, "판 1, 아직 비공개"],
-      [17, "공개", `문서 ${docs17.length}개`, "published = 1"],
-      [18, "검색", "가까운 3개", "공개된 판에서만"],
+      [1, "벡터", `${S[1].shape[0]} × ${S[1].shape[1]}`, `e5 모델, ${S[1].shape[1]}칸`],
+      [2, "테이블", "2개", "documents, chunks"],
+      [3, "적재", `${S[3].chunks}행`, "판 1, 아직 비공개"],
+      [4, "공개", `문서 ${docs17.length}개`, "published = 1"],
+      [5, "검색", "가까운 3개", "공개된 판에서만"],
     ];
-    $("flow").innerHTML = `<div class="box" onclick="location.href='chunking.html'"><span class="n">2쪽 결과</span><span class="big">조각 ${S[14].shape[0]}개</span><small>chunks.json</small></div><span class="arrow">→</span>` +
+    $("flow").innerHTML = `<div class="box"><span class="n">입력</span><span class="big">조각 ${S[1].shape[0]}개</span><small>chunks.json</small></div><span class="arrow">→</span>` +
       boxes.map((b, i) => `${i ? '<span class="arrow">→</span>' : ""}<div class="box" data-go="${b[0]}"><span class="n">${C[b[0] - 1]} ${b[1]}</span><span class="big">${b[2]}</span><small>${esc(b[3])}</small></div>`).join("");
-    $("final").innerHTML = `<div class="ttl">▶ 최종 결과: 질문 세 개를 검색하면</div>` + S[18].results.map(r => `<div class="note"><b>${esc(r.q)}</b></div>` + resTable(r.rows)).join("");
+    $("final").innerHTML = `<div class="ttl">▶ 최종 결과: 질문 세 개를 검색하면</div>` + S[5].results.map(r => `<div class="note"><b>${esc(r.q)}</b></div>` + resTable(r.rows)).join("");
 
-    /* ---------- ⑭ ---------- */
-    const V = S[14];
-    $("o14a").innerHTML = `<div class="ttl">▶ 모델에 들어가는 글</div><pre><code>${V.inputs.map(t => esc(t).replace(/^(passage|query): /, '<span class="newf">$1: </span>').replace(/\n/g, "⏎")).join("\n\n")}</code></pre>`;
-    $("o14").innerHTML = `<div class="ttl">▶ ⑭ 실행 결과</div><pre><code>vectors.shape → (${V.shape.join(", ")})<span class="mk">①</span>
+    /* ---------- ① ---------- */
+    const V = S[1];
+    $("o1a").innerHTML = `<div class="ttl">▶ 모델에 들어가는 글</div><pre><code>${V.inputs.map(t => esc(t).replace(/^(passage|query): /, '<span class="newf">$1: </span>').replace(/\n/g, "⏎")).join("\n\n")}</code></pre>`;
+    $("o1").innerHTML = `<div class="ttl">▶ ① 실행 결과</div><pre><code>vectors.shape → (${V.shape.join(", ")})<span class="mk">①</span>
 vectors[0] 앞 6칸 → [${V.first.join(", ")}, …]
 vectors[0]의 길이 → ${V.norm}<span class="mk">②</span></code></pre>` +
       `<ol class="ann"><li>조각 ${V.shape[0]}개, 각각 ${V.shape[1]}칸</li><li>길이가 1로 맞춰져 있어요. 칸 하나하나의 숫자에는 사람이 읽을 뜻이 없고, 벡터끼리의 방향만 의미가 있어요.</li></ol>` +
-      `<div class="note">질문 "${esc(V.q)}"와 조각 ${V.shape[0]}개의 거리를 파이썬으로 직접 재 보면 (⑱에서 DB가 하는 계산과 같아요):</div>` +
+      `<div class="note">질문 "${esc(V.q)}"와 조각 ${V.shape[0]}개의 거리를 파이썬으로 직접 재 보면 (⑤에서 DB가 하는 계산과 같아요):</div>` +
       tbl(["file", "heading", "코사인 유사도", "코사인 거리", "본문 첫 줄"], [...V.dist].sort((a, b) => a.dist - b.dist).map(d =>
         [`<code>${d.file}</code>`, d.heading ? esc(d.heading) : "", d.cos.toFixed(3), `<b>${d.dist.toFixed(3)}</b>`, esc(d.body)]));
 
-    /* ---------- ⑮ ---------- */
-    const cols = S[15].cols;
-    $("o15").innerHTML = `<div class="ttl">▶ ⑮ 실행 결과: information_schema.columns (PostgreSQL ${esc(S[15].pg)}, pgvector ${esc(S[15].pgvector)})</div>` +
+    /* ---------- ② ---------- */
+    const cols = S[2].cols;
+    $("o2").innerHTML = `<div class="ttl">▶ ② 실행 결과: information_schema.columns (PostgreSQL ${esc(S[2].pg)}, pgvector ${esc(S[2].pgvector)})</div>` +
       tbl(["테이블", "열", "타입"], cols.map(c => [c[0], `<code>${c[1]}</code>`, c[2] === "USER-DEFINED" ? `<span class="newf">${c[3]}</span> (pgvector)` : c[2]])) +
       `<ol class="ann"><li>DB에 실제로 만들어진 열을 DB에게 물어본 결과예요. <code>embedding</code>의 타입이 pgvector가 더한 <code>vector</code>예요.</li></ol>`;
 
-    /* ---------- ⑯ ---------- */
-    $("o16").innerHTML = `<div class="ttl">▶ ⑯ 실행 결과</div><pre><code>SELECT count(*) FROM chunks → ${S[16].chunks}<span class="mk">①</span></code></pre>` +
-      tbl(["documents.file", "published"], S[16].docs.map(d => [`<code>${d[0]}</code>`, d[1] === null ? `<span class="bad">NULL</span>` : d[1]])) +
-      `<ol class="ann"><li>조각 ${S[16].chunks}개가 모두 판 1로 들어갔어요.</li><li><code>published</code>가 모두 비어 있어요(<code>NULL</code>). 아직 아무 판도 공개되지 않아서, ⑱의 검색은 지금 아무것도 찾지 못해요.</li></ol>`;
+    /* ---------- ③ ---------- */
+    $("o3").innerHTML = `<div class="ttl">▶ ③ 실행 결과</div><pre><code>SELECT count(*) FROM chunks → ${S[3].chunks}<span class="mk">①</span></code></pre>` +
+      tbl(["documents.file", "published"], S[3].docs.map(d => [`<code>${d[0]}</code>`, d[1] === null ? `<span class="bad">NULL</span>` : d[1]])) +
+      `<ol class="ann"><li>조각 ${S[3].chunks}개가 모두 판 1로 들어갔어요.</li><li><code>published</code>가 모두 비어 있어요(<code>NULL</code>). 아직 아무 판도 공개되지 않아서, ⑤의 검색은 지금 아무것도 찾지 못해요.</li></ol>`;
     const NC = X.noconflict;
-    $("t16").innerHTML = `<p><b>한 번 더 실행:</b> 조각은 그대로 <b>${X.rerun}개</b>예요. 같은 (파일, 판, 조각 ID)가 이미 있어서 <code>ON CONFLICT DO NOTHING</code>이 넘어갔어요.</p>` +
+    $("t3").innerHTML = `<p><b>한 번 더 실행:</b> 조각은 그대로 <b>${X.rerun}개</b>예요. 같은 (파일, 판, 조각 ID)가 이미 있어서 <code>ON CONFLICT DO NOTHING</code>이 넘어갔어요.</p>` +
       `<p><b>ON CONFLICT를 빼고 실행:</b> 첫 줄에서 멈춰요.</p><pre><code>${esc(NC.type)}: ${esc(NC.msg)}\nDETAIL: ${esc(NC.detail)}</code></pre>` +
       `<p>기본 키가 같은 행을 또 넣으려 해서 PostgreSQL이 거부했어요. 트랜잭션 안이라 그 실행에서 넣은 것도 모두 취소돼요.</p>`;
 
-    /* ---------- ⑰ ---------- */
-    $("o17").innerHTML = `<div class="ttl">▶ ⑰ 실행 결과</div><pre><code>expected → ${esc(JSON.stringify(S[17].expected))}<span class="mk">①</span></code></pre>` +
+    /* ---------- ④ ---------- */
+    $("o4").innerHTML = `<div class="ttl">▶ ④ 실행 결과</div><pre><code>expected → ${esc(JSON.stringify(S[4].expected))}<span class="mk">①</span></code></pre>` +
       tbl(["documents.file", "published"], docs17.map(d => [`<code>${d[0]}</code>`, `<span class="newf">${d[1]}</span>`])) +
       `<ol class="ann"><li>파일마다 넣으려던 조각 수. DB의 개수와 모두 같아서 통과했어요.</li><li>모든 문서의 공개 판이 1이 됐어요. 이제부터 검색에 보여요.</li></ol>`;
     const F = X.fail;
-    $("t17").innerHTML = `<p><b>공개가 취소되고, 판 1이 그대로 검색돼요.</b></p><pre><code>RuntimeError: ${esc(F.error)}</code></pre>` +
+    $("t4").innerHTML = `<p><b>공개가 취소되고, 판 1이 그대로 검색돼요.</b></p><pre><code>RuntimeError: ${esc(F.error)}</code></pre>` +
       tbl(["documents.file", "published"], F.docs.map(d => [`<code>${d[0]}</code>`, d[1]])) +
       `<p>판 2 조각 ${F.v2_rows}개는 DB에 남아 있지만 공개되지 않아서 검색에 안 보여요. 이 상태에서 "대출 기간은 며칠인가요?"를 검색하면:</p>` + resTable(F.after) +
-      `<p>여전히 <b>14일</b>이에요. 빠진 조각을 다시 넣고 ⑰을 다시 돌리면 그때 판 2가 공개돼요.</p>`;
+      `<p>여전히 <b>14일</b>이에요. 빠진 조각을 다시 넣고 ④을 다시 돌리면 그때 판 2가 공개돼요.</p>`;
 
-    /* ---------- ⑱ ---------- */
-    outBox("o18", "⑱ 실행 결과: print()", S[18].printed.map((l, i) => [l, i === 0 ? 1 : 0]),
+    /* ---------- ⑤ ---------- */
+    outBox("o5", "⑤ 실행 결과: print()", S[5].printed.map((l, i) => [l, i === 0 ? 1 : 0]),
       [`가장 가까운 조각이 대출 기간이 들어 있는 「대출과 반납」이에요. 출력은 파일, 위치, 거리, 본문 첫 줄 순서예요.`]);
     const V2 = X.v2;
-    $("t18").innerHTML = `<p><b>넣기만 했을 때:</b> 판 2 조각이 DB에 들어갔지만, 공개 판은 아직 1이라서 <b>14일</b>이 나와요.</p>` + resTable(V2.after_stage.slice(0, 1)) +
+    $("t5").innerHTML = `<p><b>넣기만 했을 때:</b> 판 2 조각이 DB에 들어갔지만, 공개 판은 아직 1이라서 <b>14일</b>이 나와요.</p>` + resTable(V2.after_stage.slice(0, 1)) +
       `<p><b>공개까지 했을 때:</b> guide.md의 공개 판이 2가 되면서 <b>21일</b>이 나와요. 판 1 조각은 DB에 남아 있지만 검색에서는 빠져요.</p>` + resTable(V2.after_publish.slice(0, 1)) +
       `<p>"왜"에서 본 것처럼 14일과 21일이 같이 나오는 일이 없어요.</p>`;
     const WK = X.weekend;
-    $("o18b").innerHTML = `<div class="ttl">▶ "${esc(WK.q)}" 상위 5개</div>` + resTable(WK.rows) +
-      `<div class="note">답은 hours.html 조각의 "구분: 열람실, …, 주말: 휴실" 줄에 있는데, ${(() => { const i = WK.rows.findIndex(r => r.body.includes("주말: 휴실")); return i < 0 ? "5위 안에도 없어요" : `<b>${i + 1}위</b>예요`; })()}. 그 조각에는 운영 시간 안내 문장과 자료실, 열람실 표가 <b>함께</b> 들어 있어서, "주말 열람실"과 딱 맞는 부분은 일부뿐이에요. 1위인 「열람실」 조각은 주말 이야기는 없지만 열람실만 다뤄요. 표를 줄마다 따로 조각으로 두면 이런 질문에 더 잘 맞아요 (<a href="chunking.html">2쪽</a>의 나누는 방식 문제).</div>`;
+    $("o5b").innerHTML = `<div class="ttl">▶ "${esc(WK.q)}" 상위 5개</div>` + resTable(WK.rows) +
+      `<div class="note">답은 hours.html 조각의 "구분: 열람실, …, 주말: 휴실" 줄에 있는데, ${(() => { const i = WK.rows.findIndex(r => r.body.includes("주말: 휴실")); return i < 0 ? "5위 안에도 없어요" : `<b>${i + 1}위</b>예요`; })()}. 그 조각에는 운영 시간 안내 문장과 자료실, 열람실 표가 <b>함께</b> 들어 있어서, "주말 열람실"과 딱 맞는 부분은 일부뿐이에요. 1위인 「열람실」 조각은 주말 이야기는 없지만 열람실만 다뤄요. 표를 줄마다 따로 조각으로 두면 이런 질문에 더 잘 맞아요 (<a href="chunking.html">Chunking</a>에서 나누는 방식의 문제).</div>`;
 
-    $("env").textContent = `Python ${P.meta.python}, PostgreSQL ${S[15].pg}, pgvector ${S[15].pgvector}, psycopg ${P.meta.psycopg}, scikit-learn ${P.meta.sklearn}`;
+    $("env").textContent = `Python ${P.meta.python}, PostgreSQL ${S[2].pg}, pgvector ${S[2].pgvector}, psycopg ${P.meta.psycopg}, sentence-transformers ${P.meta.sentence_transformers}`;
   })();
   </script>
 </body>

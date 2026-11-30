@@ -190,7 +190,7 @@ K.build(ROOT / "topics" / "backend" / "embedding.html", title="Embedding과 벡�
         one_line="<b>Embedding</b>은 글을 뜻이 담긴 벡터로 바꾸는 거예요. 뜻이 비슷하면 벡터가 가까워서, <b>글자가 하나도 겹치지 않아도</b> 질문에 맞는 자료를 찾을 수 있어요.",
         why=why, whole=whole, steps=steps, code_file="examples/search/embed_search.py", practice=practice, libs=libs,
         libs_note="<code>top_k</code>, <code>search</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"document-reading.html\">문서 적재 1~3쪽</a>", "실제 문서를 조각으로 나눠 이 방식으로 넣고 검색하기"), ("<a href=\"postgres.html\">PostgreSQL 기초</a>", "B-tree 인덱스와 실행 계획")],
+        next_rows=[("<a href=\"document-reading.html\">문서 읽기</a>, <a href=\"chunking.html\">Chunking</a>, <a href=\"indexing.html\">인덱싱</a>", "실제 문서를 조각으로 나눠 이 방식으로 넣고 검색하기"), ("<a href=\"postgres.html\">PostgreSQL 기초</a>", "B-tree 인덱스와 실행 계획")],
         sources=["다루는 범위: Day23 (2026-11-18) Embedding, pgvector", "예제: <code>examples/search/embed_search.py</code> (기존 노트의 자료 101~109)",
                  "결과 값: <code>tools/pages/embedding.py</code>가 단계별로 실제 실행한 결과. ⑥의 2만 개와 질문 50개는 주제 200개 근처에 흩어지도록 만든 무작위 벡터(seed 0)",
                  "공식 문서: <a href=\"https://huggingface.co/intfloat/multilingual-e5-small\" target=\"_blank\">multilingual-e5-small</a>, <a href=\"https://sbert.net/\" target=\"_blank\">Sentence Transformers</a>, <a href=\"https://github.com/pgvector/pgvector\" target=\"_blank\">pgvector</a>"])

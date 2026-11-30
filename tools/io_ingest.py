@@ -1,6 +1,6 @@
 """주제 페이지 '문서 읽기'(topics/backend/document-reading.html)의 코드와 실행 결과를 만든다.
 
-- examples/ingest/ingest.py 를 단계별로 실제 실행한다 (tools/stepcode.py).
+- examples/ingest/read_docs.py 를 단계별로 실제 실행한다 (tools/stepcode.py).
 - 원본 raw/ 는 임시 폴더로 복사해서 쓰고, 원본은 건드리지 않는다.
 - "왜", "바꿔 보기" 대조 실험도 모두 실제로 실행한다.
 결과: topics/backend/document-reading-data.js
@@ -24,12 +24,12 @@ from bs4 import BeautifulSoup  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 EX = ROOT / "examples" / "ingest"
-code = stepcode.parse((EX / "ingest.py").read_text(encoding="utf-8"))
+code = stepcode.parse((EX / "read_docs.py").read_text(encoding="utf-8"))
 PAGE_STEPS = (1, 7)
 code_page = [c for c in code if c["s"] <= PAGE_STEPS[1]]
 out = {"steps": {}, "exp": {}}
 W = stepcode.workdir(EX)
-run = lambda k, wd=W, patch=None: stepcode.run(code, k, wd, patch)  # noqa: E731
+run = lambda k, wd=W, patch=None: stepcode.run(code, k, wd, patch, filename="read_docs.py")  # noqa: E731
 
 
 def unit_view(u, n=None):
