@@ -1,5 +1,5 @@
-"""모델 > 머신러닝 기초 4쪽: SVM, 판별분석, PCA, 커널 더 깊이, AdaBoost 더 깊이. examples/ml/more_models.py 하나가 ①~⑬으로 자란다.
-1~3쪽(requests_model.py, tools/pages/ml_basics.py)과 같은 데이터, 같은 나누기, 같은 교차검증을 쓴다.
+"""모델 > 머신러닝 기초: SVM, 판별분석, PCA, 커널 더 깊이, AdaBoost 더 깊이. examples/ml/more_models.py 하나가 ①~⑬으로 자란다.
+머신러닝 기초의 다른 쪽(tools/pages/ml_basics.py)과 같은 데이터, 같은 나누기, 같은 교차검증 나누기를 쓴다. 코드는 같이 쓰지 않는다.
 실행: python tools/pages/ml_more.py
 """
 import sys
@@ -30,10 +30,10 @@ run = lambda k, patch=None: S.run(code, k, S.workdir(EX), patch, filename="more_
 f3 = lambda x: f"{float(x):.3f}"  # noqa: E731
 ENV = f"Python {sys.version.split()[0]}, scikit-learn {sklearn.__version__}, pandas {pd.__version__}"
 ns = run(13)
-# 1~3쪽 값을 인용할 때도 손으로 옮겨 적지 않고, 그 쪽 예제(requests_model.py)를 ⑫까지 실제로 돌려서 가져와요
-REF = S.run(S.parse((EX / "requests_model.py").read_text(encoding="utf-8")), 12, S.workdir(EX), filename="requests_model.py")
-p1_f1 = REF["scores"]["f1"]           # 1쪽 ⑤ 로지스틱의 valid F1
-xgb_cv = REF["cv_scores"]["xgboost"]  # 2쪽 ⑫ xgboost의 교차검증 F1 다섯 개
+# 다른 쪽 값을 인용할 때도 손으로 옮겨 적지 않고, 그 쪽 예제를 실제로 돌려서 가져와요 (쪽 HTML만 그 값을 쓰고, more_models.py는 혼자 돌아요)
+ref = lambda f, k: S.run(S.parse((EX / f).read_text(encoding="utf-8")), k, S.workdir(EX), filename=f)  # noqa: E731
+p1_f1 = ref("regression_classification.py", 5)["scores"]["f1"]   # 회귀와 분류 ⑤ 로지스틱의 valid F1
+xgb_cv = ref("trees_cv.py", 6)["cv_scores"]["xgboost"]             # 트리와 앙상블, 교차검증 ⑥ xgboost의 교차검증 F1 다섯 개
 
 setup()
 plt.rcParams["font.family"] = ["Malgun Gothic", "DejaVu Sans"]
@@ -143,29 +143,29 @@ P_PCA = fig_save(fig, "pca_variance_scatter")
 load = pd.DataFrame(ns["pca"].components_[:2].T, index=[n.split("__", 1)[1] for n in ns["build"](ns["LogisticRegression"]()).named_steps["pre"].fit(ns["X_train"]).get_feature_names_out()], columns=["주성분 1", "주성분 2"])
 
 # ---------------- 출력 상자
-outs["s1"] = S.box("① 실행 결과", [f"train {len(ns['train'])}건, valid {len(ns['valid'])}건 (1쪽 ①과 같은 행)", (f"build(model) → 전처리 뒤 8열, build(model, drop=\"first\") → 6열", 1, "newf")],
-                   ["<code>drop=\"first\"</code>는 <code>task_type</code>, <code>priority</code>의 원-핫 열을 종류마다 하나씩 빼요. 1쪽 ④에서 본 \"원-핫 세 열을 더하면 늘 1\"인 문제를 없애는 거예요. 열 사이 공분산의 역행렬을 쓰는 ④⑤의 판별분석에 필요해요."])
+outs["s1"] = S.box("① 실행 결과", [f"train {len(ns['train'])}건, valid {len(ns['valid'])}건 (회귀와 분류 ①과 같은 행)", (f"build(model) → 전처리 뒤 8열, build(model, drop=\"first\") → 6열", 1, "newf")],
+                   ["<code>drop=\"first\"</code>는 <code>task_type</code>, <code>priority</code>의 원-핫 열을 종류마다 하나씩 빼요. <a href=\"ml-regression-classification.html#s4\">회귀와 분류</a> ④에서 본 \"원-핫 세 열을 더하면 늘 1\"인 문제를 없애는 거예요. 열 사이 공분산의 역행렬을 쓰는 ④⑤의 판별분석에 필요해요."])
 outs["s2"] = S.box("② 선형 SVM (8열, C=1)", [(f"도로 폭 2 ÷ ‖θ‖ = {ns['margin']:.3f}", 1), (f"서포트 벡터: 성공 {ns['n_sv'][0]}개, 실패 {ns['n_sv'][1]}개 (train 60건 중 {ns['n_sv'].sum()}개)", 2, "newf"),
                                                 (f"valid → F1 {ns['lin_scores']['f1']:.2f}, recall {ns['lin_scores']['recall']:.2f}, accuracy {ns['lin_scores']['accuracy']:.2f}", 3)],
                    ["크기를 맞춘 8열 공간에서 도로 폭이에요. 숫자 자체보다 C를 바꿀 때 어떻게 변하는지가 중요해요 (🔁).",
                     f"{len(ns['train'])}건 중 {ns['n_sv'].sum()}개, 절반쯤이 서포트 벡터예요. 두 무리가 많이 겹쳐서, 도로 안이나 반대편에 들어간 점이 많다는 뜻이에요. 깨끗이 나뉘는 데이터라면 서포트 벡터는 몇 개뿐이에요.",
-                    f"1쪽 로지스틱(F1 {p1_f1:.2f})보다 낮아요. 둘 다 곧은 경계라 비슷한 한계가 있어요."])
+                    f"<a href=\"ml-regression-classification.html#s5\">회귀와 분류</a> ⑤의 로지스틱 회귀(F1 {p1_f1:.2f})보다 낮아요. 둘 다 곧은 경계라 비슷한 한계가 있어요."])
 S.claim(0.4 <= ns["n_sv"].sum() / len(ns["train"]) <= 0.6, "② 서포트 벡터가 train의 절반쯤")
-S.claim(ns["lin_scores"]["f1"] < p1_f1, "② 선형 SVM F1이 1쪽 로지스틱보다 낮다")
+S.claim(ns["lin_scores"]["f1"] < p1_f1, "② 선형 SVM F1이 회귀와 분류 ⑤의 로지스틱보다 낮다")
 lin_rows, lin_n = [], {}
 for Cv in (0.1, 1, 10):
     n = lin_n[Cv] = ns if Cv == 1 else run(2, [("SVC(kernel=\"linear\", C=1.0)", f"SVC(kernel=\"linear\", C={Cv})")])
     lin_rows.append([f"<b>{Cv}</b> (지금)" if Cv == 1 else Cv, f3(n["margin"]), int(n["n_sv"].sum()), f"{n['lin_scores']['f1']:.2f}"])
 outs["t2"] = S.table("선형 SVM의 C를 바꾸면", ["C", "도로 폭", "서포트 벡터 수", "valid F1"], lin_rows,
                      [f"C가 작으면 도로 안으로 들어오는 점을 너그럽게 봐줘서, 도로가 넓어지고({lin_n[0.1]['margin']:.1f}) 서포트 벡터가 많아져요. 너무 너그러우면 경계를 거의 안 움직여서 모두 \"성공\"이라고 답해요 (F1 {lin_n[0.1]['lin_scores']['f1']:.0f}).",
-                      "C를 키우면 틀린 점 하나하나를 비싸게 쳐서 도로가 좁아져요. 이 데이터에서는 C 1 이상이면 거의 같은 답에 머물러요. 1쪽 로지스틱의 C와 방향이 같아요: 작을수록 규제가 세요."])
+                      "C를 키우면 틀린 점 하나하나를 비싸게 쳐서 도로가 좁아져요. 이 데이터에서는 C 1 이상이면 거의 같은 답에 머물러요. 로지스틱 회귀의 C(<a href=\"ml-regression-classification.html#s5\">회귀와 분류</a> ⑤)와 방향이 같아요: 작을수록 규제가 세요."])
 S.claim(lin_n[0.1]["margin"] > lin_n[1]["margin"] and lin_n[0.1]["n_sv"].sum() > lin_n[1]["n_sv"].sum(), "C=0.1이면 도로가 넓고 서포트 벡터가 많다")
 S.claim(lin_n[0.1]["svm_lin"].predict(ns["X_valid"]).sum() == 0, "C=0.1이면 valid를 모두 성공이라고 답한다")
 S.claim(abs(lin_n[10]["lin_scores"]["f1"] - lin_n[1]["lin_scores"]["f1"]) < 0.05, "C 1 이상이면 거의 같은 답")
 outs["s3"] = S.box("③ RBF 커널 SVM (8열, C=1, gamma=\"scale\")", [(f"기본 → F1 {ns['rbf_scores']['f1']:.2f}, recall {ns['rbf_scores']['recall']:.2f}, accuracy {ns['rbf_scores']['accuracy']:.2f}", 1),
                                                                 (f"class_weight=\"balanced\" → F1 {ns['bal_scores']['f1']:.2f}, recall {ns['bal_scores']['recall']:.2f}, accuracy {ns['bal_scores']['accuracy']:.2f}", 2, "newf")],
                    [f"곡선 경계를 허용하니 선형({ns['lin_scores']['f1']:.2f})보다 F1이 올랐어요.",
-                    f"실패가 30%뿐이라, 그냥 두면 SVM은 성공 쪽 오류를 줄이는 데 더 신경 써요. <code>balanced</code>는 실패 한 건을 틀리는 값을 성공 한 건보다 (70 ÷ 30)배 비싸게 쳐요. 그래서 실패를 더 잡고(recall {ns['bal_scores']['recall']:.2f}) 헛경보도 늘어요(정확도 {ns['bal_scores']['accuracy']:.2f}). 3쪽 ⑬에서 기준을 낮춘 것과 같은 방향이에요."])
+                    f"실패가 30%뿐이라, 그냥 두면 SVM은 성공 쪽 오류를 줄이는 데 더 신경 써요. <code>balanced</code>는 실패 한 건을 틀리는 값을 성공 한 건보다 (70 ÷ 30)배 비싸게 쳐요. 그래서 실패를 더 잡고(recall {ns['bal_scores']['recall']:.2f}) 헛경보도 늘어요(정확도 {ns['bal_scores']['accuracy']:.2f}). <a href=\"ml-metrics-clustering.html#s2\">평가지표, 특성 설계, 군집</a> ②에서 기준을 낮춘 것과 같은 방향이에요."])
 S.claim(ns["rbf_scores"]["f1"] > ns["lin_scores"]["f1"], "③ RBF가 선형보다 F1이 높다")
 S.claim(ns["bal_scores"]["recall"] > ns["rbf_scores"]["recall"] and ns["bal_scores"]["accuracy"] < ns["rbf_scores"]["accuracy"], "③ balanced는 recall이 오르고 정확도가 내린다")
 g_rows, g_n = [], {}
@@ -195,7 +195,7 @@ S.claim(zero_pc == [len(ratio) - 1, len(ratio)], "⑥ 마지막 두 주성분의
 cum_txt = ", ".join(f"{c:.0%}" for c in cum)
 outs["s6"] = S.box("⑥ PCA (크기 맞춘 8열)", [(f"주성분별 분산 비율 → {', '.join(f'{r:.3f}' for r in ratio)}", 1), (f"누적 → {cum_txt}", 2), (f"70%를 넘기는 가장 작은 개수 k70 = {ns['k70']}", 3, "newf"),
                                          (f"PCA {ns['k70']}개 → 로지스틱 → valid F1 {ns['pca_scores']['f1']:.2f}, recall {ns['pca_scores']['recall']:.2f}", 4)],
-                   [f"마지막 두 주성분이 담은 분산이 0이에요. {len(ratio)}열 중 서로 다른 정보는 {len(ratio) - len(zero_pc)}개뿐이라서예요. 원-핫 세 열의 합이 늘 1이라 남는 방향이 두 개(task_type, priority) 생겨요. 1쪽 ④의 \"독립인 열 7개\"(절편 열을 포함한 9열 기준)와 같은 이야기예요.",
+                   [f"마지막 두 주성분이 담은 분산이 0이에요. {len(ratio)}열 중 서로 다른 정보는 {len(ratio) - len(zero_pc)}개뿐이라서예요. 원-핫 세 열의 합이 늘 1이라 남는 방향이 두 개(task_type, priority) 생겨요. <a href=\"ml-regression-classification.html#s4\">회귀와 분류</a> ④의 \"독립인 열 7개\"(절편 열을 포함한 9열 기준)와 같은 이야기예요.",
                     "주성분 하나하나가 담는 양이 고르게 줄어서, 몇 개로 확 압축되는 데이터는 아니에요.",
                     f"{len(ratio)}열을 {ns['k70']}열로 줄였어요.", f"valid 한 번은 {len(ratio)}열 로지스틱({p1_f1:.2f})보다 낮아요. 그런데 ⑦의 교차검증에서는 오히려 더 안정적이에요. 한 번의 점수로 판단하지 않는 이유예요."])
 S.claim(ns["pca_scores"]["f1"] < p1_f1, "⑥ PCA+로지스틱 valid F1이 8열 로지스틱보다 낮다")
@@ -207,19 +207,19 @@ pca_name = f"pca{ns['k70']}+logistic"
 S.claim(best_name == "svm rbf 균형" and cvs[best_name].mean() > xgb_cv.mean() and cvs[best_name].std() > xgb_cv.std(), "⑦ 균형 SVM이 1등, xgboost보다 평균은 높고 표준편차는 크다")
 S.claim(np.allclose(cvs["svm 선형"], cvs["lda"]) and int((~np.isclose(cvs["logistic"], cvs["lda"])).sum()) <= 1, "⑦ 선형 SVM과 LDA는 다섯 점수가 같고, 로지스틱은 거의 같다")
 S.claim(cvs[pca_name].mean() > cvs["logistic"].mean() and cvs[pca_name].std() == min(v.std() for v in cvs.values()), "⑦ PCA+로지스틱이 로지스틱보다 평균이 높고 표준편차가 가장 작다")
-outs["s7"] = S.table("⑦ 5-fold 교차검증 F1 (train+valid 80건, 2쪽 ⑫와 같은 나누기)", ["model", "다섯 번의 점수", "평균", "표준편차"],
+outs["s7"] = S.table("⑦ 5-fold 교차검증 F1 (train+valid 80건, 트리와 앙상블, 교차검증 ⑥과 같은 나누기)", ["model", "다섯 번의 점수", "평균", "표준편차"],
                      [[f"<b>{m}</b>" if m == best_name else m, ", ".join(f3(x) for x in v), f"<b>{f3(v.mean())}</b>" if m == best_name else f3(v.mean()), f3(v.std())] for m, v in cvs.items()],
-                     [f"<b>{best_name}</b>이 평균 {cvs[best_name].mean():.3f}로 가장 높아요. 2쪽 ⑫의 xgboost({xgb_cv.mean():.3f})보다도 높아요. 다만 표준편차는 {cvs[best_name].std():.3f}로 xgboost({xgb_cv.std():.3f})보다 커서, 덩어리마다 점수가 더 오르내려요. 모델 종류보다 \"드문 실패를 얼마나 중요하게 치느냐\"(class_weight)가 더 크게 작용했어요.",
+                     [f"<b>{best_name}</b>이 평균 {cvs[best_name].mean():.3f}로 가장 높아요. <a href=\"ml-trees-cv.html#s6\">트리와 앙상블, 교차검증</a> ⑥의 xgboost({xgb_cv.mean():.3f})보다도 높아요. 다만 표준편차는 {cvs[best_name].std():.3f}로 xgboost({xgb_cv.std():.3f})보다 커서, 덩어리마다 점수가 더 오르내려요. 모델 종류보다 \"드문 실패를 얼마나 중요하게 치느냐\"(class_weight)가 더 크게 작용했어요.",
                       "선형 SVM과 LDA는 다섯 점수가 완전히 같아요. 둘 다 곧은 경계를 긋고, 이 데이터에서는 같은 쪽으로 판단했어요. 로지스틱도 거의 같아요.",
                       f"PCA {ns['k70']}개 + 로지스틱은 평균이 8열 로지스틱보다 조금 높고, 표준편차가 가장 작아요. 열을 줄이니 덜 흔들렸어요.",
-                      "⚠️ 3쪽 ⑰에서 test는 이미 한 번 썼어요. 이 결과를 보고 test로 다시 채점하면 test로 모델을 고르는 셈이라 하지 않아요. 실제 작업이라면 이 후보들을 ⑰ 전에 함께 비교했어야 해요."])
+                      "⚠️ test 20건은 최종 평가(<a href=\"ml-metrics-clustering.html#s6\">평가지표, 특성 설계, 군집</a> ⑥)에서 한 번만 쓰는 몫이라 이 쪽에서는 쓰지 않아요. 이 결과를 보고 test로 다시 채점하면 test로 모델을 고르는 셈이에요. 실제 작업이라면 이 후보들도 최종 평가 전에 함께 비교해요."])
 outs["f_lin"] = chart("숫자 두 열만 쓴 선형 SVM의 도로", P_LIN, "검은 선: 경계, 회색 점선: 도로 양쪽 끝",
                       ["그림으로 보려고 숫자 두 열만 쓴 모델이에요. ②의 실제 모델(8열)과 다르지만 생김새는 같아요.",
                        "동그라미 친 점이 서포트 벡터예요. 도로 끝선 위에 있거나, 도로 안 또는 반대편으로 넘어온 점이에요. <b>이 점들만</b> 경계를 정해요. 도로 바깥 멀리 있는 점은 지워도 경계가 그대로예요.",
                        "두 무리가 많이 섞여 있어서 도로 안에 점이 아주 많아요. 이런 데이터에서 SVM은 \"가장 넓은 도로\"보다 \"넘어온 점이 적은 도로\"를 찾는 쪽으로 기울어요 (C)."])
 outs["f_rbf"] = chart("RBF 커널 SVM의 판단 지도 (숫자 두 열, C=10)", P_RBF, "분홍 바탕: \"실패\"라고 답하는 곳",
                       ["gamma 0.1은 매끈한 곡선 경계, 1은 실패가 모인 곳을 주머니처럼 감싸고, 10은 실패 점마다 작은 섬을 만들어요.",
-                       "1쪽 KNN의 k와 방향이 반대예요. KNN은 k가 작을수록, RBF는 gamma가 클수록 외워요."])
+                       "KNN의 k(<a href=\"ml-regression-classification.html#s6\">회귀와 분류</a> ⑥)와 방향이 반대예요. KNN은 k가 작을수록, RBF는 gamma가 클수록 외워요."])
 outs["f_lda"] = chart("train 60건의 LDA 판별 점수", P_LDA, "", ["LDA가 찾은 방향으로 6열을 한 줄 위에 내렸어요. 이 방향은 \"두 평균 차이 ÷ 각 무리의 퍼짐\"이 가장 커지는 방향이에요.",
                                                                "실패(분홍)가 오른쪽에 몰려 있긴 하지만 성공과 넓게 겹쳐요. 겹친 부분은 어떤 경계로도 가를 수 없어서, 이 데이터에서는 어떤 선형 모델도 비슷한 한계에 부딪혀요."])
 outs["f_qda"] = chart("숫자 두 열로 본 LDA와 QDA의 경계", P_QDA, "", ["LDA는 두 무리가 같은 모양으로 퍼져 있다고 가정해서 경계가 곧은 직선이에요.",
@@ -352,7 +352,7 @@ S.claim(max(abs(r[4] - dep_rows[0][4]) for r in dep_rows) <= 0.05 + 1e-9, "⑫ �
 outs["t12"] = S.table("AdaBoost의 트리를 깊이 1, 2, 3으로 바꾸면 (500번)", ["깊이", "train 오차가 처음 0", "가장 작은 ε", "500번 뒤 가장 작은 마진", "500번 뒤 valid 오차"],
                       [[f"<b>{d}</b> (지금)" if d == 1 else d, f"트리 {z}개", f3(e), f3(mg_), f"{v:.2f}"] for d, z, e, mg_, v in dep_rows],
                       [f"트리가 깊을수록 한 번에 더 잘 맞혀서(ε이 작아서) 상한이 빨리 줄고, train 오차가 {dep_rows[0][1]}개 → {dep_rows[1][1]}개 → {dep_rows[2][1]}개 만에 0이 돼요.",
-                       f"그런데 valid 오차는 {min(r[4] for r in dep_rows):.2f}~{max(r[4] for r in dep_rows):.2f}로, 20건 중 한 건 차이 안에서 오르내릴 뿐이에요. 기본 모델이 강할수록 train에 빨리 맞춰질 뿐, 처음 보는 데이터에 강해지는 건 아니에요. 그래서 AdaBoost는 보통 깊이 1~3의 약한 트리를 쓰고, 트리 수를 교차검증으로 정해요."])
+                       f"그런데 valid 오차는 {min(r[4] for r in dep_rows):.2f}~{max(r[4] for r in dep_rows):.2f}{K.josa(f'{max(r[4] for r in dep_rows):.2f}', '으로', '로')}, 20건 중 한 건 차이 안에서 오르내릴 뿐이에요. 기본 모델이 강할수록 train에 빨리 맞춰질 뿐, 처음 보는 데이터에 강해지는 건 아니에요. 그래서 AdaBoost는 보통 깊이 1~3의 약한 트리를 쓰고, 트리 수를 교차검증으로 정해요."])
 
 # ---------------- ⑬ 마진
 mg, ve = ns["margins"], ns["valid_err"]
@@ -368,10 +368,10 @@ S.claim(mg[-1].min() < 0.05, "⑬ 500번 뒤 가장 작은 마진도 0.05 아래
 outs["s13"] = S.table("⑬ 트리 수에 따른 L1 마진과 오차 (train 60건, valid 20건)", ["트리 수", "train 오차", "가장 작은 마진", "마진의 가운데값", "valid 오차"],
                       [[f"<b>{T}</b>" + (" (train 오차 첫 0)" if T == fz else ""), f3(te[T - 1]), f"{mg[T - 1].min():+.3f}", f"{np.median(mg[T - 1]):.3f}", f"{ve[T - 1]:.2f}"] for T in mark],
                       [f"가장 작은 마진은 {mg[9].min():+.3f}에서 {mg[-1].min():+.3f}로 올라갔어요. train 오차가 0이 된 뒤에도 계속 커져요. 대신 가운데값은 {np.median(mg[9]):.3f}에서 {np.median(mg[-1]):.3f}로 줄었어요. AdaBoost는 가장 아슬아슬한 행을 끌어올리느라, 이미 넉넉하던 행의 마진을 조금씩 내줘요.",
-                       f"valid 오차는 오히려 {ve[9]:.2f}에서 {ve[-1]:.2f}로 나빠졌어요. valid가 20건이라 한 건이 0.05지만, 아래 교차검증도 같은 쪽이에요."])
+                       f"valid 오차는 오히려 {ve[9]:.2f}에서 {ve[-1]:.2f}{K.josa(f'{ve[-1]:.2f}', '으로', '로')} 나빠졌어요. valid가 20건이라 한 건이 0.05지만, 아래 교차검증도 같은 쪽이에요."])
 outs["s13cv"] = S.table("AdaBoost 트리 수별 5-fold 교차검증 F1 (⑦과 같은 나누기)", ["트리 수", "다섯 번의 점수", "평균"],
                         [[f"<b>{T}</b>", ", ".join(f3(x) for x in v), f"<b>{f3(v.mean())}</b>" if T == best_T else f3(v.mean())] for T, v in ns["ada_cv"].items()],
-                        [f"트리 {best_T}개가 가장 좋고({cvm[best_T]:.3f}), 그 뒤로는 내려가요. 2쪽 ⑫의 XGBoost는 {xgb_cv.mean():.3f}, ⑦에서 가장 좋았던 {best7}{K.josa(best7, '은', '는')} {cv7[best7]:.3f}예요.",
+                        [f"트리 {best_T}개가 가장 좋고({cvm[best_T]:.3f}), 그 뒤로는 내려가요. <a href=\"ml-trees-cv.html#s6\">트리와 앙상블, 교차검증</a> ⑥의 XGBoost는 {xgb_cv.mean():.3f}, ⑦에서 가장 좋았던 {best7}{K.josa(best7, '은', '는')} {cv7[best7]:.3f}예요.",
                          "건수가 60~80건이고 라벨이 깨끗하게 갈리지 않는 데이터라, 마진이 커지는 것보다 어려운 행에 맞추느라 생기는 과적합이 더 커요."])
 fig, axs = plt.subplots(1, 2, figsize=(12.4, 3.9))
 cols = [C["gray"], C["blue"], FAIL, OK]
@@ -392,30 +392,30 @@ outs["f_margin"] = chart("트리를 늘리면 마진이 어떻게 바뀌나", P_
                          ["왼쪽: 선이 0보다 왼쪽에서 시작하면 틀린 행이 있다는 뜻이에요. 트리가 늘수록 선의 왼쪽 끝이 0을 넘어 오른쪽으로 옮겨 가요(가장 작은 마진이 커져요). 대신 선이 왼쪽으로 모여요(넉넉한 행이 줄어요).",
                           f"오른쪽: 가장 작은 마진(보라)은 오르내리면서도 올라가는데, valid 오차(파랑)는 내려가지 않아요. 마진 이론은 \"마진이 크면 상한이 작다\"는 보장이에요. 이 데이터처럼 마진이 {mg[-1].min():.2f} 남짓이면 상한 자체가 아주 커서 아무것도 보장해 주지 않아요."])
 
-flow = [[1, "준비", "1쪽과 같은 나누기", "drop=first"], [2, "선형 SVM", "가장 넓은 도로", "서포트 벡터, C"], [3, "커널 SVM", "곡선 경계", "gamma, 균형"], [4, "LDA", "분포 가정, 베이즈", "한 줄로 사영"],
+flow = [[1, "준비", "60 / 20으로 나누기", "drop=first"], [2, "선형 SVM", "가장 넓은 도로", "서포트 벡터, C"], [3, "커널 SVM", "곡선 경계", "gamma, 균형"], [4, "LDA", "분포 가정, 베이즈", "한 줄로 사영"],
         [5, "QDA", "종류마다 다른 모양", "곡선 경계"], [6, "PCA", "정답 없이 열 줄이기", "분산 비율"], [7, "비교", "같은 교차검증", "균형 SVM이 1등"],
         [8, "커널의 조건", "고윳값이 0 이상", "sigmoid는 아님"], [9, "커널 SVM의 답", "서포트 벡터 위의 합", "leave-one-out"], [10, "많은 데이터", "무작위 cos 열", "RBFSampler"],
         [11, "AdaBoost 직접", "틀린 행에 무게", "α와 ε"], [12, "지수 손실", "오차의 상한", "곱으로 줄어요"], [13, "마진", "0이 된 뒤에도", "valid는 별개"]]
 S.save(ROOT / "topics" / "model" / "ml-svm-lda-pca-data.js", {"code": code, "names": S.names(code), "range": [1, 13], "outs": outs, "flow": flow, "env": ENV})
 
-why = f"""<p>1~3쪽에서 선형 모델, KNN, 트리와 앙상블을 봤어요. 표 데이터 분류에는 오래 쓰여 온 모델이 셋 더 있어요. 서로 생각하는 방식이 달라요.</p>
-{K.table(["모델", "한 문장", "1~3쪽과 닮은 점"], [["<b>SVM</b> (②③)", "두 무리 사이에 <b>가장 넓은 도로</b>를 내요", "로지스틱처럼 곧은 경계에서 시작해요. 커널을 쓰면 곡선 경계도 돼요"],
+why = f"""<p>표 데이터 분류에는 선형 모델과 KNN(<a href="ml-regression-classification.html">회귀와 분류</a>), 트리와 앙상블(<a href="ml-trees-cv.html">트리와 앙상블, 교차검증</a>) 말고도 오래 쓰여 온 모델이 셋 더 있어요. 서로 생각하는 방식이 달라요.</p>
+{K.table(["모델", "한 문장", "닮은 모델"], [["<b>SVM</b> (②③)", "두 무리 사이에 <b>가장 넓은 도로</b>를 내요", "로지스틱처럼 곧은 경계에서 시작해요. 커널을 쓰면 곡선 경계도 돼요"],
                                                  ["<b>LDA, QDA</b> (④⑤)", "무리마다 <b>어떻게 퍼져 있는지</b>를 배우고, 새 점이 어느 무리에서 나왔을 확률이 높은지 따져요", "확률을 내는 건 로지스틱과 같지만, 계산하는 길이 반대예요"],
-                                                 ["<b>PCA</b> (⑥)", "정답 없이, 열을 <b>정보가 많은 몇 개로</b> 줄여요", "3쪽 K-Means처럼 비지도 학습이에요. 1쪽에서 말한 차원의 저주를 덜어요"],
-                                                 ["<b>커널 더 깊이</b> (⑧~⑩)", "③의 커널이 <b>언제 되고, 무엇을 배우고, 데이터가 많으면 어떻게 하는지</b> 봐요", "1쪽 KNN처럼 train 점들과의 유사도로 예측해요. 다만 서포트 벡터만, 무게를 붙여서요"],
-                                                 ["<b>AdaBoost 더 깊이</b> (⑪~⑬)", "2쪽 ⑩의 부스팅을 <b>직접 짜고</b>, train 오차가 왜 빨리 줄고 그 뒤에 무엇이 바뀌는지 봐요", "SVM의 도로 폭처럼, AdaBoost에도 <b>마진</b>이 있어요"]])}
-<p>예제는 1~3쪽과 같은 업무 요청 100건, 같은 train/valid 나누기, 같은 교차검증이에요. 그래서 마지막 ⑦에서 2쪽 ⑫의 점수와 바로 비교할 수 있어요. 다만 3쪽 ⑰에서 test를 이미 한 번 썼기 때문에, 이 쪽에서는 test를 쓰지 않아요.</p>
+                                                 ["<b>PCA</b> (⑥)", "정답 없이, 열을 <b>정보가 많은 몇 개로</b> 줄여요", "K-Means처럼 비지도 학습이에요. KNN에서 말한 차원의 저주를 덜어요"],
+                                                 ["<b>커널 더 깊이</b> (⑧~⑩)", "③의 커널이 <b>언제 되고, 무엇을 배우고, 데이터가 많으면 어떻게 하는지</b> 봐요", "KNN처럼 train 점들과의 유사도로 예측해요. 다만 서포트 벡터만, 무게를 붙여서요"],
+                                                 ["<b>AdaBoost 더 깊이</b> (⑪~⑬)", "부스팅의 하나인 AdaBoost를 <b>직접 짜고</b>, train 오차가 왜 빨리 줄고 그 뒤에 무엇이 바뀌는지 봐요", "SVM의 도로 폭처럼, AdaBoost에도 <b>마진</b>이 있어요"]])}
+<p>예제는 머신러닝 기초의 다른 쪽과 같은 업무 요청 100건, 같은 train/valid 나누기, 같은 교차검증 나누기예요. 그래서 ⑦에서 <a href="ml-trees-cv.html#s6">트리와 앙상블, 교차검증</a> ⑥의 점수와 바로 견줄 수 있어요. test 20건은 최종 평가(<a href="ml-metrics-clustering.html#s6">평가지표, 특성 설계, 군집</a> ⑥)에서 한 번만 쓰는 몫이라, 이 쪽에서는 쓰지 않아요.</p>
 """
-whole = """<p>같은 준비 위에 SVM 둘, 판별분석 둘, PCA 하나를 차례로 올리고, 같은 교차검증으로 비교해요. ⑧~⑩은 ③의 커널을, ⑪~⑬은 2쪽 ⑩의 AdaBoost를 한 번 더 깊이 들여다봐요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>
-<p>이 쪽의 코드는 새 파일 <code>more_models.py</code>예요. 1~3쪽의 <code>requests_model.py</code>는 3쪽 ⑰의 최종 평가로 끝났거든요.</p>"""
+whole = """<p>같은 준비 위에 SVM 둘, 판별분석 둘, PCA 하나를 차례로 올리고, 같은 교차검증으로 비교해요. ⑧~⑩은 ③의 커널을, ⑪~⑬은 부스팅의 하나인 AdaBoost를 한 번 더 깊이 들여다봐요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>
+<p>오른쪽 코드 <code>more_models.py</code>는 이 파일 하나로 처음부터 끝까지 실행돼요.</p>"""
 steps = [
-    K.step(1, "데이터와 전처리 준비", "1쪽 ①③과 같은 나누기와 전처리를 다시 만들어요. 원-핫에서 한 열씩 빼는 선택만 더해요.",
-           "<p>모델을 비교하려면 데이터와 전처리가 같아야 해요. 그래서 1쪽과 같은 manifest로 나누고, 같은 <code>build</code>를 써요. 판별분석(④⑤)은 열 사이 공분산 행렬의 역행렬이 필요해서, 1쪽 ④에서 본 \"원-핫 열끼리 같은 정보\" 문제를 피하려고 종류마다 원-핫 한 열을 빼요.</p>"
+    K.step(1, "데이터와 전처리 준비", "<a href=\"ml-regression-classification.html#s1\">회귀와 분류</a> ①③과 같은 나누기와 전처리를 이 파일에 만들어요. 원-핫에서 한 열씩 빼는 선택만 더해요.",
+           "<p>모델을 비교하려면 데이터와 전처리가 같아야 해요. 그래서 같은 manifest로 나누고, 같은 모양의 <code>build</code>를 이 파일에 다시 만들어요. 판별분석(④⑤)은 열 사이 공분산 행렬의 역행렬이 필요해서, <a href=\"ml-regression-classification.html#s4\">회귀와 분류</a> ④에서 본 \"원-핫 열끼리 같은 정보\" 문제를 피하려고 종류마다 원-핫 한 열을 빼요.</p>"
            + K.code_table([("OneHotEncoder(..., drop=drop)", "<code>drop=\"first\"</code>면 종류마다 첫 값의 열을 빼요. 빠진 값은 \"나머지 열이 모두 0\"으로 표현돼요."),
-                           ("score(m)", "valid에서 F1, recall, accuracy를 한 번에. 1쪽 ⑦의 <code>evaluate</code>와 같은 일")]), "s1"),
+                           ("score(m)", "valid에서 F1, recall, accuracy를 한 번에. 회귀와 분류 ⑦의 <code>evaluate</code>와 같은 일")]), "s1"),
     K.step(2, "선형 SVM: 가장 넓은 도로 찾기", "두 무리를 가르는 곧은 경계 중, 양쪽 가장 가까운 점까지 거리가 가장 먼 것을 골라요.",
            "<p>두 무리를 가르는 직선은 하나가 아니에요. 로지스틱은 확률이 잘 맞는 선을 고르고, <b>SVM</b>(Support Vector Machine)은 선 양쪽에 <b>도로</b>를 깔았을 때 도로가 가장 넓어지는 선을 골라요. 도로가 넓을수록 새 점이 조금 비껴 와도 같은 쪽에 떨어져서, 처음 보는 데이터에 강하다는 생각이에요.</p>"
-           "<p>식으로는 이래요. 실패를 +1, 성공을 −1로 두고(y), 경계는 <code>θᵀx + θ₀ = 0</code>, 도로의 양쪽 끝은 <code>θᵀx + θ₀ = +1</code>과 <code>−1</code>이에요. θᵀx는 열마다 θ와 x를 곱해 더한 값(내적)으로, 1쪽의 \"가중치를 곱해 더하기\"와 같아요. 두 점의 내적 xᵢᵀxⱼ도 같은 계산이고, 두 점이 같은 방향일수록 커요. 두 끝선 사이 거리는 <code>2 ÷ ‖θ‖</code>(‖θ‖는 가중치 벡터의 길이)라서, 도로를 넓히는 건 <b>‖θ‖를 작게</b> 하는 것과 같아요.</p>"
+           "<p>식으로는 이래요. 실패를 +1, 성공을 −1로 두고(y), 경계는 <code>θᵀx + θ₀ = 0</code>, 도로의 양쪽 끝은 <code>θᵀx + θ₀ = +1</code>과 <code>−1</code>이에요. θᵀx는 열마다 θ와 x를 곱해 더한 값(내적)으로, 선형 회귀의 \"가중치를 곱해 더하기\"(<a href=\"ml-regression-classification.html#s4\">회귀와 분류</a> ④)와 같아요. 두 점의 내적 xᵢᵀxⱼ도 같은 계산이고, 두 점이 같은 방향일수록 커요. 두 끝선 사이 거리는 <code>2 ÷ ‖θ‖</code>(‖θ‖는 가중치 벡터의 길이)라서, 도로를 넓히는 건 <b>‖θ‖를 작게</b> 하는 것과 같아요.</p>"
            "<p>그래서 SVM이 푸는 문제는 <code>‖θ‖² ÷ 2를 가장 작게, 단 모든 점이 y × (θᵀx + θ₀) ≥ 1</code> (모든 점이 자기 쪽 도로 끝선 바깥에). 이게 기본 SVM이에요.</p>"
            "<p><b>서포트 벡터</b>: 이 문제를 풀면, 가중치 θ가 <b>도로 끝선에 닿은 점들만의</b> 가중 합으로 나와요. 도로 바깥 멀리 있는 점은 무게가 0이라, 지우거나 옮겨도 경계가 안 변해요. 경계를 \"받치는\"(support) 점이라서 서포트 벡터예요.</p>"
            "<p><b>도로 안으로 넘어오는 점을 허락하기</b>: 실제 데이터는 깨끗이 안 갈려요(아래 그림처럼). 그래서 점마다 \"얼마나 넘어왔나\"(slack ξ)를 허락하고, 그 합에 <b>C</b>를 곱해 비용에 더해요. <code>‖θ‖² ÷ 2 + C × Σξ</code>. 넘어온 정도를 재는 <code>max(0, 1 − y × (θᵀx + θ₀))</code>를 <b>힌지 손실</b>이라고 해요. 도로 바깥에서는 0이고, 넘어올수록 곧게 커져요. C가 크면 넘어오는 점을 비싸게 쳐서 도로가 좁아지고(과적합 쪽), 작으면 넓어져요(과소적합 쪽).</p>"
@@ -450,9 +450,9 @@ steps = [
            + K.out("f_qda")
            + K.code_table([("QuadraticDiscriminantAnalysis(reg_param=0.1)", "QDA. 공분산을 10%쯤 둥근 쪽으로 당겨요")]), "s5"),
     K.step(6, "PCA: 정답 없이 열 줄이기", "열들이 함께 움직이는 방향을 찾아, 데이터가 가장 많이 퍼진 방향 몇 개로 다시 표현해요.",
-           "<p>열이 많으면 데이터가 공간에 듬성듬성해져서(1쪽의 차원의 저주) 모델이 배우기 어렵고, 계산도 늘고, 그림으로 볼 수도 없어요. 해결책은 셋이에요. 아는 것으로 중요한 열만 고르기, 규제(1쪽 ④), 그리고 <b>차원 축소</b>예요. 실제 데이터는 열이 많아도 그 안의 구조는 훨씬 적은 수의 방향으로 설명되는 경우가 많아요. 예: 28×28 손글씨 그림은 784열이지만, 실제로는 그보다 훨씬 작은 \"글자 모양 공간\" 위에 있어요.</p>"
+           "<p>열이 많으면 데이터가 공간에 듬성듬성해져서(차원의 저주, <a href=\"ml-regression-classification.html#s6\">회귀와 분류</a>) 모델이 배우기 어렵고, 계산도 늘고, 그림으로 볼 수도 없어요. 해결책은 셋이에요. 아는 것으로 중요한 열만 고르기, 규제(<a href=\"ml-regression-classification.html#s4\">회귀와 분류</a> ④), 그리고 <b>차원 축소</b>예요. 실제 데이터는 열이 많아도 그 안의 구조는 훨씬 적은 수의 방향으로 설명되는 경우가 많아요. 예: 28×28 손글씨 그림은 784열이지만, 실제로는 그보다 훨씬 작은 \"글자 모양 공간\" 위에 있어요.</p>"
            "<p><b>PCA</b>(주성분 분석)는 \"데이터를 한 방향으로 내렸을 때 분산(퍼짐)이 가장 큰 방향\"을 찾아요. 많이 퍼진 방향일수록 점들을 잘 구별해 주는 정보가 많다고 보는 거예요. 순서는 이래요.</p>"
-           "<ol><li>열마다 평균을 빼서 데이터의 가운데를 원점으로 옮겨요. 단위가 다르면 크기도 맞춰요(여기는 ①의 <code>build</code>, 곧 1쪽 ③의 전처리로 이미 맞췄어요).</li>"
+           "<ol><li>열마다 평균을 빼서 데이터의 가운데를 원점으로 옮겨요. 단위가 다르면 크기도 맞춰요(여기는 ①의 <code>build</code>, 곧 <a href=\"ml-regression-classification.html#s3\">회귀와 분류</a> ③과 같은 전처리로 이미 맞췄어요).</li>"
            "<li>열 사이 공분산 행렬 Σ를 구해요.</li>"
            "<li>Σ의 <b>고유벡터</b>를 구해요. 고유벡터 w는 Σ를 곱해도 방향은 그대로고 길이만 λ배 되는 방향이에요(Σw = λw). 이 λ가 <b>고유값</b>이고, 그 방향으로 내렸을 때의 분산과 같아요. \"단위 길이 방향 중 분산이 가장 큰 것\"을 라그랑주 승수로 풀면 바로 이 식이 나와요.</li>"
            "<li>고유값이 큰 순서로 1번, 2번 <b>주성분</b>이에요. 주성분끼리는 서로 직각이라 겹치는 정보가 없어요.</li>"
@@ -463,8 +463,8 @@ steps = [
            + "<p>PCA는 곧은 방향만 찾아서, 데이터가 휘어진 면 위에 있으면 잘 못 줄여요. 그럴 때는 점 사이 거리를 최대한 지키며 줄이는 방법들(MDS, t-SNE, UMAP)을 써요. PCA는 그중 거리를 곧은 방향으로만 지키는 특별한 경우예요.</p>"
            + K.code_table([("PCA().fit(Z)", "주성분을 모두 구해요"), ("explained_variance_ratio_", "주성분마다 담은 분산 비율 (λ ÷ 합)"), ("np.searchsorted(np.cumsum(r), 0.70) + 1", "누적이 처음 70% 이상이 되는 개수"),
                            ("PCA(n_components=k)", "앞에서 k개만 남기기. Pipeline 안에 두면 train으로만 방향을 배워요"), ("components_", "주성분마다 원래 열에 곱하는 가중치")]), "s6"),
-    K.step(7, "같은 교차검증으로 비교하기", "2쪽 ⑫와 같은 80건, 같은 다섯 덩어리로 이 쪽 모델들을 재요.",
-           "<p>valid 20건 한 번으로는 점수가 크게 흔들린다는 걸 2쪽에서 봤어요. 그래서 2쪽 ⑫와 같은 <code>StratifiedKFold(random_state=0)</code>로 나눠, 2쪽 표와 줄 단위로 비교할 수 있게 해요.</p>"
+    K.step(7, "같은 교차검증으로 비교하기", "<a href=\"ml-trees-cv.html#s6\">트리와 앙상블, 교차검증</a> ⑥과 같은 80건, 같은 다섯 덩어리로 이 쪽 모델들을 재요.",
+           "<p>valid 20건 한 번으로는 점수가 크게 흔들려요(<a href=\"ml-trees-cv.html#s6\">트리와 앙상블, 교차검증</a> ⑥). 그래서 그 쪽과 같은 <code>StratifiedKFold(random_state=0)</code>로 나눠, 그 쪽 표와 줄 단위로 견줄 수 있게 해요.</p>"
            + K.code_table([("cross_validate(m, X, y, cv=cv, scoring=\"f1\")", "다섯 번 배우고 재서 점수 목록. 전처리와 PCA도 매번 그 차례의 train으로만 다시 배워요")]), "s7"),
     K.step(8, "커널이 되는 조건: 커널 행렬의 고윳값", "아무 유사도 함수나 커널이 되는 건 아니에요. 점들끼리의 커널 값을 모은 표(커널 행렬)의 고윳값으로 확인해요.",
            "<p>③에서 커널 K(x, z)는 \"점을 새 공간으로 옮긴 뒤의 내적\"이라고 했어요. 먼저 그게 정말인지 숫자로 봐요. 2차 다항 커널 (xᵀz)²는, 열 두 개씩 곱한 새 열(x₁x₁, x₁x₂, ...)을 모두 만들어 내적한 것과 같아요. 아래 상자처럼 두 길의 값이 반올림 수준까지 같아요. RBF는 옮긴 공간의 열이 끝없이 많은 경우(무한 차원)에 해당해서, 열을 만드는 길로는 아예 계산할 수 없어요.</p>"
@@ -480,7 +480,7 @@ steps = [
     K.step(9, "커널 SVM의 답: 서포트 벡터 위의 합", "커널 SVM이 배운 것은 서포트 벡터마다 붙은 무게뿐이에요. 그 무게로 예측을 손으로 다시 만들어요.",
            "<p>②의 선형 SVM은 가중치 θ를 직접 가졌어요. RBF는 옮긴 공간이 무한 차원이라 θ를 저장할 수 없어요. 대신 쌍대 문제의 답인 무게 αᵢ로 예측해요.</p>"
            "<p><code>h(x) = Σ αᵢ yᵢ K(xᵢ, x) + b</code></p>"
-           "<p>새 점 x와 train 점 xᵢ의 커널 값(유사도)에 무게를 붙여 더하는 거예요. 1쪽 KNN이 가까운 점들의 답으로 투표한 것과 닮았는데, SVM은 α가 0이 아닌 서포트 벡터만 쓰고 점마다 무게가 달라요.</p>"
+           "<p>새 점 x와 train 점 xᵢ의 커널 값(유사도)에 무게를 붙여 더하는 거예요. KNN(<a href=\"ml-regression-classification.html#s6\">회귀와 분류</a> ⑥)이 가까운 점들의 답으로 투표한 것과 닮았는데, SVM은 α가 0이 아닌 서포트 벡터만 쓰고 점마다 무게가 달라요.</p>"
            "<p><b>Representer 정리</b>: \"함수의 크기(‖h‖) 규제 + train 점에서의 손실\"을 가장 작게 하는 함수는, 공간이 아무리 커도 언제나 <b>train 점 xᵢ마다 K(xᵢ, x)를 무게 붙여 더한 꼴</b>이에요. 그래서 무한 차원 공간에서 함수를 찾는 문제가 m개 무게를 찾는 문제로 줄어요. SVM뿐 아니라 커널 Ridge 회귀, 커널 로지스틱 회귀가 되는 것도 같은 이유예요.</p>"
            + K.out("s9")
            + "<p><b>α가 말해 주는 것</b>: α = 0이면 도로 바깥, 예측에 안 쓰여요. 0 < α < C면 도로 끝선에 딱 닿은 점이고, α = C면 도로 안이나 반대편으로 넘어온 점이에요. ②의 C는 이 α의 상한이에요.</p>"
@@ -495,15 +495,15 @@ steps = [
            + "<p>무작위로 뽑은 방향이라 <code>random_state</code>에 따라 값이 조금씩 달라요. 비슷한 방법으로 train 점 일부만 골라 커널 행렬을 근사하는 <code>Nystroem</code>도 있어요. 데이터가 수만 건 넘으면 이 둘 중 하나로 열을 만들고 <code>LinearSVC</code>나 <code>SGDClassifier</code> 같은 빠른 선형 모델을 올려요.</p>"
            + K.code_table([("RBFSampler(gamma=g, n_components=D, random_state=0)", "RBF 커널을 흉내 내는 cos 열 D개. gamma는 흉내 낼 RBF의 γ"), ("Pipeline([... (\"rff\", RBFSampler(...)), (\"model\", SVC(kernel=\"linear\"))])", "전처리 → 열 만들기 → 선형 SVM을 한 번에")]), "s10"),
     K.step(11, "AdaBoost를 직접: 틀린 행에 무게 주기", "질문 하나짜리 트리를 500번 고르면서, 매번 앞에서 틀린 행의 무게를 키워요. 20줄로 직접 짜고 scikit-learn과 맞춰 봐요.",
-           "<p>2쪽 ⑩에서 AdaBoost를 \"앞에서 틀린 행에 가중치를 키워서, 그 행을 더 신경 쓰게\"라고 한 줄로 적었어요. 여기서는 그 한 줄을 직접 짜요.</p>"
+           "<p><a href=\"ml-trees-cv.html#s4\">트리와 앙상블, 교차검증</a> ④에서는 AdaBoost를 \"앞에서 틀린 행에 가중치를 키워서, 그 행을 더 신경 쓰게\"라고 한 줄로 적었어요. 여기서는 그 한 줄을 직접 짜요.</p>"
            "<p><b>약한 학습기</b>: 질문 하나짜리 트리(깊이 1, <b>스텀프</b>)는 혼자서는 약해요. 부스팅이 기대하는 건 딱 하나, \"어떤 무게를 줘도 동전 던지기보다는 조금 낫다\"예요. 무게로 잰 틀린 비율 ε이 ½보다 작기만 하면 돼요. \"이런 약한 학습기를 여럿 묶으면 얼마든지 정확한 분류기를 만들 수 있나\"가 부스팅의 질문이었고, AdaBoost가 그 답이에요.</p>"
            "<p>정답을 +1(실패), −1(성공)로 두면 한 번의 차례는 이래요.</p>"
            "<ol><li>지금 무게 D로 스텀프 h를 하나 고르고, 무게로 잰 틀린 비율 ε을 재요.</li>"
            "<li>그 트리의 발언권 <code>α = ½ log((1 − ε) ÷ ε)</code>. ε이 작을수록 크고, ε = ½이면 0이에요.</li>"
            "<li>무게 고치기: 틀린 행(y × h(x) = −1)은 e^α배, 맞힌 행은 e^(−α)배 하고, 합이 1이 되게 Z로 나눠요.</li></ol>"
-           "<p>T번 뒤의 점수는 <code>f(x) = α₁h₁(x) + ... + α_T h_T(x)</code>이고, 부호가 답이에요. 2쪽 ⑨의 포레스트는 트리마다 같은 무게로 투표했는데, AdaBoost는 트리마다 발언권이 달라요.</p>"
+           "<p>T번 뒤의 점수는 <code>f(x) = α₁h₁(x) + ... + α_T h_T(x)</code>이고, 부호가 답이에요. 랜덤 포레스트(<a href=\"ml-trees-cv.html#s3\">트리와 앙상블, 교차검증</a> ③)는 트리마다 같은 무게로 투표했는데, AdaBoost는 트리마다 발언권이 달라요.</p>"
            + K.out("s11")
-           + "<p>2쪽 ⑩의 Gradient Boosting은 \"남은 잔차를 맞히기\"였어요. AdaBoost는 \"틀린 행의 무게를 키우기\"예요. 달라 보이지만, ⑫에서 보듯 AdaBoost도 어떤 손실을 한 걸음씩 줄이는 방법이에요.</p>"
+           + "<p>Gradient Boosting(<a href=\"ml-trees-cv.html#s4\">트리와 앙상블, 교차검증</a> ④)은 \"남은 잔차를 맞히기\"였어요. AdaBoost는 \"틀린 행의 무게를 키우기\"예요. 달라 보이지만, ⑫에서 보듯 AdaBoost도 어떤 손실을 한 걸음씩 줄이는 방법이에요.</p>"
            + K.code_table([("np.where(y_train == 1, 1, -1)", "정답을 +1, −1로. 그래야 y × h(x)가 맞으면 +1, 틀리면 −1이 돼요"), ("DecisionTreeClassifier(max_depth=1)", "질문 하나짜리 트리 (스텀프)"),
                            ("fit(X, y, sample_weight=D)", "행마다 무게를 주고 학습. 무게가 큰 행을 틀리면 더 큰 손해로 쳐요"), ("D[p != y].sum()", "무게로 잰 틀린 비율 ε"),
                            ("np.cumsum(alphas[:, None] * H_train, axis=0)", "트리 1개, 2개, ..., 500개까지의 점수를 한 번에"), ("AdaBoostClassifier(DecisionTreeClassifier(max_depth=1), n_estimators=200)", "같은 일을 하는 scikit-learn")]), "s11"),
@@ -514,9 +514,9 @@ steps = [
            "<p>곧 <b>train 오차 ≤ Z₁ × ... × Z_T</b>이고, <code>Z_t = 2√(ε_t(1 − ε_t))</code>는 ε_t < ½이면 1보다 작아요. 1보다 작은 수를 계속 곱하니 상한이 곱으로(지수적으로) 줄어요. 더 정리하면 <code>≤ exp(−2 Σ (½ − ε_t)²)</code>이고, 모든 트리가 ε_t ≤ ½ − γ이면 <code>≤ exp(−2γ²T)</code>예요. γ가 조금이라도 0보다 크면, 트리를 늘리는 만큼 train 오차는 반드시 0으로 가요.</p>"
            + K.out("s12") + K.out("f_bound")
            + "<p><b>α는 왜 하필 ½ log((1 − ε) ÷ ε)인가</b>: Z = (1 − ε)e^(−α) + εe^α를 α로 미분해 0으로 두면 정확히 그 값이 나와요. 곧 AdaBoost는 매번 상한을 가장 많이 줄이는 발언권을 골라요.</p>"
-           "<p><b>한 걸음씩 줄이는 방법이었다</b>: 모든 스텀프를 열로 놓고, 지수 손실 <code>(1/m) Σ e^(−y f(x))</code>를 \"한 번에 한 열의 계수만 고치는\" 방법(<b>좌표 하강</b>)으로 줄인다고 해 봐요. 매번 가장 많이 내려가는 열을 고르면 그게 ⑪에서 ε이 가장 작은 스텀프이고, 그 열을 얼마나 고칠지 가장 좋은 걸음 크기를 구하면 그게 α예요. AdaBoost는 지수 손실에 대한 좌표 하강과 정확히 같아요. 2쪽 ⑩의 Gradient Boosting이 \"잔차 = 기울기 반대 방향\"으로 손실을 줄였던 것과 같은 집안이에요.</p>"
+           "<p><b>한 걸음씩 줄이는 방법이었다</b>: 모든 스텀프를 열로 놓고, 지수 손실 <code>(1/m) Σ e^(−y f(x))</code>를 \"한 번에 한 열의 계수만 고치는\" 방법(<b>좌표 하강</b>)으로 줄인다고 해 봐요. 매번 가장 많이 내려가는 열을 고르면 그게 ⑪에서 ε이 가장 작은 스텀프이고, 그 열을 얼마나 고칠지 가장 좋은 걸음 크기를 구하면 그게 α예요. AdaBoost는 지수 손실에 대한 좌표 하강과 정확히 같아요. Gradient Boosting이 \"잔차 = 기울기 반대 방향\"으로 손실을 줄였던 것과 같은 집안이에요.</p>"
            + K.out("f_loss")
-           + "<p>지수 손실 대신 1쪽 ⑤의 로그 손실을 같은 방법으로 줄이면, 무게가 덜 공격적으로 커지는 부스팅이 돼요. scikit-learn의 <code>GradientBoostingClassifier</code>와 XGBoost가 분류에서 기본으로 쓰는 손실이 이 로그 손실이에요. 라벨에 잡음이 있으면 이쪽이 더 튼튼해요.</p>"
+           + "<p>지수 손실 대신 로그 손실(<a href=\"ml-regression-classification.html#s5\">회귀와 분류</a> ⑤)을 같은 방법으로 줄이면, 무게가 덜 공격적으로 커지는 부스팅이 돼요. scikit-learn의 <code>GradientBoostingClassifier</code>와 XGBoost가 분류에서 기본으로 쓰는 손실이 이 로그 손실이에요. 라벨에 잡음이 있으면 이쪽이 더 튼튼해요.</p>"
            + K.code_table([("np.exp(-ys * F_train).mean(axis=1)", "트리 수마다 지수 손실의 평균"), ("np.cumprod([h[\"Z\"] for h in history])", "Z₁, Z₁Z₂, Z₁Z₂Z₃, ... 누적 곱"), ("int(np.argmax(train_err == 0)) + 1", "train 오차가 처음 0이 된 트리 수"), ("np.flatnonzero(train_err > 0)[-1] + 2", "마지막으로 틀린 다음 트리 수. 그 뒤로는 계속 0")])
            + K.try_("스텀프 대신 깊이 2, 3인 트리를 쓰면?", "t12"), "s12"),
     K.step(13, "마진: train 오차가 0이 된 뒤에도 바뀌는 것", "점수를 발언권의 합으로 나눈 L1 마진이 트리를 늘릴수록 어떻게 바뀌는지 보고, valid와 교차검증 점수와 나란히 놓아요.",
@@ -528,7 +528,7 @@ steps = [
                                                     ["마진을 키우는 방법", "가장 작은 마진을 직접 최대로", "트리를 늘리면 커지지만, 최대까지는 아니에요"]])
            + K.out("s13") + K.out("f_margin") + K.out("s13cv")
            + "<p><b>약한 학습 가정은 사실 강한 가정이에요</b>: \"어떤 무게를 줘도 ε ≤ ½ − γ인 스텀프가 있다\"는 조건을 게임으로 풀면(무게를 고르는 쪽과 스텀프를 고르는 쪽의 시합, 폰 노이만의 미니맥스 정리), train 데이터가 스텀프들의 무게 합으로 마진 2γ 이상 깨끗이 갈린다는 것과 같은 말이 돼요. 이 데이터는 ⑫에서 ε이 0.45 넘게 ½에 다가갔어요. 깨끗이 갈리지 않는 데이터라는 신호예요.</p>"
-           "<p>그래서 실제로는 트리 수 T를 교차검증으로 정하거나 learning rate를 곱해 조금씩 더하고(2쪽 ⑩의 shrinkage), 발언권의 합 Σα에 벌점을 주기도 해요(L1 규제). 무게가 큰 행(⑪)은 이상치나 라벨 오류 후보로 따로 살펴봐요.</p>"
+           "<p>그래서 실제로는 트리 수 T를 교차검증으로 정하거나 learning rate를 곱해 조금씩 더하고(shrinkage, <a href=\"ml-trees-cv.html#s4\">트리와 앙상블, 교차검증</a> ④), 발언권의 합 Σα에 벌점을 주기도 해요(L1 규제). 무게가 큰 행(⑪)은 이상치나 라벨 오류 후보로 따로 살펴봐요.</p>"
            + K.code_table([("ys * F_train / np.cumsum(alphas)[:, None]", "트리 수마다 행별 L1 마진"), ("cross_validate(build(AdaBoostClassifier(..., n_estimators=T)), ...)", "트리 수 T마다 ⑦과 같은 교차검증")]), "s13"),
 ]
 practice = [("SVM 앞에는 꼭 크기 맞추기", "SVM은 거리와 내적으로 판단해서, 큰 단위 열이 도로 방향을 다 정해 버려요. RBF는 특히 그래요."),
@@ -552,7 +552,7 @@ libs = [("①", "<code>OneHotEncoder(drop=\"first\")</code>", "같은 정보 열
         ("⑨", "<code>dual_coef_</code>, <code>support_vectors_</code>, <code>LeaveOneOut</code>, <code>cross_val_predict</code>", "커널 SVM의 답, leave-one-out"), ("⑩", "<code>RBFSampler</code>", "커널 근사 (scikit-learn)"),
         ("⑪", "<code>DecisionTreeClassifier(max_depth=1)</code>, <code>sample_weight</code>, <code>AdaBoostClassifier</code>", "스텀프와 AdaBoost"), ("⑫⑬", "<code>np.cumsum</code>, <code>np.cumprod</code>", "트리 수마다 점수, 상한, 마진")]
 K.build(ROOT / "topics" / "model" / "ml-svm-lda-pca.html", title="SVM, 판별분석, 차원 축소", h1="SVM, 판별분석, 차원 축소: 도로, 분포, 방향으로 가르기", track="모델",
-        crumb="모델 &gt; 머신러닝 기초 4/5쪽 &nbsp;|&nbsp; 이전: <a href=\"ml-metrics-clustering.html\" style=\"color:inherit\">평가지표와 군집</a> &nbsp;|&nbsp; 다음: <a href=\"ml-learning-theory.html\" style=\"color:inherit\">학습 이론</a>",
+        crumb="모델 &gt; 머신러닝 기초",
         one_line="<b>SVM</b>은 두 무리 사이에 가장 넓은 도로를 내고, <b>LDA와 QDA</b>는 무리마다 퍼진 모양을 배워 확률로 판단하고, <b>PCA</b>는 정답 없이 데이터가 가장 많이 퍼진 방향 몇 개로 열을 줄여요. 끝으로 <b>AdaBoost</b>를 직접 짜서, 부스팅에도 SVM 같은 마진이 있다는 걸 봐요.",
         why=why, whole=whole, steps=steps, code_file="examples/ml/more_models.py", practice=practice, libs=libs, libs_note="<code>part</code>, <code>build</code>, <code>score</code>, <code>adaboost</code>는 이 파일 안에서 정의한 함수예요.",
         next_rows=[("<a href=\"ml-regression-classification.html\">회귀와 분류</a>", "로지스틱, 규제, 원-핫 열 문제"), ("<a href=\"ml-trees-cv.html\">트리와 앙상블, 교차검증</a>", "⑦과 같은 교차검증 표"),
@@ -560,7 +560,7 @@ K.build(ROOT / "topics" / "model" / "ml-svm-lda-pca.html", title="SVM, 판별분
         sources=["다루는 범위: 부트캠프 Day05~08의 머신러닝 기초를 넓힌 쪽이에요. 수업에서 따로 다루지 않은 모델이라, 그 Day의 예제를 그대로 이어 썼어요",
                  "함께 정리한 자료: 경희대 Pattern Recognition and Machine Learning 7강(판별분석), 9강(SVM), 11강(차원축소). 최대 마진, 서포트 벡터, 소프트 마진과 힌지 손실, 라그랑주 쌍대와 KKT, 커널 트릭과 커널 종류, 베이즈 정리, 생성 모델과 판별 모델, LDA의 가정과 피셔 기준, QDA, 차원의 저주, PCA의 순서와 고유값, 주성분 개수 고르기, PCA와 LDA 비교, MDS를 가져왔어요. 값과 그림은 모두 이 예제로 계산했어요",
                  "함께 정리한 자료: Mohri, Rostamizadeh, Talwalkar, <i>Foundations of Machine Learning</i> 2판 5장(서포트 벡터의 두 종류, leave-one-out 보장, 마진 이론), 6장(PDS 커널과 커널 행렬, RKHS, 닫힘 성질, Representer 정리, NDS 커널, 시퀀스 커널, 랜덤 푸리에 특성), 7장(약학습, AdaBoost와 무게 고치기, 경험적 오차의 상한, 좌표 하강과의 관계, VC 차원 분석, L1 마진과 마진 상한, 게임 이론으로 본 약학습 가정, L1 규제, 잡음에 약한 점). ⑧~⑬의 값은 이 예제로 계산했어요",
-                 "데이터: <code>examples/ml/data/requests.csv</code> (가상의 업무 요청 100건)와 <code>split_manifest.csv</code>. 1~3쪽과 같은 예제",
+                 "데이터: <code>examples/ml/data/requests.csv</code> (가상의 업무 요청 100건)와 <code>split_manifest.csv</code>. 머신러닝 기초의 다른 쪽과 같은 예제",
                  "결과 값과 그림: <code>tools/pages/ml_more.py</code>가 <code>examples/ml/more_models.py</code>를 단계별로 실제 실행한 결과",
                  "공식 문서: <a href=\"https://scikit-learn.org/stable/modules/svm.html\" target=\"_blank\">Support Vector Machines</a>, <a href=\"https://scikit-learn.org/stable/modules/metrics.html\" target=\"_blank\">Pairwise metrics and kernels</a>, <a href=\"https://scikit-learn.org/stable/modules/kernel_approximation.html\" target=\"_blank\">Kernel Approximation</a>, <a href=\"https://scikit-learn.org/stable/modules/lda_qda.html\" target=\"_blank\">Linear and Quadratic Discriminant Analysis</a>, <a href=\"https://scikit-learn.org/stable/modules/decomposition.html#pca\" target=\"_blank\">PCA</a>"])
 print("ok")

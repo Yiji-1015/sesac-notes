@@ -1,5 +1,6 @@
-# 업무 요청 실패 예측: 다른 모델 셋(SVM, 판별분석, PCA), 커널 더 깊이, AdaBoost 더 깊이. 노트 4쪽의 단계 번호가 이 파일의 번호 주석과 1:1로 맞아요.
-# 1~3쪽의 requests_model.py와 같은 데이터, 같은 나누기, 같은 교차검증을 써서 바로 비교할 수 있어요.
+# 업무 요청 실패 예측: 다른 모델 셋(SVM, 판별분석, PCA), 커널 더 깊이, AdaBoost 더 깊이. 이 파일 하나로 실행돼요.
+# 노트 'SVM, 판별분석, 차원 축소'의 단계 번호(①~⑬)가 이 파일의 번호 주석과 1:1로 맞아요.
+# 머신러닝 기초의 다른 쪽과 같은 데이터, 같은 나누기, 같은 교차검증 나누기를 써서 점수를 바로 견줄 수 있어요.
 # 데이터: data/requests.csv (요청 100건), data/split_manifest.csv (train 60, valid 20, test 20)
 # 줄 끝의 "#@N" 표시는 노트가 "이 줄은 N단계에서 추가됨"을 알기 위한 표시예요(실행과 무관).
 
@@ -87,7 +88,7 @@ pca_scores = score(pca_logit.fit(X_train, y_train))
 
 # ⑦ 같은 교차검증으로 비교하기
 dev = pd.concat([train, valid])
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)   # 2쪽 ⑫와 같은 나누기
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)   # 트리와 앙상블, 교차검증 쪽의 ⑥과 같은 나누기
 candidates = {"logistic": build(LogisticRegression(max_iter=1000)),
               "svm 선형": build(SVC(kernel="linear", C=1.0)),
               "svm rbf": build(SVC(kernel="rbf", C=1.0, gamma="scale")),

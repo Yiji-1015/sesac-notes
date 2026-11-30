@@ -138,6 +138,20 @@
 - `tools/build_llms.py`가 `div.part-label`도 읽어서 llms.txt 목차가 "갈래 > 부분 > 카테고리"가 돼요
 - 쪽 단위로만 나눴어요. 수업 쪽 안에 합친 책 내용(머신러닝 기초의 PRML, 딥러닝 기초와 CNN의 Understanding Deep Learning, Transformer 구조의 NLP with Transformers)은 아직 쪽 안에서 따로 표시하지 않았어요
 
+### 머신러닝 기초 세 쪽을 쪽마다 혼자 서게 나눔 (2026-11-30)
+
+- 문서 적재 세 쪽(아래 절)과 같은 이유(STYLE.md 5.1 "쪽 하나로 서요")로, 회귀와 분류, 트리와 앙상블, 교차검증, 평가지표, 특성 설계, 군집이 `examples/ml/requests_model.py` 하나(①~⑰)를 이어 키우던 것을 세 파일로 나눴어요. 같이 쓰는 건 `examples/ml/data/`의 `requests.csv`, `split_manifest.csv`뿐이에요
+  - `regression_classification.py` ①~⑦: 옛 ①~⑦ 그대로
+  - `trees_cv.py` ①~⑥: ① 준비(읽기, train과 valid 나누기, `build`)를 새로 두고 옛 ⑧~⑫ → ②~⑥. `evaluate`는 ④에서 정의해요. test는 꺼내지 않아요
+  - `metrics_clustering.py` ①~⑥: ① 준비(읽기, 셋으로 나누기, `build`, 로지스틱 회귀)를 새로 두고 옛 ⑬~⑰ → ②~⑥. ④에서 `dev`, `cv`, `cv_f1`과 로지스틱 후보 둘의 교차검증을, ⑥에서 포레스트와 XGBoost 후보(트리 쪽과 같은 설정)를 더해 넷 중 하나를 골라요
+  - 세 파일을 따로 돌린 값(기준선, 회귀와 분류 지표, 가중치, 트리 점수, 중요도, 교차검증 점수, 비용, AUC, 실루엣, 고른 모델 xgboost, test 점수)이 옛 파일의 값과 모두 같은 걸 확인했어요. 쪽의 실행 결과도 번호만 바뀌었어요. 평가지표 쪽 ⑥ 상자에 후보 넷의 교차검증 평균 한 줄을 더했어요(그 쪽에서 직접 재니까)
+- 생성기 `tools/pages/ml_basics.py`는 `CODES[1..3]`, `runner(p)`로 쪽마다 그 파일만 돌려요. 바꿔 보기의 `run(k, patch)` 번호도 새 번호예요(트리 가지치기 `run(2)`, learning_rate `run(6)`)
+- 다섯 쪽 머리의 "머신러닝 기초 N/5쪽"과 이전/다음 링크를 "모델 > 머신러닝 기초"로 바꿨어요(문서 적재와 같게). 읽는 순서는 각 쪽 "이어서 볼 주제"에 있어요
+- SVM 쪽(`ml_more.py`)은 다른 쪽 값을 인용할 때 `regression_classification.py`를 ⑤까지, `trees_cv.py`를 ⑥까지 돌려서 가져와요. "1쪽 ⑤", "2쪽 ⑫", "3쪽 ⑰" 같은 말은 학습 이론 쪽(`ml_theory.py`)까지 모두 쪽 이름과 링크(`#sN`)로 바꿨어요
+- ⚠️ SVM 쪽과 학습 이론 쪽은 전에 다른 환경(Python 3.13.5, scikit-learn 1.9.0)에서 빌드됐었어요. 이번에 `C:/practice_assignment/.venv`(scikit-learn 1.8.0)로 다시 빌드하니 SVM 쪽 ⑫의 "깊이 3 AdaBoost의 500번 뒤 valid 오차"가 0.45 → 0.40으로 바뀌었어요(코드는 그대로, 판 차이). 그 문장의 조사는 값에 따라 붙게 고쳤어요. 다른 값은 모두 같아요
+- 그림은 글자가 바뀐 두 장(`roc_curve.png`의 "①의 로지스틱", `tree_depth3.png`의 "②의 깊이 3 트리")만 새로 올렸어요. 다른 그림은 다시 그려도 화소가 같아서 그대로 뒀어요
+- 빌드: `HF_HUB_OFFLINE=1 C:/practice_assignment/.venv/Scripts/python.exe tools/pages/ml_basics.py`, 같은 식으로 `ml_more.py`, `ml_theory.py` (GPU와 DB 필요 없음)
+
 ### 문서 읽기, Chunking, 인덱싱을 쪽마다 혼자 서게 나눔 (2026-11-30)
 
 - 사용자 질문: 메인의 "문서 적재 (3쪽, 코드 하나로 이어짐)"이 꼭 있어야 하나, 안 이어지게 할 수 없나. RAG 네 쪽과 같은 이유(STYLE.md 5.1 "쪽 하나로 서요")로 나눴어요
@@ -148,7 +162,7 @@
 - 쪽의 HTML(손으로 쓴 것)은 번호를 바꾸고(Chunking ⑧~⑬ → ①~⑥, 인덱싱 ⑭~⑱ → ①~⑤), "1쪽, 2쪽, 3쪽" 말을 쪽 이름으로, 앞 쪽 결과는 "입력"으로 바꿨어요. 머리의 "문서 적재 2/3쪽" 줄은 다른 쪽처럼 "백엔드 > 검색과 RAG"로
 - 다른 곳: 만들 때 지킬 것의 장면 링크 `indexing#s17` → `#s4`, RAG 서비스와 검색 고치기, Embedding 쪽의 "문서 적재 1~3쪽", "문서 적재 3. 인덱싱" 글
 - 빌드: `tools/io_ingest.py`(OCR 필요), `tools/io_chunking.py`, `NOTES_PG_ENV=<.env> tools/io_indexing.py`(노트 전용 DB를 만들었다 지워요). 모두 `HF_HUB_OFFLINE=1`
-- 아직 이어진 쪽(같은 문제): 머신러닝 기초 1~3쪽이 `examples/ml/requests_model.py` 하나(①~⑰)를 나눠 써요. 강화학습, 데이터 분석 기초처럼 "N쪽 ⑥" 식으로 앞 쪽 단계를 가리키는 말이 남은 쪽도 있어요
+- 머신러닝 기초 세 쪽도 같은 날 떼어 냈어요(바로 위 절). 아직 코드 하나를 나눠 쓰는 쪽: 딥러닝 기초 두 쪽(`examples/dl/points_net.py` ①~⑤ → ⑥~⑪, `tools/pages/dl_basics.py`). "N쪽 ⑥" 식으로 다른 쪽 단계를 가리키는 말은 강화학습, 데이터 분석 기초 쪽에도 남아 있어요
 
 ### RAG 네 쪽을 혼자 서게 다시 씀 (2026-11-26)
 

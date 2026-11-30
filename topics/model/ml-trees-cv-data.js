@@ -5,80 +5,52 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "import numpy as np",
-   "s": 1
-  },
-  {
    "t": "import pandas as pd",
    "s": 1
   },
   {
-   "t": "from sklearn.dummy import DummyClassifier, DummyRegressor",
-   "s": 2
-  },
-  {
-   "t": "from sklearn.metrics import accuracy_score, mean_absolute_error",
-   "s": 2
-  },
-  {
    "t": "from sklearn.base import clone",
-   "s": 3
+   "s": 1
   },
   {
    "t": "from sklearn.compose import ColumnTransformer",
-   "s": 3
+   "s": 1
   },
   {
    "t": "from sklearn.impute import SimpleImputer",
-   "s": 3
+   "s": 1
   },
   {
    "t": "from sklearn.pipeline import Pipeline",
-   "s": 3
+   "s": 1
   },
   {
    "t": "from sklearn.preprocessing import OneHotEncoder, StandardScaler",
+   "s": 1
+  },
+  {
+   "t": "from sklearn.metrics import accuracy_score, f1_score, recall_score",
+   "s": 2
+  },
+  {
+   "t": "from sklearn.tree import DecisionTreeClassifier",
+   "s": 2
+  },
+  {
+   "t": "from sklearn.ensemble import RandomForestClassifier",
    "s": 3
   },
   {
-   "t": "from sklearn.linear_model import LinearRegression",
-   "s": 4
-  },
-  {
-   "t": "from sklearn.metrics import r2_score, root_mean_squared_error",
+   "t": "from xgboost import XGBClassifier",
    "s": 4
   },
   {
    "t": "from sklearn.linear_model import LogisticRegression",
-   "s": 5
-  },
-  {
-   "t": "from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score",
-   "s": 5
-  },
-  {
-   "t": "from sklearn.metrics import log_loss",
-   "s": 5
-  },
-  {
-   "t": "from sklearn.neighbors import KNeighborsClassifier",
-   "s": 6
-  },
-  {
-   "t": "from sklearn.tree import DecisionTreeClassifier",
-   "s": 8
-  },
-  {
-   "t": "from sklearn.ensemble import RandomForestClassifier",
-   "s": 9
-  },
-  {
-   "t": "from xgboost import XGBClassifier",
-   "s": 10
+   "s": 4
   },
   {
    "t": "from sklearn.model_selection import StratifiedKFold, cross_validate",
-   "s": 12
+   "s": 6
   },
   {
    "t": "",
@@ -93,7 +65,7 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "# ① 데이터 읽고 나누기",
+   "t": "# ① 데이터와 전처리 준비",
    "s": 1
   },
   {
@@ -133,7 +105,7 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "train, valid, test = part(\"train\"), part(\"valid\"), part(\"test\")",
+   "t": "train, valid = part(\"train\"), part(\"valid\")",
    "s": 1
   },
   {
@@ -149,344 +121,203 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "# ② 기준선 만들기",
-   "s": 2
-  },
-  {
-   "t": "base_clf = DummyClassifier(strategy=\"most_frequent\").fit(X_train, y_train)",
-   "s": 2
-  },
-  {
-   "t": "base_acc = accuracy_score(y_valid, base_clf.predict(X_valid))",
-   "s": 2
-  },
-  {
-   "t": "base_reg = DummyRegressor(strategy=\"mean\").fit(X_train, train[\"elapsed_ms\"])",
-   "s": 2
-  },
-  {
-   "t": "base_mae = mean_absolute_error(valid[\"elapsed_ms\"], base_reg.predict(X_valid))",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "# ③ 전처리를 Pipeline으로 묶기",
-   "s": 3
-  },
-  {
-   "t": "def build(model, scale=True):",
-   "s": 3
+   "t": "def build(model, scale=True):  # 빈 칸 채우기, 크기 맞추기, 원-핫을 모델과 한 덩어리로",
+   "s": 1
   },
   {
    "t": "    num = Pipeline([(\"fill\", SimpleImputer(strategy=\"median\")),",
-   "s": 3
+   "s": 1
   },
   {
    "t": "                    (\"scale\", StandardScaler() if scale else \"passthrough\")])",
-   "s": 3
+   "s": 1
   },
   {
    "t": "    cat = Pipeline([(\"fill\", SimpleImputer(strategy=\"most_frequent\")),",
-   "s": 3
+   "s": 1
   },
   {
    "t": "                    (\"onehot\", OneHotEncoder(handle_unknown=\"ignore\"))])",
-   "s": 3
+   "s": 1
   },
   {
    "t": "    pre = ColumnTransformer([(\"num\", num, NUM), (\"cat\", cat, CAT)])",
-   "s": 3
+   "s": 1
   },
   {
    "t": "    return Pipeline([(\"pre\", pre), (\"model\", clone(model))])",
-   "s": 3
+   "s": 1
   },
   {
    "t": "",
-   "s": 3
+   "s": 1
   },
   {
-   "t": "# ④ 회귀: 처리 시간 예측",
-   "s": 4
-  },
-  {
-   "t": "reg = build(LinearRegression()).fit(X_train, train[\"elapsed_ms\"])",
-   "s": 4
-  },
-  {
-   "t": "reg_pred = reg.predict(X_valid)",
-   "s": 4
-  },
-  {
-   "t": "reg_mae = mean_absolute_error(valid[\"elapsed_ms\"], reg_pred)",
-   "s": 4
-  },
-  {
-   "t": "reg_r2 = r2_score(valid[\"elapsed_ms\"], reg_pred)",
-   "s": 4
-  },
-  {
-   "t": "reg_rmse = root_mean_squared_error(valid[\"elapsed_ms\"], reg_pred)",
-   "s": 4
-  },
-  {
-   "t": "reg_coef = pd.Series(reg.named_steps[\"model\"].coef_,  # 배운 가중치(열마다 하나)",
-   "s": 4
-  },
-  {
-   "t": "                     index=reg.named_steps[\"pre\"].get_feature_names_out())",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "# ⑤ 분류: 실패 여부 예측",
-   "s": 5
-  },
-  {
-   "t": "logit = build(LogisticRegression(max_iter=1000)).fit(X_train, y_train)",
-   "s": 5
-  },
-  {
-   "t": "pred = logit.predict(X_valid)",
-   "s": 5
-  },
-  {
-   "t": "scores = {\"accuracy\": accuracy_score(y_valid, pred), \"precision\": precision_score(y_valid, pred, zero_division=0),",
-   "s": 5
-  },
-  {
-   "t": "          \"recall\": recall_score(y_valid, pred), \"f1\": f1_score(y_valid, pred)}",
-   "s": 5
-  },
-  {
-   "t": "cm = confusion_matrix(y_valid, pred, labels=[0, 1])",
-   "s": 5
-  },
-  {
-   "t": "z = logit.decision_function(X_valid)  # 가중치를 곱해 더한 점수 (아무 실수)",
-   "s": 5
-  },
-  {
-   "t": "p_fail = 1 / (1 + np.exp(-z))  # 시그모이드로 0~1 확률로",
-   "s": 5
-  },
-  {
-   "t": "loss = log_loss(y_valid, p_fail)  # 학습이 줄이려는 비용 (로그 손실)",
-   "s": 5
-  },
-  {
-   "t": "odds = pd.Series(np.exp(logit.named_steps[\"model\"].coef_[0]),",
-   "s": 5
-  },
-  {
-   "t": "                 index=logit.named_steps[\"pre\"].get_feature_names_out())  # 열이 1 커질 때 odds가 몇 배",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "# ⑥ KNN: 거리로 판단하는 모델과 스케일",
-   "s": 6
-  },
-  {
-   "t": "knn_scaled = build(KNeighborsClassifier(n_neighbors=5)).fit(X_train, y_train)",
-   "s": 6
-  },
-  {
-   "t": "knn_raw = build(KNeighborsClassifier(n_neighbors=5), scale=False).fit(X_train, y_train)",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "# ⑦ 같은 조건으로 비교하기",
-   "s": 7
-  },
-  {
-   "t": "def evaluate(models):",
-   "s": 7
-  },
-  {
-   "t": "    rows = []",
-   "s": 7
-  },
-  {
-   "t": "    for name, m in models.items():",
-   "s": 7
-  },
-  {
-   "t": "        p = m.fit(X_train, y_train).predict(X_valid)",
-   "s": 7
-  },
-  {
-   "t": "        rows.append({\"model\": name, \"f1\": round(f1_score(y_valid, p), 3),",
-   "s": 7
-  },
-  {
-   "t": "                     \"recall\": round(recall_score(y_valid, p), 3), \"accuracy\": round(accuracy_score(y_valid, p), 3)})",
-   "s": 7
-  },
-  {
-   "t": "    return pd.DataFrame(rows).set_index(\"model\")",
-   "s": 7
-  },
-  {
-   "t": "",
-   "s": 7
-  },
-  {
-   "t": "board = evaluate({\"dummy\": DummyClassifier(strategy=\"most_frequent\"),",
-   "s": 7
-  },
-  {
-   "t": "                  \"logistic\": build(LogisticRegression(max_iter=1000)),",
-   "s": 7
-  },
-  {
-   "t": "                  \"knn\": build(KNeighborsClassifier(n_neighbors=5))})",
-   "s": 7
-  },
-  {
-   "t": "",
-   "s": 7
-  },
-  {
-   "t": "# ⑧ 결정 트리",
-   "s": 8
+   "t": "# ② 결정 트리",
+   "s": 2
   },
   {
    "t": "tree = build(DecisionTreeClassifier(max_depth=3, random_state=0), scale=False).fit(X_train, y_train)",
-   "s": 8
+   "s": 2
   },
   {
    "t": "deep = build(DecisionTreeClassifier(random_state=0), scale=False).fit(X_train, y_train)",
-   "s": 8
+   "s": 2
   },
   {
    "t": "tree_scores = {name: (accuracy_score(y_train, m.predict(X_train)), f1_score(y_valid, m.predict(X_valid)))",
-   "s": 8
+   "s": 2
   },
   {
    "t": "               for name, m in {\"max_depth=3\": tree, \"제한 없음\": deep}.items()}",
-   "s": 8
+   "s": 2
   },
   {
    "t": "",
-   "s": 8
+   "s": 2
   },
   {
-   "t": "# ⑨ 랜덤 포레스트",
-   "s": 9
+   "t": "# ③ 랜덤 포레스트",
+   "s": 3
   },
   {
    "t": "forest = build(RandomForestClassifier(n_estimators=200, max_depth=4, random_state=0), scale=False)",
-   "s": 9
+   "s": 3
   },
   {
    "t": "",
-   "s": 9
+   "s": 3
   },
   {
-   "t": "# ⑩ XGBoost",
-   "s": 10
+   "t": "# ④ XGBoost",
+   "s": 4
   },
   {
    "t": "boost = build(XGBClassifier(n_estimators=200, max_depth=3, learning_rate=0.1, random_state=0), scale=False)",
-   "s": 10
-  },
-  {
-   "t": "board2 = evaluate({\"logistic\": build(LogisticRegression(max_iter=1000)), \"tree\": tree,",
-   "s": 10
-  },
-  {
-   "t": "                   \"forest\": forest, \"xgboost\": boost})",
-   "s": 10
+   "s": 4
   },
   {
    "t": "",
-   "s": 10
+   "s": 4
   },
   {
-   "t": "# ⑪ 특성 중요도",
-   "s": 11
+   "t": "def evaluate(models):  # 모델마다 같은 train으로 배우고 같은 valid로 재기",
+   "s": 4
+  },
+  {
+   "t": "    rows = []",
+   "s": 4
+  },
+  {
+   "t": "    for name, m in models.items():",
+   "s": 4
+  },
+  {
+   "t": "        p = m.fit(X_train, y_train).predict(X_valid)",
+   "s": 4
+  },
+  {
+   "t": "        rows.append({\"model\": name, \"f1\": round(f1_score(y_valid, p), 3),",
+   "s": 4
+  },
+  {
+   "t": "                     \"recall\": round(recall_score(y_valid, p), 3), \"accuracy\": round(accuracy_score(y_valid, p), 3)})",
+   "s": 4
+  },
+  {
+   "t": "    return pd.DataFrame(rows).set_index(\"model\")",
+   "s": 4
+  },
+  {
+   "t": "",
+   "s": 4
+  },
+  {
+   "t": "board = evaluate({\"logistic\": build(LogisticRegression(max_iter=1000)), \"tree\": tree,",
+   "s": 4
+  },
+  {
+   "t": "                  \"forest\": forest, \"xgboost\": boost})",
+   "s": 4
+  },
+  {
+   "t": "",
+   "s": 4
+  },
+  {
+   "t": "# ⑤ 특성 중요도",
+   "s": 5
   },
   {
    "t": "names = forest.named_steps[\"pre\"].get_feature_names_out()",
-   "s": 11
+   "s": 5
   },
   {
    "t": "importance = pd.Series(forest.named_steps[\"model\"].feature_importances_, index=names).sort_values(ascending=False)",
-   "s": 11
+   "s": 5
   },
   {
    "t": "",
-   "s": 11
+   "s": 5
   },
   {
-   "t": "# ⑫ 교차검증",
-   "s": 12
+   "t": "# ⑥ 교차검증",
+   "s": 6
   },
   {
-   "t": "dev = pd.concat([train, valid])  # 마지막 test는 끝까지 아껴 둬요",
-   "s": 12
+   "t": "dev = pd.concat([train, valid])  # test는 끝까지 아껴 둬요",
+   "s": 6
   },
   {
    "t": "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)",
-   "s": 12
+   "s": 6
   },
   {
    "t": "candidates = {\"logistic\": build(LogisticRegression(max_iter=1000)), \"forest\": forest, \"xgboost\": boost}",
-   "s": 12
+   "s": 6
   },
   {
    "t": "cv_scores = {name: cross_validate(m, dev[FEATURES], dev[\"failed\"], cv=cv, scoring=\"f1\")[\"test_score\"]",
-   "s": 12
+   "s": 6
   },
   {
    "t": "             for name, m in candidates.items()}",
-   "s": 12
-  },
-  {
-   "t": "",
-   "s": 12
+   "s": 6
   }
  ],
  "names": {
-  "1": "데이터 읽고 나누기",
-  "2": "기준선 만들기",
-  "3": "전처리를 Pipeline으로 묶기",
-  "4": "회귀: 처리 시간 예측",
-  "5": "분류: 실패 여부 예측",
-  "6": "KNN: 거리로 판단하는 모델과 스케일",
-  "7": "같은 조건으로 비교하기",
-  "8": "결정 트리",
-  "9": "랜덤 포레스트",
-  "10": "XGBoost",
-  "11": "특성 중요도",
-  "12": "교차검증",
-  "13": "임계값과 오류 비용",
-  "14": "ROC-AUC: 임계값과 상관없는 순서 점수",
-  "15": "특성 설계: 치우친 값 펴기",
-  "16": "K-Means: 정답 없이 묶어 보기",
-  "17": "마지막 한 번: test로 최종 평가"
+  "1": "데이터와 전처리 준비",
+  "2": "결정 트리",
+  "3": "랜덤 포레스트",
+  "4": "XGBoost",
+  "5": "특성 중요도",
+  "6": "교차검증"
  },
  "range": [
-  8,
-  12
+  1,
+  6
  ],
  "outs": {
+  "s1": {
+   "title": "① 실행 결과",
+   "lines": [
+    [
+     "train 60건 (실패 비율 0.30), valid 20건 (실패 비율 0.30)",
+     1
+    ],
+    [
+     "build(model, scale=False) → 전처리 뒤 8열",
+     2
+    ],
+    "['num__input_chars', 'num__allowed_tools', 'cat__task_type_qa', 'cat__task_type_research', 'cat__task_type_summary', 'cat__priority_high', 'cat__priority_low', 'cat__priority_normal']"
+   ],
+   "notes": [
+    "나누는 방법을 파일(manifest)로 고정해 둬서, 몇 번을 돌려도 같은 행이 같은 자리에 들어가요. test 20건은 이 파일에서 꺼내지도 않아요.",
+    "숫자 두 열은 빈 칸만 중앙값으로 채우고 크기는 그대로 둬요. 글자 두 열은 값마다 0/1 열로 펼쳐요(원-핫). ⑤의 중요도가 이 열 이름으로 나와요."
+   ]
+  },
   "s8g": {
-   "title": "⑧의 트리가 고른 첫 질문을 직접 계산하면",
+   "title": "②의 트리가 고른 첫 질문을 직접 계산하면",
    "lines": [
     [
      "뿌리: train 60건, 실패 비율 0.30 → Gini 1 − (0.70² + 0.30²) = 0.420",
@@ -523,7 +354,7 @@ window.PAGE = {
    ]
   },
   "f_tree": {
-   "title": "⑧의 트리를 그대로 그리면",
+   "title": "②의 트리를 그대로 그리면",
    "images": [
     [
      "img/ml/tree_depth3.png",
@@ -532,7 +363,7 @@ window.PAGE = {
    ],
    "notes": [
     "상자마다 질문, Gini, 건수(<code>samples</code>), 답별 건수(<code>value</code> = [성공, 실패])가 있어요. 맨 위가 뿌리, 맨 아래가 끝 노드예요. 끝 노드끼리는 겹치지 않아서, 어떤 요청이든 정확히 하나의 끝 노드에 떨어져요.",
-    "질문은 위에서부터 \"가장 많이 줄이는\" 순서예요. 그래서 위쪽에 자주 나오는 열이 판단에 많이 쓰인 열이에요 (⑪의 중요도)."
+    "질문은 위에서부터 \"가장 많이 줄이는\" 순서예요. 그래서 위쪽에 자주 나오는 열이 판단에 많이 쓰인 열이에요 (⑤의 중요도)."
    ],
    "chart": true
   },
@@ -591,11 +422,11 @@ window.PAGE = {
    ],
    "notes": [
     "alpha가 커질수록 \"끝 노드 하나 늘리는 값\"이 비싸져서, 덜 쓸모 있는 가지부터 잘려요. 끝 노드 14개가 3개까지 줄었어요.",
-    "train 정확도는 1.000에서 내려와요. 외운 걸 덜어내는 거예요. 이 valid 20건에서는 F1도 같이 내려갔지만, 20건이라 한 건 차이로도 흔들려요. alpha도 교차검증으로 골라요 (⑫)."
+    "train 정확도는 1.000에서 내려와요. 외운 걸 덜어내는 거예요. 이 valid 20건에서는 F1도 같이 내려갔지만, 20건이라 한 건 차이로도 흔들려요. alpha도 교차검증으로 골라요 (⑥)."
    ]
   },
   "t9": {
-   "title": "트리 개수를 바꾸면 (5-fold 교차검증 F1, ⑫와 같은 나누기)",
+   "title": "트리 개수를 바꾸면 (5-fold 교차검증 F1, ⑥과 같은 나누기)",
    "cols": [
     "트리 수",
     "다섯 번의 점수",
@@ -678,7 +509,7 @@ window.PAGE = {
    ]
   },
   "why": {
-   "title": "1쪽 ⑦의 valid 점수 vs 같은 모델의 5-fold 교차검증 (F1)",
+   "title": "valid 20건으로 한 번 잰 점수(④) vs 같은 모델의 5-fold 교차검증(⑥), F1",
    "cols": [
     "model",
     "valid 20건 한 번",
@@ -711,7 +542,7 @@ window.PAGE = {
    ]
   },
   "s8": {
-   "title": "⑧ 결정 트리의 깊이",
+   "title": "② 결정 트리의 깊이",
    "cols": [
     "설정",
     "train 정확도",
@@ -731,11 +562,11 @@ window.PAGE = {
    ],
    "notes": [
     "깊이 제한이 없으면 train을 <b>100%</b> 맞혀요. train 60건을 다 외운 거예요. 외운 모델은 새 데이터에서 무너지기 쉬워서(과적합), 보통 깊이를 제한해요.",
-    "이 데이터에서는 깊은 트리의 valid F1이 오히려 높게 나왔는데, valid가 20건이라 우연일 수 있어요. 교차검증(⑫)으로 다시 봐야 해요."
+    "이 데이터에서는 깊은 트리의 valid F1이 오히려 높게 나왔는데, valid가 20건이라 우연일 수 있어요. 교차검증(⑥)으로 다시 봐야 해요."
    ]
   },
   "s10": {
-   "title": "⑩ 네 모델을 같은 valid로",
+   "title": "④ 네 모델을 같은 valid로",
    "cols": [
     "model",
     "F1",
@@ -769,11 +600,11 @@ window.PAGE = {
     ]
    ],
    "notes": [
-    "valid 한 번의 결과예요. ⑫에서 교차검증으로 다시 비교해요."
+    "valid 한 번의 결과예요. ⑥에서 교차검증으로 다시 비교해요."
    ]
   },
   "s11": {
-   "title": "⑪ 랜덤 포레스트의 특성 중요도",
+   "title": "⑤ 랜덤 포레스트의 특성 중요도",
    "cols": [
     "전처리 뒤 열",
     "중요도"
@@ -813,12 +644,12 @@ window.PAGE = {
     ]
    ],
    "notes": [
-    "<code>input_chars</code>(입력 길이)가 판단에 가장 많이 쓰였어요. 1쪽 ⑥에서 KNN이 이 열만 본 게 오히려 잘 맞은 것과 같은 이야기예요.",
+    "<code>input_chars</code>(입력 길이)가 판단에 가장 많이 쓰였어요. <a href=\"ml-regression-classification.html#s6\">회귀와 분류</a> ⑥에서 크기를 맞추지 않은 KNN(거리가 거의 이 열로만 정해져요)이 오히려 잘 맞은 것과 같은 이야기예요.",
     "중요도는 \"모델이 많이 썼다\"는 뜻이지 \"원인이다\"는 뜻이 아니에요."
    ]
   },
   "s12": {
-   "title": "⑫ 5-fold 교차검증 F1 (train+valid 80건)",
+   "title": "⑥ 5-fold 교차검증 F1 (train+valid 80건)",
    "cols": [
     "model",
     "다섯 번의 점수",
@@ -853,31 +684,37 @@ window.PAGE = {
  },
  "flow": [
   [
-   8,
+   1,
+   "준비",
+   "60 / 20으로 나누기",
+   "test는 안 씀"
+  ],
+  [
+   2,
    "결정 트리",
    "질문을 이어 가기",
    "깊이 = 과적합"
   ],
   [
-   9,
+   3,
    "랜덤 포레스트",
    "트리 여러 개 투표",
    "흔들림 줄이기"
   ],
   [
-   10,
+   4,
    "XGBoost",
    "틀린 걸 이어서 고치기",
    "부스팅"
   ],
   [
-   11,
+   5,
    "중요도",
    "어느 열을 썼나",
    "원인은 아님"
   ],
   [
-   12,
+   6,
    "교차검증",
    "다섯 번 재기",
    "평균과 흔들림"

@@ -597,7 +597,7 @@ window.PAGE = {
    "notes": [
     "m을 5배로 늘리면 막대가 √5 ≈ 2.2배 좁아져요. 막대는 1 ÷ √m으로 줄어요.",
     "Hoeffding은 \"100번 중 5번 이하로만 막대 밖\"을 약속하는데, 실제로는 0% 남짓이었어요. 어떤 분포에서도 맞아야 해서 넉넉하게 잡은 상한이에요. 실제 95% 폭은 막대의 절반쯤이에요.",
-    "1~3쪽의 valid가 20건이었어요. m = 20이면 막대가 ±0.30이라, valid 한 번의 점수 차이 0.1은 우연과 구별이 안 돼요. 그래서 교차검증으로 여러 번 쟀어요."
+    "<a href=\"ml-regression-classification.html\">회귀와 분류</a>, <a href=\"ml-trees-cv.html\">트리와 앙상블, 교차검증</a>에서 쓴 valid가 20건이었어요. m = 20이면 막대가 ±0.30이라, valid 한 번의 점수 차이 0.1은 우연과 구별이 안 돼요. 그래서 교차검증으로 여러 번 쟀어요."
    ]
   },
   "f_hoeff": {
@@ -1012,7 +1012,7 @@ window.PAGE = {
    "chart": true
   },
   "why": {
-   "title": "1~4쪽에서 \"그런가 보다\" 하고 넘어간 질문들",
+   "title": "머신러닝 기초의 다른 쪽에서 \"그런가 보다\" 하고 넘어간 질문들",
    "cols": [
     "질문",
     "어디서",
@@ -1021,22 +1021,22 @@ window.PAGE = {
    "rows": [
     [
      "valid 20건의 점수를 얼마나 믿을 수 있나",
-     "2쪽 ⑫",
+     "<a href=\"ml-trees-cv.html#s6\">트리와 앙상블, 교차검증</a> ⑥",
      "② Hoeffding 막대"
     ],
     [
      "후보를 많이 비교하면 왜 위험한가",
-     "2쪽 ⑫, 3쪽 ⑰",
+     "<a href=\"ml-trees-cv.html#s6\">트리와 앙상블, 교차검증</a> ⑥, <a href=\"ml-metrics-clustering.html#s6\">평가지표, 특성 설계, 군집</a> ⑥",
      "③ 후보 수와 낙관"
     ],
     [
      "모델이 무한히 많은데(직선, 트리) 왜 배울 수 있나",
-     "1쪽 ⑤, 2쪽 ⑧",
+     "<a href=\"ml-regression-classification.html#s5\">회귀와 분류</a> ⑤, <a href=\"ml-trees-cv.html#s2\">트리와 앙상블, 교차검증</a> ②",
      "⑤ VC 차원, ⑥ Rademacher"
     ],
     [
      "깊이, C, alpha는 왜 교차검증으로 고르나",
-     "1~4쪽 전부",
+     "머신러닝 기초 전부",
      "⑦ 근사 오차와 추정 오차"
     ]
    ],
@@ -1087,5 +1087,5 @@ window.PAGE = {
    "교차검증"
   ]
  ],
- "env": "Python 3.13.5, scikit-learn 1.9.0, SciPy 1.18.0, NumPy 2.5.2 (seed 0)"
+ "env": "Python 3.13.16, scikit-learn 1.8.0, SciPy 1.18.1, NumPy 2.3.5 (seed 0)"
 };
