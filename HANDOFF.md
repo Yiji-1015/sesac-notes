@@ -130,6 +130,14 @@
 - 빌드: `C:/practice_assignment/.venv/Scripts/python.exe tools/pages/principles.py` (몇 초, GPU와 DB 필요 없음). 필요한 패키지는 pydantic, httpx, python-dotenv
 - 새 원칙을 넣을 때: 이미 어겨 본 장면이 있으면 링크만, 없으면 예제 단계 하나. 조건이 붙는 원칙(대체 경로는 드러나게, 남의 응답은 필요한 것만 엄격하게, 재시도는 멱등할 때만)은 조건까지 같이 적어요
 
+### 메인을 수업과 수업 밖으로 나눔 (2026-11-30)
+
+- 사용자 요청: 다 보려 했는데 다 못 볼 것 같으니 수업에 해당하는 것과 아닌 것을 나눠 달라
+- 나눈 기준은 쪽마다 맨 아래 '원본 자료'예요. Day가 있으면 수업(27쪽), "수업에서 따로 다루지 않았어요"나 책, 발표만 있으면 수업 밖(24쪽). 외전 두 쪽은 수업 자료(Day25 튜터 안내서, 실습 안내문)에서 나와서 수업 쪽에 뒀어요
+- `index.html`: 갈래(`section.track`) 안을 `div.part`(`data-part="class"` / `"extra"`) 둘로, 섞여 있던 카테고리는 떼어 냄(머신러닝 더 깊이, LLM 더 깊이, LLM 답 채점). 툴바 "📘 수업만"이 `.part.extra`를 숨기고 `localStorage.onlyClass`에 기억해요
+- `tools/build_llms.py`가 `div.part-label`도 읽어서 llms.txt 목차가 "갈래 > 부분 > 카테고리"가 돼요
+- 쪽 단위로만 나눴어요. 수업 쪽 안에 합친 책 내용(머신러닝 기초의 PRML, 딥러닝 기초와 CNN의 Understanding Deep Learning, Transformer 구조의 NLP with Transformers)은 아직 쪽 안에서 따로 표시하지 않았어요
+
 ### 문서 읽기, Chunking, 인덱싱을 쪽마다 혼자 서게 나눔 (2026-11-30)
 
 - 사용자 질문: 메인의 "문서 적재 (3쪽, 코드 하나로 이어짐)"이 꼭 있어야 하나, 안 이어지게 할 수 없나. RAG 네 쪽과 같은 이유(STYLE.md 5.1 "쪽 하나로 서요")로 나눴어요

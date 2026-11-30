@@ -191,11 +191,14 @@ def topic_order():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     html = html[: html.find('id="log"')]                         # 업데이트 기록은 빼기
     out, seen, track, cat = [], set(), "", ""
-    for m in re.finditer(r'<h2>(.*?)</h2>|<h3>(.*?)</h3>|<a class="item" href="(topics/[^"]+\.html)"><b>(.*?)</b>', html, re.S):
-        if m.group(1):
-            track = plain(m.group(1))
+    part = ""
+    for m in re.finditer(r'<h2>(.*?)</h2>|<h3>(.*?)</h3>|<a class="item" href="(topics/[^"]+\.html)"><b>(.*?)</b>|<div class="part-label">(.*?)<small>', html, re.S):
+        if m.group(5):
+            part = plain(m.group(5))                                 # 수업에서 배운 것 / 수업 밖에서 더 본 것
+        elif m.group(1):
+            track, part = plain(m.group(1)), ""
         elif m.group(2):
-            cat = plain(m.group(2))
+            cat = f"{part} > {plain(m.group(2))}" if part else plain(m.group(2))
         elif m.group(3) not in seen:
             seen.add(m.group(3))
             out.append((track, cat, m.group(3), plain(m.group(4))))

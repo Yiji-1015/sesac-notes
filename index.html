@@ -41,6 +41,12 @@
     .item small { display: block; color: var(--muted); font-size: .84rem; margin-top: 1px; }
     .badge { display: inline-block; font-size: .72rem; font-weight: 800; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
     .badge.day { background: var(--accent-soft); color: var(--muted); }
+    .part { margin-top: 6px; }
+    .part + .part { margin-top: 22px; }
+    .part-label { font-size: .95rem; font-weight: 800; margin: 0 0 10px; color: var(--text); }
+    .part-label small { font-weight: 600; color: var(--muted); font-size: .8rem; margin-left: 8px; }
+    .part.extra .cat { border-top-style: dashed; box-shadow: none; }
+    .part.extra .part-label { color: var(--muted); }
     .subgroup { margin: 4px 0 2px 10px; font-size: .78rem; font-weight: 800; color: var(--muted); }
 
     /* 업데이트 기록 */
@@ -68,6 +74,7 @@
       <button class="filter-btn active" data-track="all">전체</button>
       <button class="filter-btn" data-track="model">모델</button>
       <button class="filter-btn" data-track="back">백엔드</button>
+      <button class="filter-btn" id="only-class" type="button" aria-pressed="false" title="수업 밖에서 더 본 쪽을 숨겨요">📘 수업만</button>
       <a class="filter-btn" href="glossary.html" style="text-decoration:none">📚 용어 사전</a>
       <a class="filter-btn" href="commands.html" style="text-decoration:none">🔧 명령어 사전</a>
     </div>
@@ -121,21 +128,15 @@
     <section class="track model" data-track="model">
       <h2>🧠 모델</h2>
       <p>데이터를 숫자로 바꿔 예측하거나 생성하는 것. 원리, 학습, 평가가 중심이에요.</p>
-      <div class="cats">
-        <div class="cat">
-          <h3>데이터 분석 기초</h3>
-          <p>모델 전에: 자료를 요약하고, 일부로 전체를 짐작하고, 차이가 우연인지 따지기</p>
-          <a class="item" href="topics/model/stats-describe.html"><b>요약하고 추정하기</b><small>척도, 평균의 종류, 분산, 왜도와 첨도, 조건부 확률, 포아송, 표본 뽑기(무작위, 층화), 중심극한정리, 표준오차, 신뢰구간, 데이터 분석 흐름</small></a>
-          <a class="item" href="topics/model/stats-tests.html"><b>가설 검정과 회귀 분석</b><small>p값, 1종과 2종 오류, 검정력, t검정, 분산분석과 Tukey, 상관, χ², 심슨의 역설, 회귀 표 읽기(R², F, VIF, Durbin-Watson), 조절 효과, 다중 비교</small></a>
-        </div>
+      <div class="part" data-part="class">
+        <div class="part-label">📘 수업에서 배운 것<small>Day05~16, 20</small></div>
+        <div class="cats">
         <div class="cat">
           <h3>머신러닝 기초</h3>
           <p>표 데이터로 예측하고, 공정하게 평가하기</p>
           <a class="item" href="topics/model/ml-regression-classification.html"><b>회귀, 분류, KNN, 모델 비교</b><small>선형 회귀, 로지스틱 회귀, KNN, 스케일링, Pipeline</small></a>
           <a class="item" href="topics/model/ml-trees-cv.html"><b>트리, 앙상블, 교차검증</b><small>Decision Tree, Random Forest, XGBoost, 특성 중요도, 5-fold</small></a>
           <a class="item" href="topics/model/ml-metrics-clustering.html"><b>평가지표, 특성 설계, K-Means</b><small>Precision, Recall, F1, ROC-AUC, 임계값, 군집</small></a>
-          <a class="item" href="topics/model/ml-svm-lda-pca.html"><b>SVM, 판별분석, 차원 축소</b><small>최대 마진, 커널, LDA와 QDA, 베이즈, PCA, 주성분, 커널이 되는 조건, Representer 정리, 커널 근사, AdaBoost 직접 짜기, 지수 손실, L1 마진</small></a>
-          <a class="item" href="topics/model/ml-learning-theory.html"><b>학습 이론: 몇 건이면 믿을 수 있나</b><small>i.i.d., 진짜 오차와 보이는 오차, Hoeffding, 후보 수와 낙관, PAC 학습, VC 차원과 산산조각, Sauer 보조정리, Rademacher 복잡도, 근사 오차와 추정 오차, ERM과 SRM</small></a>
         </div>
         <div class="cat">
           <h3>딥러닝 기초</h3>
@@ -154,9 +155,30 @@
         </div>
         <div class="cat">
           <h3>순서 모델과 Transformer</h3>
-          <p>순서가 있는 데이터를 읽는 모델에서 요즘 LLM의 구조와 생성까지</p>
+          <p>순서가 있는 데이터를 읽는 모델에서 요즘 LLM의 뼈대까지</p>
           <a class="item" href="topics/model/sequence-models.html"><b>순서 모델</b><small>RNN, LSTM, Autoencoder, Attention 입문</small></a>
           <a class="item" href="topics/model/llm-principles.html"><b>Transformer 구조</b><small>Token, 위치 벡터, Attention과 head, 층 하나 직접 계산, 인코더와 디코더, 다음 토큰</small></a>
+        </div>
+        </div>
+      </div>
+      <div class="part extra" data-part="extra">
+        <div class="part-label">🔭 수업 밖에서 더 본 것<small>책, 발표, 세미나로 넓힌 쪽. 시간 날 때</small></div>
+        <div class="cats">
+        <div class="cat">
+          <h3>데이터 분석 기초</h3>
+          <p>모델 전에: 자료를 요약하고, 일부로 전체를 짐작하고, 차이가 우연인지 따지기</p>
+          <a class="item" href="topics/model/stats-describe.html"><b>요약하고 추정하기</b><small>척도, 평균의 종류, 분산, 왜도와 첨도, 조건부 확률, 포아송, 표본 뽑기(무작위, 층화), 중심극한정리, 표준오차, 신뢰구간, 데이터 분석 흐름</small></a>
+          <a class="item" href="topics/model/stats-tests.html"><b>가설 검정과 회귀 분석</b><small>p값, 1종과 2종 오류, 검정력, t검정, 분산분석과 Tukey, 상관, χ², 심슨의 역설, 회귀 표 읽기(R², F, VIF, Durbin-Watson), 조절 효과, 다중 비교</small></a>
+        </div>
+        <div class="cat">
+          <h3>머신러닝 더 깊이</h3>
+          <p>다른 모델들과, 몇 건이면 믿을 수 있는지 따지는 이론</p>
+          <a class="item" href="topics/model/ml-svm-lda-pca.html"><b>SVM, 판별분석, 차원 축소</b><small>최대 마진, 커널, LDA와 QDA, 베이즈, PCA, 주성분, 커널이 되는 조건, Representer 정리, 커널 근사, AdaBoost 직접 짜기, 지수 손실, L1 마진</small></a>
+          <a class="item" href="topics/model/ml-learning-theory.html"><b>학습 이론: 몇 건이면 믿을 수 있나</b><small>i.i.d., 진짜 오차와 보이는 오차, Hoeffding, 후보 수와 낙관, PAC 학습, VC 차원과 산산조각, Sauer 보조정리, Rademacher 복잡도, 근사 오차와 추정 오차, ERM과 SRM</small></a>
+        </div>
+        <div class="cat">
+          <h3>LLM 더 깊이</h3>
+          <p>Transformer로 글을 만들어 보고, 요즘 LLM이 무엇을 바꿨나</p>
           <a class="item" href="topics/model/gpt-generation.html"><b>작은 GPT와 디코딩</b><small>말뭉치 정리, BPE Tokenizer 학습, GPT 처음부터, greedy, beam, top-k, top-p, ROUGE</small></a>
           <a class="item" href="topics/model/llm-architectures.html"><b>요즘 LLM의 부품</b><small>RMSNorm, SwiGLU, RoPE, GQA, KV 캐시와 prefill, decode, 슬라이딩 윈도우, MoE</small></a>
         </div>
@@ -195,6 +217,7 @@
           <a class="item" href="topics/model/recsys.html"><b>추천 시스템</b><small>암묵적 피드백, 정밀도와 재현율과 NDCG@10, 인기순, 아이템과 사용자 이웃, BPR 행렬 분해, EASE, LightGCN, 콜드 스타트, 인기 편향</small></a>
           <a class="item" href="topics/model/continual.html"><b>평생 학습과 머신 언러닝</b><small>파국적 망각, 리플레이, EWC와 Fisher 정보, 안정성 대 가소성, 다시 학습, 경사 상승, 작업 벡터 빼기</small></a>
         </div>
+        </div>
       </div>
     </section>
 
@@ -202,7 +225,9 @@
     <section class="track backend" data-track="back">
       <h2>🛠️ 백엔드</h2>
       <p>모델을 서비스로 감싸는 것. 저장, 호출, 검색, 오류 처리가 중심이에요.</p>
-      <div class="cats">
+      <div class="part" data-part="class">
+        <div class="part-label">📘 수업에서 배운 것<small>Day17~29</small></div>
+        <div class="cats">
         <div class="cat">
           <h3>API 서버</h3>
           <p>요청을 받아 검증하고 응답하기</p>
@@ -219,8 +244,6 @@
           <p>LLM에게 잘 묻고, 안정적으로 부르기</p>
           <a class="item" href="topics/backend/prompt-contract.html"><b>Prompt와 Context Engineering</b><small>Prompt 구성 요소, Few-shot, 출력 계약, Pydantic 검증</small></a>
           <a class="item" href="topics/backend/llm-client.html"><b>LLM API 클라이언트</b><small>Responses API, Structured Outputs, Streaming, 재시도, 비용</small></a>
-          <a class="item" href="topics/backend/llm-judge.html"><b>LLM으로 답 채점하기 (LLM-as-a-Judge)</b><small>루브릭, 점수 계약, 프롬프트 캐시와 비용, effort, stop_reason, 순서 바꿔 묻기, 가중 kappa</small></a>
-          <a class="item" href="topics/backend/multi-ref.html"><b>여러 정답으로 채점하기</b><small>BLEU와 잘라 세기, 음절과 어절, GLEU, 정답을 합치는 네 가지 방법, 짝마다 맞게 줄 세우기, 정답 늘리기</small></a>
         </div>
         <div class="cat">
           <h3>검색과 RAG</h3>
@@ -239,15 +262,27 @@
           <a class="item" href="topics/backend/agent-tools.html"><b>AI Agent와 도구</b><small>@tool과 입력 모양, 읽기 전용 DB 도구와 숨긴 인수, tool_calls 한 바퀴, 반복 상한, 안전장치, 출처 확인, 회귀 시나리오</small></a>
         </div>
         <div class="cat">
-          <h3>성능과 하드웨어</h3>
-          <p>같은 코드가 왜 빠르고 느린지, CPU와 메모리 쪽에서 보기</p>
-          <a class="item" href="topics/backend/simd-speed.html"><b>SIMD와 메모리</b><small>파이썬 반복문과 NumPy, SIMD 다섯 단계, 자료형 폭과 칸 수, 캐시 줄과 stride, 캐시 크기, 임시 배열과 out=, 마스크로 갈림길 없애기</small></a>
-        </div>
-        <div class="cat">
           <h3>외전: 서비스를 완성하는 흐름</h3>
           <p>기능 구현을 실행 준비, 저장 책임, 검증과 연결하고, 결과를 믿을 수 있게 지키기</p>
           <a class="item" href="topics/backend/service-flow.html"><b>로직 밖에서 서비스를 완성하기</b><small>환경 설정, DB 준비, Session 수명, 계층 분리, 트랜잭션, Health, Postman JSON과 전체 검증</small></a>
           <a class="item" href="topics/backend/principles.html"><b>만들 때 지킬 것: 원칙 13개</b><small>실행 모드 적기, 원본 보존, 판 적기, 증거의 종류, 실패 드러내기, 단계별 흔적, 엄격한 입력과 필요한 칸만 읽는 응답, 설정, 남의 자원, 서버가 정하는 권한, 멱등한 재시도, 공정한 비교, 규칙과 모델 구분</small></a>
+        </div>
+        </div>
+      </div>
+      <div class="part extra" data-part="extra">
+        <div class="part-label">🔭 수업 밖에서 더 본 것<small>책, 발표, 세미나로 넓힌 쪽. 시간 날 때</small></div>
+        <div class="cats">
+        <div class="cat">
+          <h3>LLM 답 채점</h3>
+          <p>모델이 쓴 답을 점수로 재기</p>
+          <a class="item" href="topics/backend/llm-judge.html"><b>LLM으로 답 채점하기 (LLM-as-a-Judge)</b><small>루브릭, 점수 계약, 프롬프트 캐시와 비용, effort, stop_reason, 순서 바꿔 묻기, 가중 kappa</small></a>
+          <a class="item" href="topics/backend/multi-ref.html"><b>여러 정답으로 채점하기</b><small>BLEU와 잘라 세기, 음절과 어절, GLEU, 정답을 합치는 네 가지 방법, 짝마다 맞게 줄 세우기, 정답 늘리기</small></a>
+        </div>
+        <div class="cat">
+          <h3>성능과 하드웨어</h3>
+          <p>같은 코드가 왜 빠르고 느린지, CPU와 메모리 쪽에서 보기</p>
+          <a class="item" href="topics/backend/simd-speed.html"><b>SIMD와 메모리</b><small>파이썬 반복문과 NumPy, SIMD 다섯 단계, 자료형 폭과 칸 수, 캐시 줄과 stride, 캐시 크기, 임시 배열과 out=, 마스크로 갈림길 없애기</small></a>
+        </div>
         </div>
       </div>
     </section>
@@ -259,6 +294,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">11/30</td><td>메인 목록을 갈래마다 <b>📘 수업에서 배운 것</b>(Day가 있는 27쪽)과 <b>🔭 수업 밖에서 더 본 것</b>(책, 발표, 세미나로 넓힌 24쪽)으로 나눔. 섞여 있던 카테고리는 머신러닝 더 깊이(SVM, 학습 이론), LLM 더 깊이(작은 GPT, 요즘 LLM의 부품), LLM 답 채점(LLM-as-a-Judge, 여러 정답)으로 떼어 냄. 툴바의 "📘 수업만" 버튼으로 수업 밖 쪽을 숨길 수 있어요</td></tr>
         <tr><td class="when">11/30</td><td><a href="topics/backend/document-reading.html">문서 읽기</a>, <a href="topics/backend/chunking.html">Chunking</a>, <a href="topics/backend/indexing.html">인덱싱</a>을 쪽마다 혼자 읽히게 나눔: 세 쪽이 나눠 쓰던 코드(①~⑱)를 쪽마다 따로 실행되는 파일(read_docs.py ①~⑦, chunk_docs.py ①~⑥, index_docs.py ①~⑤)로 나누고, 앞 쪽 결과는 입력 파일(units.json, chunks.json)로만 받아요. 실행 결과 값은 그대로. 메인의 "문서 적재 (3쪽, 코드 하나로 이어짐)" 소제목과 쪽 번호를 뺌</td></tr>
         <tr><td class="when">11/27</td><td><a href="topics/backend/principles.html">만들 때 지킬 것</a>을 "공통" 블록에서 백엔드의 "외전: 서비스를 완성하는 흐름"으로 옮기고, 강의처럼 들리던 말(어디서나, 습관, 외우기보다)을 단정적인 문장으로 바꿈</td></tr>
         <tr><td class="when">11/26</td><td><a href="topics/backend/rag-service.html">RAG 서비스</a>, <a href="topics/backend/rag-rerank.html">검색 고치기</a>, <a href="topics/backend/rag-eval.html">RAG 평가</a>, <a href="topics/backend/agent-tools.html">AI Agent와 도구</a> 다시 씀: 실습 코드를 몰라도 읽히게, 코드 하나(①~㉜)를 네 쪽이 이어 키우던 것을 쪽마다 따로 실행되는 예제(①~⑦)로 바꿈. 가짜 HTTP 서버, 응답 묶음, 요청 모델, API 단계, PostgreSQL 연결을 빼고 각 쪽의 개념만 남김. LLM 자리는 미리 정한 답을 돌려주는 함수</td></tr>
@@ -316,17 +352,21 @@
     const search = document.getElementById('search');
     const buttons = document.querySelectorAll('.filter-btn[data-track]');
     let track = 'all';
+    const onlyBtn = document.getElementById('only-class');
+    let onlyClass = localStorage.getItem('onlyClass') === '1';   // 수업만 보기는 다음에 와도 그대로
     function applyFilter() {
       const q = search.value.trim().toLowerCase();
       let shown = 0;
       document.querySelectorAll('.track').forEach(t => {
-        const trackOk = track === 'all' || t.dataset.track === track;
+        const trackOk = track === 'all' || t.dataset.track === track || t.dataset.track === 'common';   // 공통은 어느 갈래에서도 보여요
         let inTrack = 0;
         t.querySelectorAll('.cat').forEach(cat => {
+          const part = cat.closest('.part');
+          const partOk = !(onlyClass && part && part.classList.contains('extra'));
           const catHit = cat.querySelector('h3').textContent.toLowerCase().includes(q);
           let inCat = 0;
           cat.querySelectorAll('.item').forEach(it => {
-            const ok = trackOk && (catHit || it.textContent.toLowerCase().includes(q));
+            const ok = trackOk && partOk && (catHit || it.textContent.toLowerCase().includes(q));
             it.style.display = ok ? '' : 'none';
             if (ok) inCat++;
           });
@@ -334,12 +374,25 @@
           cat.style.display = inCat ? '' : 'none';
           inTrack += inCat;
         });
+        t.querySelectorAll('.part').forEach(p => {
+          p.style.display = [...p.querySelectorAll('.cat')].some(c => c.style.display !== 'none') ? '' : 'none';
+        });
         t.style.display = inTrack ? '' : 'none';
         shown += inTrack;
       });
-      document.getElementById('empty').style.display = shown ? 'none' : 'block';
+      onlyBtn.classList.toggle('active', onlyClass);
+      onlyBtn.setAttribute('aria-pressed', String(onlyClass));
+      const empty = document.getElementById('empty');
+      empty.textContent = onlyClass ? '수업에서 배운 쪽에는 없어요. 📘 수업만을 끄면 수업 밖에서 더 본 쪽까지 찾아요.' : '검색 결과가 없어요.';
+      empty.style.display = shown ? 'none' : 'block';
     }
+    onlyBtn.addEventListener('click', () => {
+      onlyClass = !onlyClass;
+      localStorage.setItem('onlyClass', onlyClass ? '1' : '0');
+      applyFilter();
+    });
     search.addEventListener('input', applyFilter);
+    applyFilter();
     buttons.forEach(btn => btn.addEventListener('click', () => {
       buttons.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
