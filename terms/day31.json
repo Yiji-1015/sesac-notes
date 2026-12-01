@@ -1,0 +1,7 @@
+[
+  {"term":"Application Scope","aliases":["앱 범위","앱 수명","app.state"],"full":"Application Scope","short":"앱 프로세스에서 준비와 종료를 관리하는 범위예요. 같은 프로세스가 받는 여러 요청이 서비스나 모델 객체를 함께 쓸 수 있어요.","day":31,"key":true},
+  {"term":"Request Scope","aliases":["요청 범위","요청별 상태","요청 수명"],"full":"Request Scope","short":"요청 하나가 처리되는 범위예요. 실행 시간과 호출 횟수를 요청마다 새로 기록하면 다른 요청의 결과와 섞이지 않아요.","day":31,"key":true},
+  {"term":"Request ID","aliases":["요청 ID","request_id"],"full":"Request ID","short":"요청 하나를 가리키는 식별자예요. 검색부터 응답까지 같은 식별자를 남기면 해당 요청의 실행 기록을 모아 볼 수 있어요.","day":31,"key":false},
+  {"term":"업무 상태","aliases":["business status","insufficient_evidence"],"full":"업무 상태","short":"요청한 작업의 결과를 응답 본문에 나타낸 값이에요. HTTP 응답이 성공이어도 답할 근거가 부족할 수 있어요.","day":31,"key":true},
+  {"term":"Lifespan","aliases":[],"full":"FastAPI Lifespan","short":"앱을 시작할 때 공유 자원을 준비하고 종료할 때 정리하는 방식이에요.","day":31,"key":false}
+]

@@ -6,7 +6,7 @@
 
 ---
 
-# 1부: 주제 페이지 (51쪽)
+# 1부: 주제 페이지 (53쪽)
 
 ---
 
@@ -15086,6 +15086,292 @@ search, to_documents, build_context, fake_llm, check, make_rag_service, broken_s
 
 ---
 
+## FastAPI로 RAG 서비스 연결하기
+_백엔드 > 검색과 RAG_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/rag-api.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/rag_api/service.py  /  실행 환경: Python 3.13.16, fastapi 0.141.1, langchain-core 1.8.4, pydantic 2.13.4, httpx 0.28.1
+
+
+### 💡 한 문장으로
+
+FastAPI는 HTTP 요청을 검사해 서비스에 넘기고, LangChain은 질문과 자료를 모델 호출로 이어요. 서비스가 답과 출처를 확인해 API 응답을 만들어요.
+
+### 🤔 왜 필요할까?
+
+문화센터 안내 API에 질문을 보내면 서버가 RAG로 답해요. RAG는 질문과 가까운 자료를 찾아 모델에게 함께 주는 방식이에요. 아래 안내문이 이 예제에서 검색하는 자료 전체예요.
+
+| ID | 분류 | 제목 | 본문 |
+|---|---|---|---|
+| 1 | 이용 | 온라인 신청 | 온라인 신청 마감 시간은 오후 6시예요. |
+| 2 | 이용 | 방문 신청 | 방문 신청 마감 시간은 안내 데스크에 문의하세요. |
+| 3 | 이용 | 문의 접수 | 온라인 문의를 접수해요. |
+| 4 | 행사 | 행사 신청 | 행사 신청 마감 시간은 오후 4시예요. |
+
+요청의 question은 질문이고 category는 검색할 분류예요. 두 값은 서버에 JSON으로 보내요.
+
+| 상황 | 요청 JSON |
+|---|---|
+| 정상 | {"question": " 신청 마감 시간은 언제인가요? ", "category": "이용"} |
+| 근거 없음 | {"question": "주차 요금은 얼마인가요?", "category": "이용"} |
+| 서버 설정 섞기 | {"question": "신청 마감 시간은 언제인가요?", "context_k": 99} |
+| 너무 짧은 질문 | {"question": " 신청 "} |
+
+요청 처리가 성공해도 질문에 답할 자료가 없을 수 있어요. 아래는 같은 분류의 문서를 검색하는 두 요청을 실제로 보낸 결과예요.
+
+**▶ 같은 경로에 보낸 두 요청**
+
+| 질문 | HTTP 상태 | 업무 상태 |
+|---|---|---|
+| 신청 마감 시간은 언제인가요? | 200 | completed |
+| 주차 요금은 얼마인가요? | 200 | insufficient_evidence |
+
+HTTP 상태는 요청을 어떻게 처리했는지, 업무 상태는 질문에 답할 수 있었는지를 알려줘요.
+
+### 🗺️ 통째로 한 번
+
+질문이 들어오면 검색과 답 생성, 출처 검증을 정해 둔 순서로 실행해요. 마지막에는 요청자가 받는 업무 상태와 출처를 HTTP 응답에서 확인해요.
+
+### 🔎 한 단계씩: 설명과 코드를 나란히
+
+코드의 ① 부분
+
+#### ① 요청과 응답 계약 세우기
+
+클라이언트가 보낼 값과 서버가 돌려줄 값의 모양을 정해요.
+
+질문 양쪽 공백을 뺀 뒤 길이를 검사해요. 서버가 관리하는 검색 상한을 요청에서 받으면 클라이언트가 비용과 응답 길이를 정하게 돼요. 허용한 필드만 받아요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| ConfigDict(extra='forbid', strict=True) | 선언되지 않은 필드를 거절하고 자료형을 바꿔 끼우지 않아요. |
+| Answer | 업무 상태, 답, 출처 속 필드를 정의한 응답 모델이에요. |
+
+이 단계까지 실행하면
+
+**▶ 요청의 JSON을 검사한 결과**
+
+| 요청 | 검사 뒤 질문 또는 오류 코드 |
+|---|---|
+| 정상 | 신청 마감 시간은 언제인가요? |
+| 근거 없음 | 주차 요금은 얼마인가요? |
+| 서버 설정 섞기 | extra_forbidden |
+| 너무 짧은 질문 | string_too_short |
+
+context_k는 모델에 넣을 자료 수를 제한하는 서버 설정이에요.
+
+코드의 ② 부분
+
+#### ② 후보와 근거 나누기
+
+검색한 후보를 다시 정렬한 뒤 모델이 읽을 자료를 골라요.
+
+Repository는 자료를 읽는 코드를 모은 객체예요. 여기서는 단어가 겹치는 자료를 먼저 찾고, 동점일 때 ID가 큰 후보를 앞에 둬요. 재정렬은 같은 후보 안에서 시각이 적힌 자료를 앞으로 옮겨요. candidate_k는 검색 후보 수, context_k는 모델에 넣을 수, max_chars는 자료 전체의 글자 예산이에요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| Document(page_content=..., metadata=...) | 본문과 서버가 확인한 출처 정보를 들고 다니는 LangChain 객체예요. |
+| select_context(candidates, settings) | 실제로 넣은 자료와 그 출처를 함께 돌려줘요. |
+
+이 단계까지 실행하면
+
+**▶ 검색 후보와 모델에 보낼 자료**
+
+```
+검색 순서: [2, 1]
+포함한 ID: [1]
+[1] 온라인 신청 마감 시간은 오후 6시예요.
+```
+
+같은 단어 수인 후보는 이 예제에서 ID 내림차순으로 정렬해요.
+
+오후 시각이 적힌 자료가 앞으로 오고, 설정한 개수만 고른 결과예요.
+
+출처 번호와 본문을 같이 적어 다음 단계의 메시지에 넣어요.
+
+🔁 바꿔 보기: 글자 예산을 10자로 줄이면 어느 자료가 들어갈까요?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ 같은 후보에 글자 예산을 10으로 줄이면**
+
+```
+포함한 ID: []
+```
+
+줄 하나가 한도를 넘으면 통째로 빼요.
+
+코드의 ③ 부분
+
+#### ③ LangChain으로 메시지와 답 잇기
+
+질문과 자료로 메시지를 만든 뒤 모델 자리에 준비한 함수를 호출해요.
+
+메시지 틀인 ChatPromptTemplate에 질문과 자료를 채워요. Runnable은 입력을 받아 결과를 만드는 실행 단위예요. |로 연결하면 앞 출력이 뒤 입력으로 넘어가고 invoke에서 실행돼요. 이 예제의 모델 자리는 같은 답을 돌려주는 함수예요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| PROMPT.invoke(values).to_messages() | 모델을 부르기 전에 완성한 메시지를 꺼내요. |
+| PROMPT \| RunnableLambda(model) | 메시지 틀 뒤에 모델 역할을 할 함수를 이어요. |
+
+이 단계까지 실행하면
+
+**▶ 메시지 틀과 체인 실행 결과**
+
+```
+메시지 역할: ['system', 'human']
+모델 반환 타입: AIMessage
+{"answer": "온라인 신청은 오후 6시에 마감해요.", "source_ids": [1]}
+```
+
+system은 규칙, human은 질문과 자료예요.
+
+AIMessage는 모델 또는 이 예제의 대체 함수가 돌려주는 LangChain 객체예요.
+
+answer와 source_ids는 다음 단계에서 검사할 초안이에요.
+
+코드의 ④ 부분
+
+#### ④ 업무 상태와 실패 가르기
+
+서비스 함수에서 검색부터 검증까지 묶고, 어디서 실패했는지 기록해요.
+
+검색이 끝나고 넣을 자료가 없다면 insufficient_evidence를 돌려줘요. 자료를 보냈다면 모델이 낸 JSON의 모양과 source_ids가 실제로 넣은 자료의 ID인지 확인해요. 잘못된 출처, 검색 장애, 모델 시간 초과는 각각 이름을 붙여 API까지 올려요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| Draft.model_validate_json(message.content) | 모델의 JSON을 읽고 필드와 자료형을 검사해요. |
+| set(ids) <= sources.keys() | 출처가 모두 실제로 모델에게 준 자료에 있는지 확인해요. |
+| Meter.measure(stage, call, ...) | 실패한 경우에도 걸린 시간을 단계별로 남겨요. |
+
+이 단계까지 실행하면
+
+**▶ 서비스를 바로 호출해 본 결과**
+
+| 상황 | 업무 상태 또는 오류 | 모델 호출 | 실행 단계 |
+|---|---|---|---|
+| 정상 | completed | 1 | search, context, model, validate |
+| 근거 없음 | insufficient_evidence | 0 | search, context |
+| 후보에만 있던 출처 | invalid_model_output | 1 | search, context, model, validate |
+| 검색 장애 | search_unavailable | 0 | search |
+| 모델 시간 초과 | model_timeout | 1 | search, context, model |
+
+근거가 없으면 모델을 0회 호출해요. 후보에는 있었지만 모델에 준 적 없는 출처는 출력 오류예요.
+
+코드의 ⑤ 부분
+
+#### ⑤ 공유 객체와 요청 기록 분리하기
+
+공유할 서비스를 앱이 열릴 때 조립하고, 실행 기록은 요청마다 만들어요.
+
+Application Scope는 앱의 수명 동안, Request Scope는 요청 하나가 처리되는 동안이에요. 서비스는 앱 상태인 app.state에 두고, 요청 ID와 실행 시간, 모델 호출 수를 담는 Meter는 요청 안에서 만들어요. Dependency Injection은 엔드포인트에 필요한 서비스 객체를 FastAPI가 전달하도록 선언하는 방식이에요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| FastAPI(lifespan=lifespan) | yield 앞에서 준비하고, 앱을 닫으면 finally를 실행해요. |
+| Depends(get_service) | 현재 앱의 서비스를 꺼내 처리 함수에 전달해요. |
+| APIRouter(prefix='/rag') | 공통 경로 접두사 아래에 요청 처리 함수를 묶어요. |
+
+이 단계까지 실행하면
+
+**▶ 같은 앱에서 요청을 연달아 보내면**
+
+```
+공유 서비스 객체가 같은가: True
+요청 ID가 서로 다른가: True
+각 요청의 모델 호출 수: [1, 0]
+종료 후 서비스 상태가 사라졌나: True
+```
+
+앱이 한 번 만든 서비스를 두 요청이 받아요.
+
+요청을 구분할 식별자는 각각 만들어요.
+
+두 번째 요청에 첫 번째 요청의 호출 횟수가 섞이지 않아요.
+
+lifespan 종료 구간이 실행됐어요.
+
+코드의 ⑥ 부분
+
+#### ⑥ HTTP에서 직접 확인하기
+
+FastAPI에 정상 요청과 실패 사례를 보내 HTTP 상태와 응답 본문을 같이 봐요.
+
+TestClient는 서버를 별도로 띄우지 않고도 FastAPI에 HTTP 형식으로 요청해요. 검색 장애와 모델 시간 초과는 서버가 조립할 객체를 바꿔 재현해요. 클라이언트는 모든 경우에 같은 경로를 써요. 입력 오류는 FastAPI가, 서비스에서 올린 오류는 예외 처리 함수가 HTTP 응답으로 바꿔요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| with TestClient(create_app()) as client | 앱 시작과 종료 구간을 거쳐 요청을 테스트해요. |
+| response_model=Answer | FastAPI에서 정상 응답의 필드와 자료형을 검증해요. |
+
+이 단계까지 실행하면
+
+**▶ POST /rag/ask 실제 응답**
+
+| 상황 | HTTP | 업무 상태 또는 오류 | 출처 |
+|---|---|---|---|
+| 정상 | 200 | completed | [1] 온라인 신청 |
+| 근거 없음 | 200 | insufficient_evidence | 없음 |
+| 서버 설정 섞기 | 422 | extra_forbidden | 없음 |
+| 너무 짧은 질문 | 422 | string_too_short | 없음 |
+| 후보에만 있던 출처 | 500 | invalid_model_output | 없음 |
+| 검색 장애 | 503 | search_unavailable | 없음 |
+| 모델 시간 초과 | 504 | model_timeout | 없음 |
+
+examples/rag_api/service.py
+
+이 단계에서 추가된 줄앞 단계에서 만든 줄
+
+```
+
+```
+
+### 🛠️ 실제로 할 때
+
+| 상황 | 어떻게 |
+|---|---|
+| 환경과 접속 | 배포 환경에 따라 바뀌는 DB 주소, 모델 이름, 검색 상한은 서버 설정으로 주입해요. 키와 연결 주소는 응답이나 기록에 넣지 않아요. |
+| 공유 객체의 수명 | 서버 프로세스마다 서비스가 따로 생겨요. 모델을 첫 요청에서 지연 로딩하면 시작 시간은 줄고 첫 응답이 느려질 수 있어요. 연결 풀은 공유하고 DB 연결은 조회하는 동안만 빌려요. |
+| 검색과 답 품질 | 벡터 검색은 Embedding과 Vector Search, Cross-Encoder로 후보를 다시 정렬하는 방법은 RAG 검색 고치기에서 다뤄요. 출처 번호를 확인한 뒤에도 답이 본문과 맞는지 따로 평가해요. |
+| 실행 기록 | 요청 ID, 단계명, 시간, 모델 호출 수로 실패 위치를 찾을 수 있어요. 동시 요청의 기록은 요청 ID로 찾아보고, 여러 워커를 쓰면 각 워커가 따로 자원을 준비하는지도 확인해요. |
+
+### 📦 이 코드에 쓴 라이브러리
+
+| 단계 | 함수 | 하는 일 |
+|---|---|---|
+| ①, ④ | BaseModel, model_validate_json | Pydantic으로 입력과 모델 초안 검사 |
+| ②, ③ | Document, ChatPromptTemplate, RunnableLambda | LangChain의 자료, 메시지 틀, 실행 단계 |
+| ⑤, ⑥ | FastAPI, APIRouter, Depends, TestClient | API 등록과 의존성 연결, HTTP 요청 검증 |
+
+### 이어서 볼 주제
+
+| 주제 | 연결 |
+|---|---|
+| FastAPI 지식 관리 API | HTTP 요청과 Pydantic 검증 |
+| RAG 서비스 | 넣은 출처와 답이 맞는지 확인하는 방법 |
+| Agent 도구 실행 제어 | 서비스를 여러 업무 도구 중 하나로 연결할 때 |
+
+### 원본 자료
+
+- Day31 (2026-11-30) FastAPI & LangChain Integration. 서버 조립과 객체 수명, 검색 후보와 실제 근거, LangChain 체인, 업무 상태와 HTTP 응답
+
+- 예제: examples/rag_api/service.py. 가상 안내문, 로컬 단어 검색과 규칙 재정렬, 미리 정한 모델 답을 사용해요. HTTP 처리, 상태 분기, 출처 검사, 객체 수명은 실제 실행했어요
+
+- 공식 문서: Lifespan, FastAPI Dependencies, FastAPI Testing, LangChain Runnable
+
+- 실행 환경:
+
+---
+
 ## RAG 검색 고치기: 질문 다시 쓰기와 재정렬
 _백엔드 > 검색과 RAG_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/rag-rerank.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/rag_rerank/search_fix.py  /  실행 환경: Python 3.13.16, torch 2.14.0+cu130, sentence-transformers 6.3.0, transformers 5.22.2, NVIDIA GeForce RTX 5080 Laptop GPU, intfloat/multilingual-e5-small, BAAI/bge-reranker-v2-m3
 
@@ -16381,6 +16667,301 @@ search_rules, read_reservation, lookup_reservation, say, fake_model, execute, ru
 - 결과 값: tools/pages/agent_tools.py가 단계별로 실제 실행한 결과 (Python 3.13.16, langchain-core 1.8.4, pydantic 2.13.4, sentence-transformers 6.3.0, SQLite 3.50.4, intfloat/multilingual-e5-small). 모델의 도구 선택과 답 문장은 가짜 함수의 규칙이고, 도구 실행, DB, 검사 결과는 실행 값이에요
 
 - 공식 문서: LangChain Tools, LangChain Agents, sqlite3, PRAGMA query_only
+
+- 실행 환경:
+
+---
+
+## Agent 도구 실행 제어
+_백엔드 > Agent_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/agent-tool-control.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/agent_control/agent.py  /  실행 환경: Python 3.13.16, SQLite 3.50.4, langchain 1.5.2, langchain-core 1.8.4, langgraph 1.2.24, pydantic 2.13.4
+
+
+### 💡 한 문장으로
+
+Agent에서는 모델이 도구를 요청하고 서버가 실행 범위, 호출 순서, 결과를 검사해요. 업무 완료는 필요한 도구의 실행 결과가 모두 확인됐을 때 결정해요.
+
+### 🤔 왜 필요할까?
+
+보고서 조회 Agent는 모델이 요청에 맞춰 도구를 고르고 서버가 그 도구를 실행하는 프로그램이에요. 아래 표가 예제의 보고서 전체예요. id는 한 보고서를 가리키는 번호예요.
+
+| ID | 제목 | 분류 | 상태 | 본문 |
+|---|---|---|---|---|
+| 1 | 보행로 점검 | 교통 | 완료 | 야간 조명을 교체했어요. |
+| 2 | 보행로 보수 | 교통 | 접수 | 파손된 포장을 보수해요. |
+| 3 | 센터 시설 점검 | 시설 | 진행 | 출입문을 점검해요. |
+
+이 예제에서는 서버가 처리할 업무를 미리 정해 둬요. ‘첫 보고서’는 제목에 문자열이 들어간 문서 중 ID가 가장 작은 보고서예요.
+
+| 질문 | 서버가 요구하는 도구와 인수 |
+|---|---|
+| 보행로 제목으로 찾은 첫 보고서의 상세 내용을 봐줘. | {"search_by_title": {"keyword": "보행로"}, "get_report_detail": {}} |
+| 야간 내용과 3번 보고서의 상태를 알려줘. | {"rag_search": {"keyword": "야간"}, "lookup_status": {"report_id": 3}} |
+| 행사 보고서는 몇 건이야? | {"count_reports_by_category": {"category": "행사"}} |
+| 순환버스 제목으로 찾아줘. | {"search_by_title": {"keyword": "순환버스"}} |
+
+보고서를 찾기만 하거나 도구를 한 번도 요청하지 않아도, 모델은 ‘완료했어요’라고 답할 수 있어요. 같은 최종 문장을 보낸 두 실행을 서버가 어떻게 판단했는지 볼게요.
+
+**▶ 두 실행의 최종 판단**
+
+| 모델이 요청한 일 | 마지막 모델 메시지 | 서버의 업무 상태 |
+|---|---|---|
+| 제목 검색 후 첫 보고서 상세 | 완료했어요. | completed |
+| 도구 요청 없음 | 완료했어요. | incomplete |
+
+업무를 처리했다는 모델 문장은 양쪽에서 같아요. 서로 다른 것은 서버가 확인한 실행 결과예요.
+
+### 🗺️ 통째로 한 번
+
+제목 검색 결과가 먼저 도착한 뒤에야 상세를 읽어요. 서버는 매번 도구의 입력과 결과를 확인하고, 필요한 기록이 모이면 업무 완료를 반환해요.
+
+### 🔎 한 단계씩: 설명과 코드를 나란히
+
+코드의 ① 부분
+
+#### ① 업무와 도구의 입력 정하기
+
+질문의 업무 범위와 각 도구가 받을 인수를 따로 선언해요.
+
+Task는 서버가 정한 업무 범위예요. 어떤 도구와 인수가 필요한지 기록해요. 도구별 입력 스키마는 어떤 필드를 어떤 자료형으로 받을지 정해요. 잘못된 필드를 받으면 서버 설정을 도구 입력처럼 다루게 되고, 문자열과 정수를 섞으면 같은 대상을 다르게 기록할 수 있어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| ConfigDict(extra='forbid', strict=True) | 알 수 없는 필드와 자료형이 다른 값을 거절해요. |
+| Field(ge=1) | 정수 중에서 1 이상을 보고서 ID로 받아요. |
+
+이 단계까지 실행하면
+
+**▶ 상세 조회 입력 검사**
+
+| 모델이 보낸 인수 | 허용 |
+|---|---|
+| {"report_id": 1} | 예 |
+| {"report_id": "1"} | 아니요 |
+| {"report_id": 1, "db_path": "other.db"} | 아니요 |
+
+DB 파일 경로는 서버가 도구를 만들 때 정해요.
+
+코드의 ② 부분
+
+#### ② 읽기 전용 보고서 도구 만들기
+
+제목 검색, 상세 조회, 집계, 상태 조회, 근거 검색을 별도의 도구로 연결해요.
+
+제목 검색은 글자 그대로 포함되는 제목을 찾고 상세 조회는 정확한 ID 한 건을 읽어요. 집계는 분류에 등록된 행을 세어요. 각 도구가 고정된 SQL을 실행하고, 모델이 보낸 값은 ? 자리에 전달해요. Tool Factory인 make_tools가 DB 읽기 객체를 들고 있는 도구들을 만들어요. 내용을 찾는 도구의 검색은 이 예제에서 본문 문자열 조회로 줄였어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| @tool(args_schema=ReportId) | 도구를 등록할 때 모델이 보내는 입력을 스키마로 지정해요. |
+| sqlite3.connect(uri, uri=True) | 주소 끝의 mode=ro로 읽기 전용 연결을 열어요. |
+| db.execute(sql, args) | SQL과 입력 값을 따로 전달해요. |
+
+이 단계까지 실행하면
+
+**▶ 각 도구가 실제로 조회한 결과**
+
+| 도구 | 인수 | 결과 |
+|---|---|---|
+| search_by_title | {"keyword": "보행로"} | [1, 2] |
+| get_report_detail | {"report_id": 1} | "야간 조명을 교체했어요." |
+| count_reports_by_category | {"category": "행사"} | 0 |
+| lookup_status | {"report_id": 3} | "진행" |
+| rag_search | {"keyword": "야간"} | "야간 조명을 교체했어요." |
+
+제목 검색은 첫 보고서를 고를 수 있게 ID를 정렬해 돌려줘요. 집계의 0도 계산한 값이에요.
+
+코드의 ③ 부분
+
+#### ③ 호출 요청과 실행 결과를 연결하기
+
+도구 이름, 인수, 호출 ID를 전달하고 같은 호출 ID로 결과를 받아요.
+
+create_agent가 모델과 도구를 연결해 실행해요. 모델의 AIMessage에 든 tool_calls는 작업 요청이에요. 서버가 실행하고 ToolMessage로 결과를 실어 모델에게 돌려줘요. 어느 요청의 결과인지 찾을 때 쓰는 Tool Call ID는 HTTP 요청 전체를 가리키는 요청 ID보다 범위가 작아요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| AIMessage(tool_calls=[...]) | 도구 이름, 인수, 호출 ID를 담은 모델 응답이에요. |
+| ToolMessage.tool_call_id | 도구의 실행 결과가 가리키는 호출 ID예요. |
+
+이 단계까지 실행하면
+
+**▶ 도구 요청, 도구 응답, 마지막 모델 메시지**
+
+```
+AIMessage.tool_calls[0].id = count-1
+ToolMessage.tool_call_id = count-1
+ToolMessage.content = {"status": "ok", "subject": "행사", "value": 0}
+마지막 모델 메시지 = 완료했어요.
+```
+
+모델이 집계 도구를 요청하며 붙인 번호예요.
+
+실행 결과가 돌아올 때 같은 번호로 어느 호출의 결과인지 찾아요.
+
+DB 집계는 value에 들어 있고 집계 자체가 성공해서 status는 ok예요.
+
+마지막 모델 메시지는 화면에 낼 말이에요. 서버는 ⑤에서 별도로 업무 상태를 판단해요.
+
+코드의 ④ 부분
+
+#### ④ 앞선 결과와 호출 상한 확인하기
+
+앞선 결과를 쓰는 호출인지 판단하고, 도구와 모델의 호출 상한을 따로 둬요.
+
+제목 검색 뒤 ‘첫 보고서의 상세’를 읽으려면 검증된 제목 검색 결과가 먼저 있어야 해요. 앞 묶음에서 받은 결과의 첫 ID만 상세 조회에 쓸 수 있어요. 본문 검색과 별도 ID의 상태 조회처럼 서로 결과를 쓰지 않으면 한 묶음으로 요청해도 돼요.
+
+Middleware는 Agent의 모델 호출과 도구 실행 중간에 개입하는 코드예요. 도구를 등록한 수와 실제 호출한 수는 달라요. 같은 도구를 여러 번 부를 수 있기 때문에 실행마다 상한을 정해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| messages[:current] | 지금 모델 응답보다 앞선 메시지만 확인해요. |
+| ToolCallLimitMiddleware(run_limit=...) | 한 번 실행할 때의 도구 호출 상한을 정해요. |
+| ModelCallLimitMiddleware(run_limit=...) | 한 번 실행할 때의 Agent 모델 호출 상한을 정해요. |
+
+이 단계까지 실행하면
+
+**▶ 상세 조회를 실행하기 전 확인**
+
+| 모델이 호출을 배치한 방식 | 상세 조회를 허용하는가 |
+|---|---|
+| 제목 검색과 같은 묶음 | 아니요 |
+| 검증된 제목 검색 결과를 받은 다음 묶음 | 예 |
+
+한 AIMessage에서 함께 요청한 도구는 같은 묶음이에요. 선행 결과는 그보다 앞의 메시지에서 찾아요.
+
+코드의 ⑤ 부분
+
+#### ⑤ 도구 출력과 완료 조건 대조하기
+
+도구 답을 업무 범위와 맞춰 보고, 실제로 확인한 결과로 업무 상태를 정해요.
+
+응답의 JSON이 맞아도 요청한 ID와 다른 보고서가 들어 있을 수 있어요. 도구를 부르기 전에 인수를 확인하고, 호출이 끝나면 결과의 자료형과 조회 대상을 확인해요. Execution Ledger는 이 검사를 통과한 결과를 서버가 호출 ID별로 적은 기록이에요.
+
+완료를 정할 때 모델의 호출 요청, 돌아온 도구 메시지, 서버 기록을 대조해요. 필수 도구가 빠지면 incomplete예요. 도구의 출력이 계약을 어기거나 DB가 멈추면 execution_error를 돌려줘요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| @wrap_tool_call | 도구 호출 앞뒤에서 검사할 미들웨어를 정의해요. |
+| request.runtime.context | 모델의 도구 인수 밖에서 현재 업무와 실행 기록을 읽어요. |
+| Result.model_validate_json(message.content) | 도구가 반환한 JSON의 모양을 검사해요. |
+
+이 단계까지 실행하면
+
+**▶ 순서대로 호출했을 때 서버가 확인한 것**
+
+```
+기록으로 확인한 호출 ID = ['detail-1', 'title-1']
+필요한 도구별 결과 = {'search_by_title': 'ok', 'get_report_detail': 'ok'}
+서버가 정한 결과 = completed
+```
+
+호출과 응답 메시지를 서버 기록의 ID, 도구 이름, 결과와 대조해요.
+
+업무에서 요구한 도구 결과가 각각 있는지 확인해요.
+
+필요한 도구가 모두 성공한 경우예요.
+
+코드의 ⑥ 부분
+
+#### ⑥ 완료, 미완료, 실행 오류 비교하기
+
+순차 실행, 결과 없음, 호출 상한, DB 장애를 함께 비교해요.
+
+업무의 일부만 검증되면 incomplete, 정상 조회가 빈 결과를 돌려주면 not_found예요. 집계 결과가 0이면 질의가 성공했으므로 completed예요. 오류를 분리해 두면 모델이 다음 작업을 요청하지 않은 건지, 요청했지만 도구가 실패한 건지 알 수 있어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| demo_cases(tools, missing_tools) | 같은 도구 계약에서 호출 순서, 상한, 데이터 연결을 바꿔 실행해요. |
+
+이 단계까지 실행하면
+
+**▶ 같은 보고서 데이터로 비교한 실행**
+
+| 상황 | 서버 결과 | 확인된 호출 | 도구 오류 |
+|---|---|---|---|
+| 순차 | completed | detail-1, title-1 | 없음 |
+| 같은 묶음 | incomplete | title-1 | out_of_scope |
+| 다른 ID | incomplete | title-1 | out_of_scope |
+| 독립 | completed | rag-1, status-1 | 없음 |
+| 개수 0 | completed | count-1 | 없음 |
+| 검색 결과 없음 | not_found | title-1 | 없음 |
+| 말로만 완료 | incomplete | 없음 | 없음 |
+| 도구 호출 상한 | tool_limit | title-1 | 없음 |
+| 모델 호출 상한 | incomplete | title-1 | 없음 |
+| 다른 ID가 담긴 응답 | execution_error | rag-1 | invalid_output |
+| DB 장애 | execution_error | 없음 | db_unavailable |
+
+🔁 바꿔 보기: 모델을 한 번만 부르면 어디까지 진행될까요?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ 모델 호출 상한을 줄이면**
+
+```
+기본 설정에서 호출 수: 3
+상한을 1로 줄인 뒤 호출 수: 1
+남은 실행 기록: ['title-1']
+```
+
+모델은 제목을 검색하고, 상세를 요청하고, 최종 답을 만들 때 호출돼요.
+
+다음 모델 호출 전에 중단돼요.
+
+제목 검색은 실행됐지만 상세 조회는 실행되지 않았어요.
+
+examples/agent_control/agent.py
+
+이 단계에서 추가된 줄앞 단계에서 만든 줄
+
+```
+
+```
+
+### 🛠️ 실제로 할 때
+
+| 상황 | 어떻게 |
+|---|---|
+| 서버가 아는 신원 | 접근 권한이 있는 보고서만 SQL에서 조회해요. 사용자 신원과 권한은 서버에서 확인하고, 도구 호출의 업무 범위 검사와 함께 적용해요. |
+| 여러 도구가 한꺼번에 실행될 때 | 독립 호출은 실행 순서가 바뀌어도 결과가 같아야 해요. 앞 결과를 쓰는 입력은 그 결과가 모델에게 돌아간 뒤에 확정해요. |
+| 모델을 부르는 도구 | RAG 도구 안에서 모델을 한 번 더 호출할 수 있어요. Agent의 모델 호출 상한은 Agent 모델만 세므로 총 호출 수를 보려면 안쪽 호출도 같은 요청 기록에 합쳐요. |
+| 검사 범위 | 기록 대조가 증명하는 건 도구가 실행됐고 계약에 맞는 결과가 들어왔다는 점이에요. 자연어 답이 사실과 맞는지는 원문과 대조해 평가해요. |
+| HTTP에 연결할 때 | 업무 상태와 HTTP 상태를 분리해요. 이 예제의 업무 결과를 응답 모델에 담는 방식은 FastAPI로 RAG 서비스 연결하기에서 확인할 수 있어요. |
+
+### 📦 이 코드에 쓴 라이브러리
+
+| 단계 | 함수 | 하는 일 |
+|---|---|---|
+| ①, ⑤ | BaseModel, model_validate_json | Pydantic으로 도구의 인수와 응답 검사 |
+| ② | sqlite3.connect, @tool | 읽기 전용 조회를 LangChain 도구로 등록 |
+| ③ | create_agent, AIMessage, ToolMessage | Agent 루프 실행과 호출 결과 연결 |
+| ④, ⑤ | ToolCallLimitMiddleware, ModelCallLimitMiddleware, wrap_tool_call | 도구와 모델 호출 상한 및 실행 시 검사 |
+
+### 이어서 볼 주제
+
+| 주제 | 연결 |
+|---|---|
+| AI Agent와 도구 | 도구 한 번을 요청하고 실행 결과를 전달하는 기본 흐름 |
+| FastAPI로 RAG 서비스 연결하기 | HTTP로 검증된 업무 결과 보내기 |
+| RAG 평가 | 근거를 제대로 검색했는지, 답이 근거에 맞는지 따로 평가하기 |
+
+### 원본 자료
+
+- Day32 (2026-12-01) LangChain Agent & Tool Control. 도구 5개, SQL 조회와 집계, 독립 호출과 순차 호출, 실행 상한, 출력 계약과 실행 기록 대조
+
+- 예제: examples/agent_control/agent.py. 미리 정한 메시지를 쓰는 모델과 가상 보고서의 SQLite DB를 사용해요. Agent 루프, SQLite 조회, 미들웨어와 서버 상태 검사는 실제 실행했어요
+
+- 공식 문서: LangChain Agents, Tools, Prebuilt middleware, Custom middleware
 
 - 실행 환경:
 

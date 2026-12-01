@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastAPI로 RAG 서비스 연결하기 | 부트캠프 학습 노트</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../topics/steps.css">
+</head>
+<body>
+  <main class="container wide">
+    <a class="back" href="../../index.html">← 목록으로</a>
+    <header class="note-header">
+      <span class="tag llm">백엔드</span>
+      <h1>FastAPI로 RAG 서비스 연결하기</h1>
+      <div class="meta">백엔드 &gt; 검색과 RAG</div>
+    </header>
+    <article class="note">
+      <h2 id="what">💡 한 문장으로</h2>
+      <p class="one-line">FastAPI는 HTTP 요청을 검사해 서비스에 넘기고, LangChain은 질문과 자료를 모델 호출로 이어요. 서비스가 답과 출처를 확인해 API 응답을 만들어요.</p>
+      <h2 id="why">🤔 왜 필요할까?</h2>
+      <p>문화센터 안내 API에 질문을 보내면 서버가 <b>RAG</b>로 답해요. RAG는 질문과 가까운 자료를 찾아 모델에게 함께 주는 방식이에요. 아래 안내문이 이 예제에서 검색하는 자료 전체예요.</p><table><tr><th>ID</th><th>분류</th><th>제목</th><th>본문</th></tr><tr><td>1</td><td>이용</td><td>온라인 신청</td><td>온라인 신청 마감 시간은 오후 6시예요.</td></tr><tr><td>2</td><td>이용</td><td>방문 신청</td><td>방문 신청 마감 시간은 안내 데스크에 문의하세요.</td></tr><tr><td>3</td><td>이용</td><td>문의 접수</td><td>온라인 문의를 접수해요.</td></tr><tr><td>4</td><td>행사</td><td>행사 신청</td><td>행사 신청 마감 시간은 오후 4시예요.</td></tr></table><p>요청의 <code>question</code>은 질문이고 <code>category</code>는 검색할 분류예요. 두 값은 서버에 JSON으로 보내요.</p><table><tr><th>상황</th><th>요청 JSON</th></tr><tr><td>정상</td><td><code>{&quot;question&quot;: &quot;  신청 마감 시간은 언제인가요?  &quot;, &quot;category&quot;: &quot;이용&quot;}</code></td></tr><tr><td>근거 없음</td><td><code>{&quot;question&quot;: &quot;주차 요금은 얼마인가요?&quot;, &quot;category&quot;: &quot;이용&quot;}</code></td></tr><tr><td>서버 설정 섞기</td><td><code>{&quot;question&quot;: &quot;신청 마감 시간은 언제인가요?&quot;, &quot;context_k&quot;: 99}</code></td></tr><tr><td>너무 짧은 질문</td><td><code>{&quot;question&quot;: &quot;  신청  &quot;}</code></td></tr></table><p>요청 처리가 성공해도 질문에 답할 자료가 없을 수 있어요. 아래는 같은 분류의 문서를 검색하는 두 요청을 실제로 보낸 결과예요.</p><div class="out" data-out="why"></div>
+      <h2 id="whole">🗺️ 통째로 한 번</h2>
+      <p>질문이 들어오면 검색과 답 생성, 출처 검증을 정해 둔 순서로 실행해요. 마지막에는 요청자가 받는 업무 상태와 출처를 HTTP 응답에서 확인해요.</p><div class="flow" id="flow"></div>
+      <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <div class="scrolly">
+        <div class="steps">
+          <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① 요청과 응답 계약 세우기</h3><p class="does">클라이언트가 보낼 값과 서버가 돌려줄 값의 모양을 정해요.</p><p>질문 양쪽 공백을 뺀 뒤 길이를 검사해요. 서버가 관리하는 검색 상한을 요청에서 받으면 클라이언트가 비용과 응답 길이를 정하게 돼요. 허용한 필드만 받아요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>ConfigDict(extra=&#x27;forbid&#x27;, strict=True)</code></td><td>선언되지 않은 필드를 거절하고 자료형을 바꿔 끼우지 않아요.</td></tr><tr><td><code>Answer</code></td><td>업무 상태, 답, 출처 속 필드를 정의한 응답 모델이에요.</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s1"></div></section><section class="step" data-step="2" id="s2"><span class="label">코드의 ② 부분</span><h3>② 후보와 근거 나누기</h3><p class="does">검색한 후보를 다시 정렬한 뒤 모델이 읽을 자료를 골라요.</p><p><b>Repository</b>는 자료를 읽는 코드를 모은 객체예요. 여기서는 단어가 겹치는 자료를 먼저 찾고, 동점일 때 ID가 큰 후보를 앞에 둬요. <b>재정렬</b>은 같은 후보 안에서 시각이 적힌 자료를 앞으로 옮겨요. <code>candidate_k</code>는 검색 후보 수, <code>context_k</code>는 모델에 넣을 수, <code>max_chars</code>는 자료 전체의 글자 예산이에요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>Document(page_content=..., metadata=...)</code></td><td>본문과 서버가 확인한 출처 정보를 들고 다니는 LangChain 객체예요.</td></tr><tr><td><code>select_context(candidates, settings)</code></td><td>실제로 넣은 자료와 그 출처를 함께 돌려줘요.</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s2"></div><details class="try"><summary>🔁 바꿔 보기: 글자 예산을 10자로 줄이면 어느 자료가 들어갈까요?</summary><p class="hint">먼저 예상해 보고 펼쳐 보세요.</p><div class="out" data-out="try_budget"></div></details></section><section class="step" data-step="3" id="s3"><span class="label">코드의 ③ 부분</span><h3>③ LangChain으로 메시지와 답 잇기</h3><p class="does">질문과 자료로 메시지를 만든 뒤 모델 자리에 준비한 함수를 호출해요.</p><p>메시지 틀인 <code>ChatPromptTemplate</code>에 질문과 자료를 채워요. <b>Runnable</b>은 입력을 받아 결과를 만드는 실행 단위예요. <code>|</code>로 연결하면 앞 출력이 뒤 입력으로 넘어가고 <code>invoke</code>에서 실행돼요. 이 예제의 모델 자리는 같은 답을 돌려주는 함수예요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>PROMPT.invoke(values).to_messages()</code></td><td>모델을 부르기 전에 완성한 메시지를 꺼내요.</td></tr><tr><td><code>PROMPT | RunnableLambda(model)</code></td><td>메시지 틀 뒤에 모델 역할을 할 함수를 이어요.</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s3"></div></section><section class="step" data-step="4" id="s4"><span class="label">코드의 ④ 부분</span><h3>④ 업무 상태와 실패 가르기</h3><p class="does">서비스 함수에서 검색부터 검증까지 묶고, 어디서 실패했는지 기록해요.</p><p>검색이 끝나고 넣을 자료가 없다면 <code>insufficient_evidence</code>를 돌려줘요. 자료를 보냈다면 모델이 낸 JSON의 모양과 <code>source_ids</code>가 실제로 넣은 자료의 ID인지 확인해요. 잘못된 출처, 검색 장애, 모델 시간 초과는 각각 이름을 붙여 API까지 올려요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>Draft.model_validate_json(message.content)</code></td><td>모델의 JSON을 읽고 필드와 자료형을 검사해요.</td></tr><tr><td><code>set(ids) &lt;= sources.keys()</code></td><td>출처가 모두 실제로 모델에게 준 자료에 있는지 확인해요.</td></tr><tr><td><code>Meter.measure(stage, call, ...)</code></td><td>실패한 경우에도 걸린 시간을 단계별로 남겨요.</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s4"></div></section><section class="step" data-step="5" id="s5"><span class="label">코드의 ⑤ 부분</span><h3>⑤ 공유 객체와 요청 기록 분리하기</h3><p class="does">공유할 서비스를 앱이 열릴 때 조립하고, 실행 기록은 요청마다 만들어요.</p><p><b>Application Scope</b>는 앱의 수명 동안, <b>Request Scope</b>는 요청 하나가 처리되는 동안이에요. 서비스는 앱 상태인 <code>app.state</code>에 두고, 요청 ID와 실행 시간, 모델 호출 수를 담는 <code>Meter</code>는 요청 안에서 만들어요. <b>Dependency Injection</b>은 엔드포인트에 필요한 서비스 객체를 FastAPI가 전달하도록 선언하는 방식이에요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>FastAPI(lifespan=lifespan)</code></td><td><code>yield</code> 앞에서 준비하고, 앱을 닫으면 <code>finally</code>를 실행해요.</td></tr><tr><td><code>Depends(get_service)</code></td><td>현재 앱의 서비스를 꺼내 처리 함수에 전달해요.</td></tr><tr><td><code>APIRouter(prefix=&#x27;/rag&#x27;)</code></td><td>공통 경로 접두사 아래에 요청 처리 함수를 묶어요.</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s5"></div></section><section class="step" data-step="6" id="s6"><span class="label">코드의 ⑥ 부분</span><h3>⑥ HTTP에서 직접 확인하기</h3><p class="does">FastAPI에 정상 요청과 실패 사례를 보내 HTTP 상태와 응답 본문을 같이 봐요.</p><p><b>TestClient</b>는 서버를 별도로 띄우지 않고도 FastAPI에 HTTP 형식으로 요청해요. 검색 장애와 모델 시간 초과는 서버가 조립할 객체를 바꿔 재현해요. 클라이언트는 모든 경우에 같은 경로를 써요. 입력 오류는 FastAPI가, 서비스에서 올린 오류는 예외 처리 함수가 HTTP 응답으로 바꿔요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>with TestClient(create_app()) as client</code></td><td>앱 시작과 종료 구간을 거쳐 요청을 테스트해요.</td></tr><tr><td><code>response_model=Answer</code></td><td>FastAPI에서 정상 응답의 필드와 자료형을 검증해요.</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s6"></div></section>
+        </div>
+        <aside class="codepanel" id="panel">
+          <div class="bar"><span class="file">examples/rag_api/service.py</span><span id="pills"></span><button class="pill" id="showall" type="button">전체 보기</button></div>
+          <div class="now" id="now"></div>
+          <div class="legend"><i style="background:#3ddc84"></i>이 단계에서 추가된 줄<i style="background:rgba(255,255,255,.35)"></i>앞 단계에서 만든 줄</div>
+          <div class="codewrap"><pre class="code" id="code"></pre></div>
+        </aside>
+      </div>
+      <h2 id="practice">🛠️ 실제로 할 때</h2>
+      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>환경과 접속</td><td>배포 환경에 따라 바뀌는 DB 주소, 모델 이름, 검색 상한은 서버 설정으로 주입해요. 키와 연결 주소는 응답이나 기록에 넣지 않아요.</td></tr><tr><td>공유 객체의 수명</td><td>서버 프로세스마다 서비스가 따로 생겨요. 모델을 첫 요청에서 지연 로딩하면 시작 시간은 줄고 첫 응답이 느려질 수 있어요. 연결 풀은 공유하고 DB 연결은 조회하는 동안만 빌려요.</td></tr><tr><td>검색과 답 품질</td><td>벡터 검색은 <a href='embedding.html'>Embedding과 Vector Search</a>, Cross-Encoder로 후보를 다시 정렬하는 방법은 <a href='rag-rerank.html'>RAG 검색 고치기</a>에서 다뤄요. 출처 번호를 확인한 뒤에도 답이 본문과 맞는지 따로 평가해요.</td></tr><tr><td>실행 기록</td><td>요청 ID, 단계명, 시간, 모델 호출 수로 실패 위치를 찾을 수 있어요. 동시 요청의 기록은 요청 ID로 찾아보고, 여러 워커를 쓰면 각 워커가 따로 자원을 준비하는지도 확인해요.</td></tr></table>
+      <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
+      <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr><tr><td>①, ④</td><td><code>BaseModel</code>, <code>model_validate_json</code></td><td>Pydantic으로 입력과 모델 초안 검사</td></tr><tr><td>②, ③</td><td><code>Document</code>, <code>ChatPromptTemplate</code>, <code>RunnableLambda</code></td><td>LangChain의 자료, 메시지 틀, 실행 단계</td></tr><tr><td>⑤, ⑥</td><td><code>FastAPI</code>, <code>APIRouter</code>, <code>Depends</code>, <code>TestClient</code></td><td>API 등록과 의존성 연결, HTTP 요청 검증</td></tr></table>
+
+      <h2 id="next">이어서 볼 주제</h2>
+      <table><tr><th>주제</th><th>연결</th></tr><tr><td><a href='fastapi.html'>FastAPI 지식 관리 API</a></td><td>HTTP 요청과 Pydantic 검증</td></tr><tr><td><a href='rag-service.html'>RAG 서비스</a></td><td>넣은 출처와 답이 맞는지 확인하는 방법</td></tr><tr><td><a href='agent-tool-control.html'>Agent 도구 실행 제어</a></td><td>서비스를 여러 업무 도구 중 하나로 연결할 때</td></tr></table>
+      <h2>원본 자료</h2>
+      <ul><li>Day31 (2026-11-30) FastAPI &amp; LangChain Integration. 서버 조립과 객체 수명, 검색 후보와 실제 근거, LangChain 체인, 업무 상태와 HTTP 응답</li><li>예제: <code>examples/rag_api/service.py</code>. 가상 안내문, 로컬 단어 검색과 규칙 재정렬, 미리 정한 모델 답을 사용해요. HTTP 처리, 상태 분기, 출처 검사, 객체 수명은 실제 실행했어요</li><li>공식 문서: <a href='https://fastapi.tiangolo.com/advanced/events/'>Lifespan</a>, <a href='https://fastapi.tiangolo.com/tutorial/dependencies/'>FastAPI Dependencies</a>, <a href='https://fastapi.tiangolo.com/tutorial/testing/'>FastAPI Testing</a>, <a href='https://reference.langchain.com/python/langchain-core/runnables/base/Runnable'>LangChain Runnable</a></li><li>실행 환경: <span id="env"></span></li></ul>
+    </article>
+  </main>
+  <script src="../../glossary.js"></script>
+  <script src="../../note.js"></script>
+  <script src="rag-api-data.js"></script>
+  <script src="../../topics/steps.js"></script>
+
+</body>
+</html>

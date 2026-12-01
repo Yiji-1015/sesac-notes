@@ -1,6 +1,6 @@
 # 작업 인계 노트
 
-마지막 정리: 2026-11-26 (RAG 네 쪽을 혼자 서는 쪽으로 다시 씀)
+마지막 정리: 2026-12-01 (Day31 FastAPI RAG 연동, Day32 Agent 도구 실행 제어 추가)
 
 이 파일은 다음에 작업을 이어받는 사람(또는 AI)이 지금 상태를 바로 알 수 있게 적은 메모예요.
 쓰는 규칙은 [`STYLE.md`](STYLE.md)가 기준이고, 여기에는 **무엇이 바뀌었고 무엇이 남았는지**만 적어요.
@@ -173,6 +173,21 @@
 - 만들 때 지킬 것(`principles.py`)의 장면 링크를 새 번호로 바꿨어요. RAG 서비스 ⑥의 "langchain-openai 판에 따라 깨진 JSON이 예외로 온다" 장면은 사라져서, '판을 적어 두기' 원칙은 RAG 평가 ①(묶음의 판과 조각의 판)으로 잇게 바꿨어요
 - 문서 적재 세 쪽도 2026-11-30에 떼어 냈어요(바로 위 절)
 
+### Day32 (2026-12-01) LangChain Agent & Tool Control
+
+- 백엔드 > Agent의 <code>topics/backend/agent-tool-control.html</code>. 원고는 <code>tools/pages/agent_control.py</code>, 독립 예제는 <code>examples/agent_control/agent.py</code>, 용어는 <code>terms/day32.json</code>이에요.
+- 가상 보고서로 제목 검색, 상세 조회, 집계, 상태 조회, 근거 검색을 실행해요. 임시 SQLite에서 도구용 연결은 읽기 전용이고, 실제 <code>create_agent</code>에 미리 정한 메시지를 반환하는 모델을 연결해요.
+- 제목 검색과 상세 조회를 같은 모델 응답으로 보냈을 때, 앞선 검색과 다른 ID를 상세 조회했을 때, 도구 상한과 모델 상한, 응답 형식은 맞지만 보고서 ID가 다른 경우, DB 장애를 비교해요. 서버는 호출 요청과 도구 메시지와 실행 기록을 대조해 업무 상태를 정해요.
+- 원본은 <code>강의자료-원본/Day32_20261201.html</code>이에요. 예제는 FastAPI 요청을 새로 정의하지 않고 도구 실행과 업무 완료 검증에 집중해요.
+- 실습 venv에서 <code>python tools/pages/agent_control.py</code>로 생성해요. 외부 모델 키와 DB 서버 없이 실행돼요.
+
+### Day31 (2026-11-30) FastAPI & LangChain Integration
+
+- 백엔드 > 검색과 RAG의 <code>topics/backend/rag-api.html</code>. 원고는 <code>tools/pages/rag_api.py</code>, 독립 예제는 <code>examples/rag_api/service.py</code>, 용어는 <code>terms/day31.json</code>이에요.
+- 가상 문화센터 질문에서 검색 후보와 실제 근거를 분리하고, LangChain 체인과 FastAPI를 이어요. FastAPI <code>lifespan</code>으로 서비스를 공유하고, 요청별로 실행 기록을 만들어요.
+- <code>TestClient</code>로 정상 답, 근거 없음, 입력 오류, 잘못된 출처, 검색 장애, 모델 시간 초과를 비교해요. 검색에는 로컬 단어 겹침과 규칙 재정렬을, 모델에는 미리 정한 답을 써요.
+- 원본은 <code>강의자료-원본/Day31_20261130.html</code>이에요. 실습 venv에서 <code>python tools/pages/rag_api.py</code>로 생성해요. 외부 모델 키와 DB 서버 없이 실행돼요.
+
 ### Day29 (2026-11-26) AI Agent Fundamentals와 Tool Calling
 
 - `topics/backend/agent-tools.html` "AI Agent와 도구" (생성기 `tools/pages/agent_tools.py`, 예제 `examples/agent_tools/agent.py`, 167줄). 백엔드 카테고리 "Agent", RAG 지도에 "Agent가 고를 때" 줄
@@ -182,7 +197,7 @@
 - 빌드: `HF_HUB_OFFLINE=1 C:/practice_assignment/.venv/Scripts/python.exe tools/pages/agent_tools.py` (몇십 초)
 - 처음 판(같은 날 오전)은 PostgreSQL과 create_agent, ToolCallLimitMiddleware, FastAPI까지 돌렸어요. 그때 venv에 `langchain` 1.5.2(langgraph 1.2.24 같이)를 설치했어요(사용자 허락)
 - 원본: `강의자료-원본/Day29_20261126_AI_Agent_Tool_Calling.html` (내용은 `globalThis.DAY29_DATA` JSON 안). 용어 `terms/day29.json`, 용어집의 Day29 링크는 이 쪽으로
-- 다음 수업 예고(Day29 자료 기준): 11/27 개인 프로젝트, 11/30 LangGraph State, 12/01 보안과 Guardrails, 12/02 MCP
+- Day29 당시 예고와 실제 Day31, Day32 원본 제목이 달라요. 반영한 내용은 위의 각 Day 항목에 적었어요.
 
 ### Day28 (2026-11-25) RAG Evaluation과 Debugging
 

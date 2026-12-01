@@ -12854,7 +12854,8 @@ window.GLOSSARY = [
   "analogy": "가게의 개점과 폐점 준비이며, 손님 한 명의 방문 시간과는 달라요.",
   "first": 25,
   "days": [
-   25
+   25,
+   31
   ],
   "keyDays": []
  },
@@ -13300,6 +13301,168 @@ window.GLOSSARY = [
   "first": 29,
   "days": [
    29
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Application Scope",
+  "aliases": [
+   "앱 범위",
+   "앱 수명",
+   "app.state"
+  ],
+  "full": "Application Scope",
+  "short": "앱 프로세스에서 준비와 종료를 관리하는 범위예요. 같은 프로세스가 받는 여러 요청이 서비스나 모델 객체를 함께 쓸 수 있어요.",
+  "analogy": "",
+  "first": 31,
+  "days": [
+   31
+  ],
+  "keyDays": [
+   31
+  ]
+ },
+ {
+  "term": "Request Scope",
+  "aliases": [
+   "요청 범위",
+   "요청별 상태",
+   "요청 수명"
+  ],
+  "full": "Request Scope",
+  "short": "요청 하나가 처리되는 범위예요. 실행 시간과 호출 횟수를 요청마다 새로 기록하면 다른 요청의 결과와 섞이지 않아요.",
+  "analogy": "",
+  "first": 31,
+  "days": [
+   31
+  ],
+  "keyDays": [
+   31
+  ]
+ },
+ {
+  "term": "Request ID",
+  "aliases": [
+   "요청 ID",
+   "request_id"
+  ],
+  "full": "Request ID",
+  "short": "요청 하나를 가리키는 식별자예요. 검색부터 응답까지 같은 식별자를 남기면 해당 요청의 실행 기록을 모아 볼 수 있어요.",
+  "analogy": "",
+  "first": 31,
+  "days": [
+   31
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "업무 상태",
+  "aliases": [
+   "business status",
+   "insufficient_evidence"
+  ],
+  "full": "업무 상태",
+  "short": "요청한 작업의 결과를 응답 본문에 나타낸 값이에요. HTTP 응답이 성공이어도 답할 근거가 부족할 수 있어요.",
+  "analogy": "",
+  "first": 31,
+  "days": [
+   31
+  ],
+  "keyDays": [
+   31
+  ]
+ },
+ {
+  "term": "Tool Call ID",
+  "aliases": [
+   "tool_call_id",
+   "도구 호출 ID"
+  ],
+  "full": "Tool Call ID",
+  "short": "Agent의 도구 호출 하나를 가리키는 식별자예요. 모델이 낸 호출과 서버가 보낸 ToolMessage가 같은 ID로 연결돼요.",
+  "analogy": "",
+  "first": 32,
+  "days": [
+   32
+  ],
+  "keyDays": [
+   32
+  ]
+ },
+ {
+  "term": "Tool Factory",
+  "aliases": [
+   "도구 팩터리",
+   "make_tools"
+  ],
+  "full": "Tool Factory",
+  "short": "DB 조회 객체와 같은 서버 쪽 의존성을 먼저 받아 도구를 만드는 함수예요. 모델은 도구가 받는 입력만 제출해요.",
+  "analogy": "",
+  "first": 32,
+  "days": [
+   32
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "순차 호출",
+  "aliases": [
+   "Sequential Tool Calling",
+   "Sequential Calling"
+  ],
+  "full": "Sequential Tool Calling",
+  "short": "앞선 도구의 결과를 확인하고 그 결과를 써서 다음 도구를 부르는 방식이에요. 제목 검색 결과의 첫 ID로 상세를 조회하는 일이 여기에 해당해요.",
+  "analogy": "",
+  "first": 32,
+  "days": [
+   32
+  ],
+  "keyDays": [
+   32
+  ]
+ },
+ {
+  "term": "Execution Ledger",
+  "aliases": [
+   "실행 원장",
+   "도구 실행 기록"
+  ],
+  "full": "Execution Ledger",
+  "short": "서버가 실행 결과를 검증한 후 호출 ID별로 남긴 기록이에요. 요청과 응답에 이 기록을 대조해 필요한 작업이 실행됐는지 판단해요.",
+  "analogy": "",
+  "first": 32,
+  "days": [
+   32
+  ],
+  "keyDays": [
+   32
+  ]
+ },
+ {
+  "term": "ModelCallLimitMiddleware",
+  "aliases": [
+   "모델 호출 상한"
+  ],
+  "full": "ModelCallLimitMiddleware",
+  "short": "Agent가 모델을 호출할 수 있는 횟수를 제한하는 LangChain 미들웨어예요. 도구 내부에서 따로 부른 모델의 횟수는 별도로 세요.",
+  "analogy": "",
+  "first": 32,
+  "days": [
+   32
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Tool Output Contract",
+  "aliases": [
+   "도구 출력 계약"
+  ],
+  "full": "Tool Output Contract",
+  "short": "도구가 돌려줄 값의 모양과 업무상 맞아야 하는 조건이에요. 보고서 ID, 분류, 값의 자료형이나 빈 결과를 어떻게 표현할지 정해요.",
+  "analogy": "",
+  "first": 32,
+  "days": [
+   32
   ],
   "keyDays": []
  }

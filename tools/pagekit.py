@@ -103,7 +103,7 @@ def build(path, *, title, h1, track, crumb, one_line, why, whole, steps, code_fi
       <table><tr><th>상황</th><th>어떻게</th></tr>{prac}</table>
       <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
       <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr>{lib}</table>
-      {f'<p>{libs_note}</p>' if libs_note else ''}
+{f'      <p>{libs_note}</p>' if libs_note else ''}
       <h2 id="next">이어서 볼 주제</h2>
       <table><tr><th>주제</th><th>연결</th></tr>{nxt}</table>
       <h2>원본 자료</h2>
@@ -114,7 +114,7 @@ def build(path, *, title, h1, track, crumb, one_line, why, whole, steps, code_fi
   <script src="{up}/note.js"></script>
   <script src="{data_js}"></script>
   <script src="{up}/topics/steps.js"></script>
-  {f'<script>{script}</script>' if script else ''}
+{f'  <script>{script}</script>' if script else ''}
 </body>
 </html>
 """
