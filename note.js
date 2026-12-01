@@ -58,8 +58,7 @@
 (() => {
   const G = window.GLOSSARY;
   if (!G || !G.length) return;
-  const inNotes = /\/notes\//.test(location.pathname.replace(/\\/g, '/'));
-  const dictUrl = (inNotes ? '../' : '') + 'glossary.html';
+  const dictUrl = new URL('glossary.html', document.currentScript.src).href;
   const slug = t => 't-' + encodeURIComponent(t.toLowerCase());
   const m = location.pathname.match(/day(\d+)\.html$/);
   const pageDay = m ? parseInt(m[1], 10) : null;

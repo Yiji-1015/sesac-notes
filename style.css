@@ -29,6 +29,7 @@
   --bg2: #fff3fa;
   --surface: #ffffff;
   --text: #2a2340;
+  --success-ink: #145c33;
   --muted: #7a7191;
   --line: #ece6f7;
   --accent: #7c4dff;
@@ -47,7 +48,7 @@
   --text: #183b3a;
   --muted: #5f7f7d;
   --line: #d9f1ee;
-  --accent: #0fb5a6;
+  --accent: #087468;
   --accent2: #3d8bfd;
   --accent-soft: #e3f8f5;
   --hero: linear-gradient(120deg, #12b886 0%, #15aabf 50%, #4dabf7 100%);
@@ -75,6 +76,7 @@
   --bg2: #1d1838;
   --surface: #221d3d;
   --text: #ece8ff;
+  --success-ink: #c9ffe0;
   --muted: #a69fc8;
   --line: #342d5c;
   --accent: #a78bfa;
@@ -194,7 +196,7 @@ a:hover { text-decoration: underline; }
 }
 .tag.ml, [data-tag="머신러닝"] .tag { background: var(--ml-soft); color: var(--ml); }
 .tag.dl, [data-tag="딥러닝"] .tag { background: var(--dl-soft); color: var(--dl); }
-.tag.cv, [data-tag="컴퓨터비전"] .tag { background: var(--cv-soft); color: var(--cv); }
+.tag.cv, [data-tag="컴퓨터비전"] .tag { background: var(--cv-soft); color: #145c33; }
 .tag.llm, [data-tag="LLM·RAG"] .tag { background: var(--llm-soft); color: var(--llm); }
 
 .empty { color: var(--muted); margin-top: 32px; display: none; }
@@ -243,6 +245,10 @@ a:hover { text-decoration: underline; }
   box-shadow: var(--shadow);
 }
 .note pre code { background: none; padding: 0; color: inherit; }
+
+/* 실행 결과에서 새로 붙은 필드 */
+.newf { color: var(--success-ink); font-weight: 700; }
+pre .newf { color: #c9ffe0; }
 
 .copy-btn {
   position: absolute; top: 8px; right: 8px;
@@ -438,10 +444,8 @@ article.cmd.flash { animation: cmdflash 1.6s ease-out; }
 @keyframes cmdflash { 0% { box-shadow: 0 0 0 6px var(--accent-soft); } 100% { box-shadow: var(--shadow); } }
 /* 명령어 사전: 실제 실행 입력 → 출력 */
 .io { margin: 12px 0; border: 2px solid var(--cv-soft); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
-.io-title { font-weight: 800; padding: 8px 14px; background: var(--cv-soft); color: #087f5b; }
-.io-title small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.io-title { font-weight: 800; padding: 8px 14px; background: var(--surface); color: var(--success-ink); }
+.io-title small { font-weight: 500; margin-left: 6px; }
 .note table.io-table { margin: 0; border-radius: 0; box-shadow: none; font-size: 0.86rem; }
-.io-table td:nth-child(2) code { white-space: pre; color: #087f5b; font-weight: 700; }
+.note .io-table td:nth-child(2) code { white-space: pre; color: var(--success-ink); font-weight: 700; }
 .io-table td:nth-child(3) { color: var(--muted); font-size: 0.84rem; }
-[data-theme="night"] .io-title { color: #96f2d7; }
-[data-theme="night"] .io-table td:nth-child(2) code { color: #96f2d7; }

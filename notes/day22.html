@@ -761,7 +761,7 @@ python -m pip show openai pydantic python-dotenv   # 없는 것만 python -m pip
       else if (!$('ck-appr').checked) { res = 'miss'; why = '사람이 근거를 확인하지 않은 답은 재사용하지 않아요.'; }
       else if ($('ck-prov').value !== '103') { res = 'miss'; why = '저장된 답은 103을 인용했는데 이번에 보낸 건 102 → 현재 규칙으로 재검사하면 unknown_source.'; }
       else { res = 'hit'; why = 'key 일치 · TTL 유효 · 승인됨 · 재검사 통과 → source_mode = app_cache, new_api_send_count = 0, origin_run_id = demo-001.'; }
-      $('ck-why').innerHTML = `<span style="color:${res === 'hit' ? '#2b8a3e' : '#e03131'}">${res}</span> <span style="font-weight:400">— ${why}</span>`;
+      $('ck-why').innerHTML = `<span style="color:${res === 'hit' ? 'var(--success-ink)' : '#e03131'}">${res}</span> <span style="font-weight:400">— ${why}</span>`;
     }
     $('ck-kb').value = KB103;
     ['ck-mode', 'ck-scope', 'ck-val', 'ck-kb', 'ck-now', 'ck-appr', 'ck-prov'].forEach(id => $(id).addEventListener('input', cacheRun));

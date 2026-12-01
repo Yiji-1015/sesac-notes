@@ -3476,7 +3476,7 @@ window.GLOSSARY = [
  {
   "term": "dtype",
   "aliases": [
-   "자료형"
+   "텐서 자료형"
   ],
   "full": "Data type (자료형)",
   "short": "Tensor 안 숫자의 종류. 입력 특성은 보통 실수 torch.float32, 분류 정답(클래스 번호)은 정수 torch.long 이에요.",
@@ -11512,7 +11512,7 @@ window.GLOSSARY = [
   "term": "refusal",
   "aliases": [
    "refused",
-   "거절"
+   "모델 거절"
   ],
   "full": "Refusal",
   "short": "모델이 요청을 거절한 콘텐츠 유형. 앱에서는 refused로 기록하고, 정보 부족(insufficient_context)이나 형식 오류로 위장하지 않아요.",

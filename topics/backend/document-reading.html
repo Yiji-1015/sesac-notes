@@ -301,7 +301,7 @@
     $("w-files").innerHTML = tbl(["파일", "무엇", "크기"], S[1].manifest.map(m => [`<code>${m.file}</code>`, desc[m.file] || "", `${m.bytes.toLocaleString()} 바이트`]));
     $("w-naive").innerHTML = `<div class="ttl">▶ 모든 파일을 read_text(encoding="utf-8")로 읽으면</div>` +
       tbl(["파일", "결과", "앞부분"], P.why.map(w => [`<code>${w.file}</code>`,
-        w.ok ? `<span style="color:#2b8a3e;font-weight:700">읽힘 (${w.chars}자)</span>` : `<span class="bad">${esc(w.error)}</span>`,
+        w.ok ? `<span class="newf">읽힘 (${w.chars}자)</span>` : `<span class="bad">${esc(w.error)}</span>`,
         w.ok ? `<code>${esc(w.head.replace(/\n/g, "⏎"))}…</code>` : ""]));
 
     /* ---------- 통째로 ---------- */

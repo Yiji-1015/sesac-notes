@@ -22,7 +22,7 @@
 
     /* 단계별 따라가기: 왼쪽 설명, 오른쪽 고정 코드 */
     .scrolly { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: start; }
-    .steps .step { min-height: 70vh; padding: 6px 0 40px; border-bottom: 1px dashed var(--line); opacity: .45; transition: opacity .25s; }
+    .steps .step { min-height: 70vh; padding: 6px 0 40px; border-bottom: 1px dashed var(--line); opacity: .92; transition: opacity .25s; }
     .steps .step.on { opacity: 1; }
     .steps .step:last-child { border-bottom: none; min-height: 40vh; }
     .label { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
@@ -44,7 +44,8 @@
     .code .ln { display: block; white-space: pre; padding: 0 14px 0 0; border-left: 4px solid transparent; }
     .code .ln .no { display: inline-block; width: 2.6em; text-align: right; padding-right: 1em; opacity: .35; user-select: none; }
     .code .ln.old { opacity: .5; }
-    .code .ln.new { background: rgba(61,220,132,.16); border-left-color: #3ddc84; opacity: 1; }
+    .code .ln.new { border-left-color: #3ddc84; opacity: 1; }
+    .code .ln.new .no { color: #c9ffe0; opacity: 1; }
     .code .ln.new .no::before { content: "+"; color: #3ddc84; margin-right: 2px; opacity: 1; }
     .code .ln.hide { display: none; }
     .code .ln.labelln { font-weight: 800; }
@@ -63,7 +64,6 @@
     .out ol.ann { margin: 0; padding: 8px 12px 10px 34px; font-size: .9rem; }
     .out ol.ann li { margin: 3px 0; }
     .out ol.ann li::marker { color: var(--accent); font-weight: 800; }
-    .newf { background: rgba(61,220,132,.28); color: #c9ffe0; border-radius: 3px; padding: 0 2px; font-weight: 700; }
     .cut { background: #ffd8d8; color: #a10000; border-radius: 3px; padding: 0 2px; font-weight: 800; }
     .tokchips span { display: inline-block; font-family: var(--font-code); font-size: .8rem; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin: 2px; }
     td.over { color: #c92a2a; font-weight: 800; }

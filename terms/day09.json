@@ -160,7 +160,7 @@
  {
   "term": "dtype",
   "aliases": [
-   "자료형"
+   "텐서 자료형"
   ],
   "full": "Data type (자료형)",
   "short": "Tensor 안 숫자의 종류. 입력 특성은 보통 실수 torch.float32, 분류 정답(클래스 번호)은 정수 torch.long 이에요.",

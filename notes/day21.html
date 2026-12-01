@@ -717,7 +717,7 @@ human_rate = human_ok / human_judged if human_judged else None      # 1 / 1</cod
       const names = ['① 문법', '② 구조', '③ 규칙', '④ 근거 (사람)'];
       $('vl-steps').innerHTML = names.map((n, j) => {
         let txt, bg, col;
-        if (j < r.stage) { txt = '통과'; bg = '#d3f9d8'; col = '#2b8a3e'; }
+        if (j < r.stage) { txt = '통과'; bg = '#d3f9d8'; col = '#145c33'; }
         else if (j === r.stage && r.code) { txt = r.code; bg = '#ffe3e3'; col = '#e03131'; }
         else if (j === 3 && !r.code) { txt = '직접 대조 ↓'; bg = '#fff4e6'; col = '#e8590c'; }
         else { txt = '— 미수행'; bg = '#f1f3f5'; col = '#868e96'; }
