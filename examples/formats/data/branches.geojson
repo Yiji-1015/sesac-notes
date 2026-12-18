@@ -1,0 +1,50 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "B1",
+      "properties": {
+        "name": "본관",
+        "floors": 3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.978,
+          37.5665
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "B2",
+      "properties": {
+        "name": "강변 분관",
+        "floors": 1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.0016,
+          37.5172
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "B3",
+      "properties": {
+        "name": "언덕 분관",
+        "floors": 2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.9368,
+          37.5894
+        ]
+      }
+    }
+  ]
+}

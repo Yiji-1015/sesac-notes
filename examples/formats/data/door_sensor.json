@@ -1,0 +1,11 @@
+{
+  "file": "door_sensor.bin",
+  "dtype": "int16 little-endian",
+  "channels": [
+    "vibration_g",
+    "tilt_ratio"
+  ],
+  "fs_hz": 50,
+  "gain_adu_per_unit": 200,
+  "baseline_adu": 1024
+}

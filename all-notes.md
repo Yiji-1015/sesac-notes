@@ -6,7 +6,7 @@
 
 ---
 
-# 1부: 주제 페이지 (53쪽)
+# 1부: 주제 페이지 (57쪽)
 
 ---
 
@@ -4074,7 +4074,7 @@ cos, split, encoder_layer는 이 파일 안에서 정의한 함수예요.
 ---
 
 ## 요약하고 추정하기: 기술통계와 신뢰구간
-_모델 > 데이터 분석 기초 1/2쪽 | 다음:_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/model/stats-describe.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/stats/describe_estimate.py  /  실행 환경: Python 3.13.5, pandas 2.3.3, SciPy 1.18.0, NumPy 2.5.2 (seed 0)
+_모델 > 데이터 분석 기초 1/2쪽 | 다음:_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/model/stats-describe.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/stats/describe_estimate.py  /  실행 환경: Python 3.13.16, pandas 2.2.3, SciPy 1.18.1, NumPy 2.3.5 (seed 0)
 
 
 ### 💡 한 문장으로
@@ -4215,6 +4215,24 @@ priority는 low < normal < high 순서가 있지만, low와 normal의 차이가 
 석 달 뒤 요청 수는 1.10 × 1.50 × 0.80 = 1.32배예요. 매달 1.097배씩 늘었다고 하면 1.32배로 맞지만, 산술평균 1.133배로는 1.46배가 돼서 틀려요. 곱해서 쌓이는 비율은 기하평균이에요.
 
 왕복 120km를 가는 데 2시간, 오는 데 3시간이면 5시간에 120km라 평균 24km/h × 2 = 48km/h예요. 시간 대신 거리를 같게 둔 비율은 조화평균이에요.
+
+🔁 바꿔 보기: 빈 값이 하나 섞이면 도구마다 결과가 같을까?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ 응답 시간 9건 + 재지 못한 1건(빈 값)을 도구마다 요약하면**
+
+| 계산 | 결과 | 뜻 |
+|---|---|---|
+| pandas s.mean() | 292.2 | 빈 값을 빼고 9건으로 (기본 skipna=True) |
+| pandas s.mean(skipna=False) | nan | 빈 값이 있으면 결과도 빈 값 |
+| numpy np.mean(a) | nan | 빈 값이 있으면 nan (R의 mean(x)도 NA) |
+| numpy np.nanmean(a) | 292.2 | 빈 값을 빼고 (R의 mean(x, na.rm = TRUE)) |
+| len(s), s.count() | 10, 9 | 행 수와 값이 있는 수. 보고에는 실제로 쓴 건수(분모)를 적어요 |
+| pandas s.std() | 229.3 | n − 1로 나눔 (R sd(), SPSS와 같아요) |
+| numpy np.nanstd(a) | 216.2 | n으로 나눔. ddof=1을 줘야 위와 같아요 |
+
+같은 자료인데 도구와 설정에 따라 평균이 나오기도, 빈 값이 되기도 하고, 표준편차도 달라져요. 도구끼리 결과를 맞추려면 어떤 행을 썼는지, 빈 값을 어떻게 했는지, n과 n − 1 중 무엇으로 나눴는지를 같이 적어요.
 
 코드 읽기
 
@@ -4376,6 +4394,28 @@ t로 만들어도 n = 5에서는 92%로 95%에 못 미쳐요. t분포는 모집�
 
 분산에 대한 신뢰구간은 χ²분포로 만들어요. 그리고 구간을 반으로 좁히려면 ⑤처럼 표본이 4배 필요해요.
 
+비율(실패율, 기준 초과율)도 같은 생각으로 구간을 만들어요. 비율 p̂의 표준오차는 √(p̂(1 − p̂) ÷ n)이라 n이 작을수록 넓어요. 건수가 적거나 비율이 0이나 1에 가까우면 이 식이 틀어져서 Wilson 구간을 많이 써요.
+
+🔁 바꿔 보기: 같은 11.11%가 1/9, 10/90, 100/900에서 나왔다면?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ 300ms를 넘은 비율이 모두 11.11%일 때 95% 신뢰구간 (Wilson)**
+
+| 넘은 수/전체 | 비율 | 95% 신뢰구간 | 폭 |
+|---|---|---|---|
+| 1/9 | 11.11% | 2.0% ~ 43.5% | 41.5%p |
+| 10/90 | 11.11% | 6.1% ~ 19.3% | 13.1%p |
+| 100/900 | 11.11% | 9.2% ~ 13.3% | 4.1%p |
+
+점추정은 셋 다 같지만, 9건으로는 진짜 비율이 2.0% ~ 43.5% 어디쯤이라는 것밖에 말할 수 없어요. 비율을 보고할 때는 분모(건수)와 구간을 같이 적어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| stats.binomtest(k, n).proportion_ci(method="wilson") | k/n 비율의 95% 신뢰구간 (scipy) |
+
 코드 읽기
 
 | 코드 | 뜻 |
@@ -4448,7 +4488,7 @@ simple_random, convenience, stratified, interval은 이 파일 안에서 정의�
 ---
 
 ## 가설 검정과 회귀 분석: 그 차이는 우연일까
-_모델 > 데이터 분석 기초 2/2쪽 | 이전:_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/model/stats-tests.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/stats/tests_regression.py  /  실행 환경: Python 3.13.5, pandas 2.3.3, SciPy 1.18.0, NumPy 2.5.2 (seed 0)
+_모델 > 데이터 분석 기초 2/2쪽 | 이전:_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/model/stats-tests.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/stats/tests_regression.py  /  실행 환경: Python 3.13.16, pandas 2.2.3, SciPy 1.18.1, NumPy 2.3.5 (seed 0)
 
 
 ### 💡 한 문장으로
@@ -4512,6 +4552,26 @@ _모델 > 데이터 분석 기초 2/2쪽 | 이전:_  /  페이지: https://yiji-
 |---|---|
 | experiment(n, diff) | 진짜 차이 diff인 두 집단에서 n건씩 뽑아 t검정을 4,000번, 유의한 비율 |
 | 2 × ((z₀.₉₇₅ + z₀.₈) × σ ÷ 차이)² | 검정력 80%, α = 0.05로 그 차이를 찾는 데 필요한 집단당 건수 (정규 근사) |
+
+🔁 바꿔 보기: 9건 중 1건이 기준을 넘었으면 목표를 어긴 걸까?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ 목표 "초과율 5% 이하"에 대한 단측 이항검정 (H₀: p = 0.05, H₁: p > 0.05)**
+
+| 초과/전체 | 초과율 | p값 | α = 0.05에서 |
+|---|---|---|---|
+| 1/9 | 11.11% | 0.3698 | 말할 수 없음 |
+| 10/90 | 11.11% | 0.0145 | 어겼다고 말할 수 있음 |
+| 100/900 | 11.11% | < 0.0001 | 어겼다고 말할 수 있음 |
+
+세 경우 모두 초과율은 11.11%로 목표의 두 배가 넘어요. 그래도 9건 중 1건은 목표를 지키는 시스템에서도 흔히 나오는 결과라 "어겼다"고 말할 근거가 못 돼요. 목표를 넘는 쪽만 궁금하니 단측(alternative="greater")으로 봐요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| stats.binomtest(k, n, p=0.05, alternative="greater") | n번 중 k번이 나왔을 때, 진짜 비율이 0.05보다 크다는 단측 이항검정 (scipy) |
 
 이 단계까지 실행하면
 
@@ -13132,6 +13192,1450 @@ get_session, to_dict와 각 주소의 함수는 이 파일 안에서 정의한 �
 
 ---
 
+## 데이터 형식: 파일을 열어 구조 확인하기
+_백엔드 > 데이터 수집_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/data-formats.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/formats/read_formats.py  /  실행 환경: Python 3.13.16, pandas 2.2.3, numpy 2.3.5, pillow 12.3.0
+
+
+### 💡 한 문장으로
+
+데이터 파일은 형식마다 구조와 읽는 도구가 달라요. 확장자가 아니라 내용으로 형식을 확인하고, 맞는 도구로 읽은 뒤 모양과 값이 원본과 같은지 확인해요.
+
+### 🤔 왜 필요할까?
+
+데이터를 모으면 형식이 제각각이에요. 같은 대출 기록 3건이 세 가지 파일로 왔다고 해 볼게요.
+
+**▶ loans.csv (글자 그대로)**
+
+```
+loan_id,member_id,title,isbn,borrowed_at,returned_at,late_days
+L-0001,00123,데이터 과학 입문,9788900000017,2026-12-01,2026-12-10,0
+L-0002,04501,도시의 지진,9788900000024,2026-12-03,,2
+L-0003,00123,고양이와 픽셀,,2026-12-05,2026-12-06,0
+```
+
+첫 줄은 열 이름이고, 한 줄이 대출 한 건이에요. 값이 없는 칸은 쉼표 사이가 비어 있어요.
+
+**▶ loans.json (같은 기록, 앞부분)**
+
+```
+{
+"library": "가람 도서관",
+"exported_at": "2026-12-18T09:00:00+09:00",
+"loans": [
+{
+"loan_id": "L-0001",
+"member_id": "00123",
+"book": {
+"title": "데이터 과학 입문",
+"isbn": "9788900000017"
+},
+"borrowed_at": "2026-12-01",
+"returned_at": "2026-12-10",
+"late_days": 0
+},
+{
+…
+```
+
+책 정보가 book 안에 한 겹 더 들어 있어요. 세 번째 기록은 ISBN이 없어서 isbn 키 자체가 빠져 있어요.
+
+**▶ loans.xml (같은 기록, 앞부분)**
+
+```
+
+데이터 과학 입문
+2026-12-01
+2026-12-10
+0
+
+…
+```
+
+대출 번호와 회원 번호는 태그의 속성(id="…")으로, 책 이름은 태그 안의 글자로 들어 있어요. 반납 전인 기록에는 <returned> 태그가 없어요.
+
+내용은 같지만 구조가 달라요. 그래서 형식마다 읽는 도구(Reader, Parser)가 다르고, 맞는 도구로 읽어도 설정을 안 하면 값이 조용히 바뀌어요. CSV를 그냥 읽어 보면:
+
+**▶ loans.csv를 아무 설정 없이 읽은 첫 행**
+
+| 열 | 파일에 적힌 글자 | 읽힌 값 | 자료형 |
+|---|---|---|---|
+| member_id | 00123 | 123 | int64 |
+| isbn | 9788900000017 | 9788900000017.0 | float64 |
+| borrowed_at | 2026-12-01 | 2026-12-01 | object |
+
+회원 번호 앞의 00이 사라져서 00123과 123이 같은 사람이 됐어요. ISBN은 빈 칸이 하나 섞이자 실수(float64)가 됐고, 날짜는 그냥 글자(object)예요. 오류는 하나도 나지 않았어요.
+
+형식은 구조로 크게 나눠요.
+
+| 구분 | 뜻 | 예 | 읽는 결과 |
+|---|---|---|---|
+| 정형 (Structured) | 모든 행이 같은 열을 가진 표 | CSV, Excel 표 | 표 (DataFrame) |
+| 반정형 (Semi-structured) | 키나 태그로 구조를 적지만, 기록마다 모양이 조금씩 달라도 되는 것 | JSON, XML, HTML, GeoJSON | 사전과 목록 (dict, list) |
+| 비정형 (Unstructured) | 정해진 칸이 없는 것 | 이미지, 소리, 영상, PDF 본문 | 숫자 배열 (ndarray)이나 글 |
+
+어느 쪽이든 순서는 같아요. 파일의 바이트 → 맞는 도구로 해석 → Python 자료구조 → 모양과 값 확인. 이 쪽은 형식 일곱 가지를 이 순서로 열어 보고, 무엇으로 어떻게 읽었는지 카탈로그에 한 줄씩 남겨요.
+
+### 🗺️ 통째로 한 번
+
+파일마다 확인할 것이 달라요. 상자를 누르면 그 단계로 가요.
+
+**▶ 카탈로그 (모든 단계를 실행한 뒤)**
+
+| 파일 | 형식 | 읽은 도구 | 모양 | 빈 값 |
+|---|---|---|---|---|
+| loans.csv | CSV (정형) | pandas.read_csv | [3, 7] | 2 |
+| loans.json | JSON (반정형) | json.loads | [3, 7] | 2 |
+| loans.xml | XML (반정형) | xml.etree.ElementTree | [3, 7] | 2 |
+| branches.geojson | GeoJSON (반정형, 위치) | json.loads | [3, 4] | 0 |
+| shelf.png | PNG (비정형, 이미지) | PIL.Image.open | [40, 60, 3] | 0 |
+| door_sensor.bin | 바이너리 신호 (+ 해석 정보 JSON) | numpy.fromfile | [200, 2] | 0 |
+
+파일마다 무엇으로 읽었고 어떤 모양이 나왔는지 한 줄씩 남겼어요. 다음 사람이 같은 파일을 같은 방법으로 다시 읽을 수 있어요.
+
+### 🔎 한 단계씩: 설명과 코드를 나란히
+
+코드의 ① 부분
+
+#### ① 첫 바이트로 형식 확인하기
+
+파일 맨 앞 몇 바이트로 진짜 형식을 알아봐요.
+
+확장자는 사람이 붙인 이름이라 틀릴 수 있어요. 반면 많은 형식은 파일 맨 앞에 정해진 바이트(매직 넘버, magic number)를 둬요. PNG는 \x89PNG, PDF는 %PDF, ZIP은 PK로 시작해요. Excel(.xlsx)과 Word(.docx)는 사실 XML 파일 여러 개를 묶은 ZIP이라 PK로 시작해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| path.read_bytes()[:8] | 파일을 바이트로 읽어 앞 8개만 |
+| head.startswith(sig) | 그 바이트로 시작하는지 |
+| b >= 0x20 or b in b"\t\r\n" | 글자 파일에는 탭, 줄바꿈 말고는 32보다 작은 제어 문자가 없어요 |
+
+이 단계까지 실행하면
+
+**▶ data/ 폴더의 파일을 첫 8바이트로 판정**
+
+| 파일 | 확장자 | 첫 8바이트 | 판정 |
+|---|---|---|---|
+| branches.geojson | .geojson | b&#x27;{\n "typ&#x27; | 글자 (텍스트) |
+| cover.jpg | .jpg | b&#x27;\x89PNG\r\n\x1a\n&#x27; | PNG |
+| door_sensor.bin | .bin | b&#x27;\x00\x04\x00\x04\x00\x04\x00\x04&#x27; | 바이너리 (설명서 필요) |
+| door_sensor.json | .json | b&#x27;{\n "fil&#x27; | 글자 (텍스트) |
+| loans.csv | .csv | b&#x27;loan_id,&#x27; | 글자 (텍스트) |
+| loans.json | .json | b&#x27;{\n "lib&#x27; | 글자 (텍스트) |
+| loans.xml | .xml | b&#x27;<?xml ve&#x27; | 글자 (텍스트) |
+| shelf.png | .png | b&#x27;\x89PNG\r\n\x1a\n&#x27; | PNG |
+
+PNG 파일은 언제나 \x89PNG로 시작해요. cover.jpg는 이름만 jpg이고 내용은 PNG예요.
+
+door_sensor.bin은 \x00, \x04 같은 제어 문자가 섞여 있어서 글자가 아니에요. 이런 파일은 함께 오는 설명서(door_sensor.json) 없이는 읽을 수 없어요(⑦).
+
+코드의 ② 부분
+
+#### ② CSV를 표로 읽기
+
+CSV를 표로 읽되, 열마다 자료형을 정해 줘요.
+
+CSV(Comma-Separated Values)는 쉼표로 칸을 나눈 글자 파일이에요. 자료형 정보가 없어서, pandas는 열마다 값을 보고 자료형을 추측해요. 그 추측이 위 "왜"의 문제를 만들어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| dtype={"member_id": str, "isbn": str} | 이 두 열은 추측하지 말고 글자로 |
+| parse_dates=[…] | 이 열들은 날짜로 |
+| loans.isna().sum().sum() | 빈 칸 수. 열마다 센 뒤 다시 합해요 |
+
+이 단계까지 실행하면
+
+**▶ ② 자료형을 정해서 읽으면**
+
+```
+loans.shape → (3, 7)
+member_id 첫 값 → '00123' (object)
+isbn → ['9788900000017', '9788900000024', nan]
+borrowed_at 자료형 → datetime64[ns]
+returned_at → ['2026-12-10', None, '2026-12-06']
+빈 칸 수 → 2
+```
+
+행 3개(대출 3건), 열 7개예요.
+
+앞의 0이 그대로 남았어요. 번호처럼 보여도 계산하지 않는 값(회원 번호, 우편번호, ISBN)은 글자로 읽어요.
+
+빈 칸은 NaN(값 없음)으로 남고, 나머지는 13자리 그대로예요.
+
+날짜 열은 날짜 자료형이 돼서 빼기(대출 기간)와 비교가 바로 돼요.
+
+반납 전인 두 번째 기록은 빈 값이에요. 빈 칸을 0이나 오늘 날짜로 채우는 건 전처리 단계의 결정이라 여기서는 그대로 둬요.
+
+반납일 하나와 ISBN 하나예요. 카탈로그에 함께 적어요.
+
+코드의 ③ 부분
+
+#### ③ JSON: 중첩된 구조와 빠진 키
+
+JSON을 사전과 목록으로 읽고, 안쪽 값까지 내려가요.
+
+JSON(JavaScript Object Notation)은 {키: 값}(객체)과 […](배열)를 겹겹이 넣을 수 있어요. 그래서 원하는 값까지 가는 접근 경로가 형식이 아니라 파일마다 정해져요. 같은 JSON이라도 API마다 경로가 달라요(API로 수집하기).
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| json.loads(text) | JSON 글자를 Python의 dict, list로 |
+| item["book"].get("isbn") | 키가 없으면 오류 대신 None |
+| pd.json_normalize(records) | 중첩된 객체를 점으로 이은 열 이름으로 펼쳐 표로 |
+
+이 단계까지 실행하면
+
+**▶ ③ JSON 읽기**
+
+```
+doc["loans"][0]["book"]["title"] → '데이터 과학 입문'
+[item["book"].get("isbn") for …] → ['9788900000017', '9788900000024', None]
+json_normalize 열 → ['loan_id', 'member_id', 'borrowed_at', 'returned_at', 'late_days', 'book.title', 'book.isbn']
+```
+
+바깥 객체 → loans 목록 → 첫 기록 → book → title 순서로 내려가요. 이 길(접근 경로)은 파일마다 달라서 원문을 보고 정해요.
+
+세 번째 기록은 isbn 키가 없어요. item["book"]["isbn"]이었다면 KeyError로 멈췄을 거예요. .get은 None을 돌려줘요.
+
+안쪽 book이 book.title, book.isbn 열로 펼쳐져서 CSV와 같은 표가 됐어요.
+
+코드의 ④ 부분
+
+#### ④ XML: 태그, 속성, 글자
+
+XML에서 태그, 속성, 글자를 꺼내요.
+
+XML(eXtensible Markup Language)은 <태그>글자</태그>를 겹쳐 쓰는 형식이에요. 값은 태그 안의 글자나 태그의 속성(id="…")에 들어가요. HTML도 같은 모양이에요(웹 수집).
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| ET.parse(path).getroot() | 파일을 읽어 맨 바깥 태그(<loans>)부터 |
+| root.findall("loan") | 바로 아래의 <loan> 태그 전부 |
+| loan.get("id") | 속성 값 |
+| loan.findtext("book") | 아래 태그 안의 글자. 태그가 없으면 None |
+
+이 단계까지 실행하면
+
+**▶ ④ XML 두 번째 대출**
+
+```
+loan_id → 'L-0002'
+title → '도시의 지진'
+returned_at → None
+late_days → '2'
+```
+
+<loan id="L-0002">의 속성은 .get("id")로 읽어요.
+
+태그 안의 글자는 findtext로 읽어요.
+
+반납 전이라 태그가 없어서 None이에요.
+
+숫자처럼 보이지만 글자 '2'예요. XML에는 자료형이 없어서, 숫자로 쓰려면 직접 int()로 바꿔요.
+
+코드의 ⑤ 부분
+
+#### ⑤ GeoJSON: 좌표 순서는 [경도, 위도]
+
+위치 데이터의 좌표를 [경도, 위도] 순서로 읽어요.
+
+GeoJSON은 위치와 모양을 담는 JSON 규격이에요(RFC 7946). 여러 개(FeatureCollection) 안에 하나하나(Feature)가 있고, 하나는 속성(properties)과 모양(geometry)을 가져요. 모양은 점(Point), 선(LineString), 면(Polygon)이에요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| f["geometry"]["coordinates"] | 점 하나의 좌표 [경도, 위도] |
+| assert -90 <= lat <= 90 | 위도가 가능한 범위인지. 아니면 멈춰요 |
+
+🔁 바꿔 보기: ⑤의 순서를 거꾸로 읽으면?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ ⑤의 줄을 lat, lon = … 으로 바꿔 실행하면**
+
+```
+첫 분관: lat = 126.978, lon = 37.5665
+결과 → AssertionError
+```
+
+위도 자리에 126.978이 들어가요. 그런 위도는 지구에 없어요.
+
+범위 검사가 없었다면 지도에서 엉뚱한 바다 위에 점이 찍혔을 거예요.
+
+이 단계까지 실행하면
+
+**▶ ⑤ 분관 3곳**
+
+| id | 이름 | 위도 lat | 경도 lon |
+|---|---|---|---|
+| B1 | 본관 | 37.5665 | 126.978 |
+| B2 | 강변 분관 | 37.5172 | 127.0016 |
+| B3 | 언덕 분관 | 37.5894 | 126.9368 |
+
+GeoJSON은 좌표를 [경도, 위도] 순서로 적어요(RFC 7946). 지도 앱이나 말로는 보통 위도를 먼저 말해서 자주 뒤바뀌어요.
+
+위도는 −90~90, 경도는 −180~180이라, 범위 검사 한 줄로 뒤바뀐 걸 바로 잡아요.
+
+코드의 ⑥ 부분
+
+#### ⑥ 이미지: PNG를 숫자 배열로
+
+PNG를 디코딩해 픽셀 숫자 배열로 바꿔요.
+
+이미지 파일은 압축된 바이트예요. 열어서 풀면(디코딩) 칸(픽셀)마다 빨강, 초록, 파랑(RGB, 채널) 세 숫자가 있는 배열이 돼요. 모델은 이 배열을 입력으로 받아요(OpenCV 전처리).
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| Image.open(path).convert("RGB") | 열고, 채널을 RGB 셋으로 맞춰요(흑백이나 투명도 채널이 있는 파일도 같은 모양으로) |
+| np.asarray(image) | 숫자 배열로 |
+| pixels[20, 10] | [세로, 가로] 순서 |
+
+🔁 바꿔 보기: 가로와 세로를 바꿔 pixels[10, 20]을 읽으면?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ pixels[10, 20] (세로 10, 가로 20)을 보면**
+
+```
+pixels[10, 20] → [245, 245, 245]
+```
+
+배경색이에요. 가로 10, 세로 20인 줄 알고 [10, 20]을 쓰면 빨간 책이 아니라 엉뚱한 자리를 읽어요.
+
+이 단계까지 실행하면
+
+**▶ ⑥ shelf.png를 배열로**
+
+```
+image.size → (60, 40)
+pixels.shape → (40, 60, 3), dtype uint8
+pixels[20, 10] → [200, 30, 30]
+파일 206 바이트, 배열 7,200 바이트
+```
+
+PIL은 (가로, 세로) 순서로 알려 줘요.
+
+배열은 (세로, 가로, 채널) 순서예요. 같은 그림인데 순서가 반대예요. 값 하나는 0~255 정수(uint8)예요.
+
+세로 20, 가로 10 자리는 빨간 책 위예요(R이 크고 G, B가 작아요).
+
+PNG는 압축돼 있어서 파일은 206 바이트지만, 풀면 40×60×3 = 7,200 바이트예요. 파일 크기로 그림 크기를 짐작하면 안 돼요.
+
+코드의 ⑦ 부분
+
+#### ⑦ 신호: 바이너리 숫자와 해석 정보
+
+바이너리 신호를 해석 정보와 함께 읽어 시간과 물리 단위로 바꿔요.
+
+센서, 심전도(ECG), 뇌파(EEG) 같은 신호는 같은 간격으로 잰 숫자의 줄이에요. 크기를 줄이려고 정수를 그대로 바이트로 저장하고, 해석에 필요한 정보(자료형, 채널 이름, 1초에 몇 번 쟀는지, 정수를 실제 값으로 바꾸는 식)는 따로 적어 둬요. 의료 신호 형식 WFDB도 .dat(숫자)와 .hea(해석 정보)로 나뉘어요.
+
+**▶ door_sensor.json (해석 정보)**
+
+```
+{
+"file": "door_sensor.bin",
+"dtype": "int16 little-endian",
+"channels": [
+"vibration_g",
+"tilt_ratio"
+],
+"fs_hz": 50,
+"gain_adu_per_unit": 200,
+"baseline_adu": 1024
+}
+```
+
+이 파일이 없으면 .bin의 800바이트가 몇 채널인지, 몇 초인지, 무슨 단위인지 알 수 없어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| np.fromfile(path, dtype="<i2") | <는 작은 쪽 바이트 먼저(little-endian), i2는 2바이트 정수 |
+| raw.reshape(samples, n_ch) | 번갈아 저장된 채널을 시점마다 한 줄로 |
+| (adu - baseline) / gain | 저장 값을 물리 단위로 |
+
+이 단계까지 실행하면
+
+**▶ ⑦ door_sensor.bin 해석**
+
+```
+파일 800 바이트 ÷ (채널 2개 × 2바이트) → 시점 200개
+fs 50 Hz → 길이 4초
+adu[51:54] → [[1071, 1034], [1100, 1044], [1100, 1054]]
+value[51:54] → [[0.235, 0.05], [0.38, 0.1], [0.38, 0.15]] (시각 1.02~1.06초)
+```
+
+int16 하나가 2바이트예요. 채널이 번갈아 저장돼 있어서 reshape(200, 2)로 시점마다 한 줄로 만들어요.
+
+1초에 몇 번 쟀는지(fs)가 있어야 시점 번호를 초로 바꿀 수 있어요.
+
+파일에 저장된 정수(ADU)예요. 아무 움직임이 없을 때가 1024이에요.
+
+(저장 값 − 1024) ÷ 200로 바꾼 진동(g)과 기울기예요. 문이 열리기 시작한 1.02초부터 값이 생겨요. 바이트만으로는 이 숫자들을 만들 수 없어서, 신호 파일은 해석 정보와 늘 함께 보관해요.
+
+examples/formats/read_formats.py
+
+이 단계에서 추가된 줄앞 단계에서 만든 줄
+
+```
+
+```
+
+### 🛠️ 실제로 할 때
+
+| 상황 | 어떻게 |
+|---|---|
+| Excel (.xlsx) | pd.read_excel(path, sheet_name="시트 이름")로 시트를 골라 읽어요(openpyxl 필요). 한 파일에 데이터 시트와 설명 시트(인용 안내 등)가 함께 있는 경우가 많아서, 시트 이름을 먼저 확인해요(pd.ExcelFile(path).sheet_names). 병합된 칸과 서식은 값으로 오지 않아요. |
+| 의료 영상 (DICOM) | DICOM 파일 하나에 촬영 정보(태그: 장비, 픽셀 간격, 환자 정보)와 픽셀 배열이 함께 들어 있어요. pydicom.dcmread(path)로 열고 ds.pixel_array로 픽셀을 읽어요. 화면 밝기(window)를 바꿔도 저장된 값은 그대로예요. 환자 식별 정보는 출력하거나 저장하지 않아요. |
+| 영상 (MP4) | 영상은 그림(프레임)의 줄이에요. cv2.VideoCapture로 프레임을 하나씩 읽고, 프레임 번호 ÷ 초당 프레임 수(fps)로 시각을 구해요. |
+| 인코딩 | 한국어 CSV는 UTF-8이 아니라 CP949로 저장된 경우가 있어요. 깨지면 encoding="cp949"를 시도하고, 무엇으로 읽었는지 카탈로그에 적어요(문서 읽기). |
+| 큰 파일 | CSV는 chunksize=로 나눠 읽고, JSON은 한 줄에 기록 하나인 JSON Lines(.jsonl)로 받으면 한 줄씩 읽을 수 있어요. |
+| 원본 보존 | 읽으면서 고친 값(자료형, 빈 칸)은 새 파일로 저장하고 원본 파일은 건드리지 않아요. 어떻게 읽었는지는 카탈로그에 남겨요(수집 파이프라인). |
+
+### 📦 이 코드에 쓴 라이브러리
+
+| 단계 | 함수 | 하는 일 |
+|---|---|---|
+| ① | Path.read_bytes(), bytes.startswith() | 앞 바이트 읽기 (표준 라이브러리) |
+| ② | pd.read_csv(path, dtype=, parse_dates=), DataFrame.isna() | CSV를 표로 (pandas) |
+| ③⑤ | json.loads(), dict.get(), pd.json_normalize() | JSON 읽기, 중첩 펼치기 |
+| ④ | ET.parse(), Element.findall(), Element.get(), Element.findtext() | XML 읽기 (xml.etree.ElementTree) |
+| ⑥ | Image.open().convert("RGB"), np.asarray() | 이미지를 배열로 (Pillow, NumPy) |
+| ⑦ | np.fromfile(path, dtype=), ndarray.reshape() | 바이너리 숫자 읽기 (NumPy) |
+
+sniff는 이 파일 안에서 정의한 함수예요.
+
+### 이어서 볼 주제
+
+| 주제 | 연결 |
+|---|---|
+| API로 수집하기 | JSON 응답을 받아 원본으로 저장하기 |
+| 웹 수집 | HTML에서 값 꺼내기 |
+| 문서 읽기 | PDF, HTML, 스캔 문서에서 본문만 꺼내기 |
+
+### 원본 자료
+
+- 다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition & Collection 중 데이터 형식(정형, 반정형, 비정형, 복합), CSV, JSON, XML, GeoJSON, 이미지 픽셀, 신호, DICOM, Excel
+
+- 데이터: examples/formats/data/ (이 노트용으로 만든 가상의 가람 도서관 자료, tools/make_format_examples.py)
+
+- 결과 값: tools/pages/data_formats.py가 코드를 단계별로 실제 실행해 만든 topics/backend/data-formats-data.js
+
+- 공식 문서: pandas.read_csv, xml.etree.ElementTree, GeoJSON RFC 7946, Pillow Image, numpy.fromfile, pydicom
+
+- 실행 환경:
+
+---
+
+## API로 수집하기: 요청, 확인, 원본 저장, 재시도
+_백엔드 > 데이터 수집_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/api-collection.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/api_collect/collect_api.py  /  실행 환경: Python 3.13.16, requests 2.34.2
+
+
+### 💡 한 문장으로
+
+공개 API에서 데이터를 받을 때는 요청이 성공했는지보다 받은 것이 원하던 데이터인지를 확인해요. 받은 그대로 원본을 남기고, 여러 쪽으로 나눠 받고, 다시 보낼 오류와 멈출 오류를 나눠요.
+
+### 🤔 왜 필요할까?
+
+API(Application Programming Interface)는 프로그램이 다른 시스템의 데이터나 기능을 쓰는 약속이에요. 웹 API는 HTTP로 요청을 보내면 JSON 같은 형식으로 답해요. 데이터를 제공하는 곳에 공개 API가 있으면, 웹 화면을 긁는 것(웹 수집)보다 API를 먼저 써요. 형식이 정해져 있고 화면이 바뀌어도 그대로예요.
+
+이 쪽은 실제 공개 API 대신, 같은 상황을 재현하는 연습 서버에 요청을 보내요. 그래야 장애나 요청 제한 같은 상황을 언제든 똑같이 다시 볼 수 있어요.
+
+**▶ 연습 서버가 재현하는 상황**
+
+| 요청 | 서버의 응답 | 실제로는 언제 |
+|---|---|---|
+| /v1/visits?date=2026-12-17 | 200, JSON 이용 기록 23건 | 정상 |
+| date=2026-12-25 | 204, 본문 없음 | 그날 데이터가 없음(휴관) |
+| date=2026-12-20 | 200, 그런데 본문이 HTML 안내문 | 점검 화면, 로그인 페이지, 프록시 오류 페이지 |
+| date=2026-12-18 | 첫 요청 503, 다음부터 200 | 서버 일시 장애 |
+| date=2026-12-21 | 첫 요청 429 + Retry-After: 1, 다음부터 200 | 요청이 너무 많음(Rate Limit) |
+| date=2026-12-19 | 1.5초 뒤에 응답 | 느린 서버, 끊긴 네트워크 |
+| /v1/members | X-Api-Key가 맞으면 200, 아니면 401 | 키가 필요한 API |
+
+examples/api_collect/fake_server.py가 이 PC 안(127.0.0.1)에 띄우는 가상의 가람 도서관 API예요. 실제 공개 API(날씨, 지진, 공공데이터)도 같은 상황을 만들어요.
+
+요청은 requests.get 한 줄이면 보내져요. 어려운 건 받은 것이 정말 원하던 데이터인지 판단하는 일이에요. 상태 코드만 보면:
+
+**▶ 상태 코드만 보고 판단하면**
+
+| 요청 | HTTP 상태 | 상태 코드만 보면 | 본문까지 보면 |
+|---|---|---|---|
+| date=2026-12-17 | 200 | 성공 | 성공, 23건 |
+| date=2026-12-20 | 200 | 성공 | 실패: 데이터가 아니라 점검 안내 HTML |
+| date=2026-12-25 | 204 | 성공 | 성공, 0건 |
+
+세 응답 모두 오류가 아니라서 raise_for_status()를 통과해요. 점검 안내를 데이터로 저장하면, 나중에 읽는 쪽에서야 문제가 드러나요.
+
+그래서 API 수집은 요청을 만들고, 응답을 확인하고, 받은 그대로 저장하고, 여러 번에 나눠 받고, 오류를 나누고, 키를 안전하게 다루는 일까지예요.
+
+### 🗺️ 통째로 한 번
+
+상자를 누르면 그 단계로 가요.
+
+**▶ 모든 단계를 실행한 뒤 남은 것**
+
+| 단계 | 결과 |
+|---|---|
+| ② 판정 | 2026-12-17: success, 2026-12-25: empty, 2026-12-20: failed |
+| ③ 원본 | out/raw/visits_2026-12-17_room1_p1.json (526 바이트) |
+| ④ 여러 쪽 | 5번 요청해 23건, 겹침 없음 |
+| ⑤ 재시도 | 성공 2개, 바로 멈춤 1개, 실패 1개 |
+| ⑥ 인증 | 키 없이 401, 헤더로 200 |
+
+### 🔎 한 단계씩: 설명과 코드를 나란히
+
+코드의 ① 부분
+
+#### ① 요청 만들기
+
+주소(Base URL + Endpoint)와 조건(Query Parameter)으로 GET 요청을 보내요.
+
+요청 주소는 세 부분이에요. Base URL(서버, 예: https://earthquake.usgs.gov), Endpoint(어떤 자원인지, 예: /fdsnws/event/1/query), Query Parameter(어떤 조건으로, 예: starttime=2014-01-01&minmagnitude=4). 조건 이름과 뜻은 API 문서에 있고, API마다 달라요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| requests.get(url, params=params, timeout=(3, 5)) | params 사전을 ?키=값으로 붙여 GET 요청. 연결은 3초, 응답 읽기는 5초까지만 기다려요 |
+| r.json() | 본문(JSON 글자)을 dict로 |
+| fake_server.start() | 연습 서버를 이 PC에 띄우고 주소를 받아요. 실제로는 제공처 주소를 적어요 |
+
+timeout을 주지 않으면 requests는 응답이 올 때까지 끝없이 기다려요. 수집 프로그램이 멈춘 채로 남지 않게 항상 줘요.
+
+이 단계까지 실행하면
+
+**▶ ① 만든 요청과 첫 응답**
+
+```
+r.url → http://127.0.0.1:포트/v1/visits?date=2026-12-17&room=%EC%A0%9C1%EC%97%B4%EB%9E%8C%EC%8B%A4&limit=3&offset=0&order=visit_id
+r.status_code → 200
+first['total'] → 5, len(first['items']) → 3
+first['items'][0] → {"visit_id": "V-1217-001", "room": "제1열람실", "seat": "B-23", "entered_at": "2026-12-17T12:39:00+09:00", "left_at": "2026-12-17T15:14:00+09:00"}
+```
+
+사전으로 준 조건이 ?키=값&…로 붙었어요. 한국어 제1열람실은 %EC%A0%9C1…로 바뀌었어요(퍼센트 인코딩). URL에는 영문, 숫자와 몇몇 기호만 쓸 수 있어서 requests가 대신 바꿔 줘요.
+
+200은 서버가 요청을 처리했다는 뜻이에요(②에서 이것만으로는 부족함을 봐요).
+
+조건에 맞는 기록은 모두 5건이고, limit=3이라서 이번 응답에는 3건만 왔어요. 나머지는 ④에서 받아요.
+
+기록 하나예요. left_at이 null이면 아직 나가지 않은 이용이에요.
+
+코드의 ② 부분
+
+#### ② 응답 확인하기
+
+상태 코드, 본문 형식, 구조, 건수를 차례로 보고 success, empty, failed로 판정해요.
+
+응답은 상태 코드(200, 404…), 헤더(Content-Type 등 부가 정보), 본문으로 이뤄져요. 상태 코드는 "서버가 요청을 어떻게 처리했나"일 뿐, 본문이 원하던 데이터인지는 따로 봐야 해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| r.headers.get("Content-Type", "").split(";")[0] | application/json; charset=utf-8에서 앞부분만 |
+| isinstance(body.get("items"), list) | 이 API의 데이터 자리(items)가 정말 목록인지 |
+| "count": None | 건수를 모름. 0건과 구분해요 |
+
+이 단계까지 실행하면
+
+**▶ ② 세 응답을 check로 판정**
+
+| 요청 | http_status | content_type | status | count | reason |
+|---|---|---|---|---|---|
+| date=2026-12-17 | 200 | application/json | success | 23 |  |
+| date=2026-12-25 | 204 | (없음) | empty | 0 |  |
+| date=2026-12-20 | 200 | text/html | failed | None | JSON이 아님 |
+
+204는 본문이 없어서 JSON으로 읽지 않고 바로 0건(empty)이에요.
+
+점검 중 응답은 200이지만 Content-Type이 text/html이라 실패예요. 실패의 count는 0이 아니라 None(모름)이에요. 0건과 모름은 다른 결과예요.
+
+코드의 ③ 부분
+
+#### ③ 받은 그대로 저장하기
+
+응답 바이트를 손대지 않고 파일로 저장해요. 이미 있으면 덮어쓰지 않아요.
+
+받은 응답에서 필요한 값만 골라 저장하면, 나중에 다른 값이 필요하거나 고르는 방법이 틀렸을 때 다시 요청해야 해요. 그 사이 데이터가 바뀌었거나 요청 한도가 찼으면 같은 것을 다시 못 받아요. 그래서 받은 그대로(원본, Raw)를 먼저 남기고, 표로 바꾼 미리보기는 다른 파일로 만들어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| path.open("xb") | x: 새 파일만 만들기, b: 바이트로 쓰기 |
+| r.content | 본문 바이트 그대로 (r.text는 글자로 바꾼 것) |
+| hashlib.sha256(r.content).hexdigest() | 내용 지문 64자리 |
+
+이 단계까지 실행하면
+
+**▶ ③ 원본 저장**
+
+```
+raw_path → out/raw/visits_2026-12-17_room1_p1.json
+bytes → 526
+sha256 → 7a6c561ae26982cb…
+같은 이름으로 한 번 더 → FileExistsError
+```
+
+해석(.json())한 결과가 아니라 서버가 보낸 바이트 그대로예요. 나중에 읽는 방법을 고쳐도 원본에서 다시 시작할 수 있어요.
+
+바이트 수예요.
+
+내용으로 만든 지문(SHA-256)이에요. 한 바이트만 달라져도 값이 바뀌어서, 나중에 파일이 그대로인지 확인할 때 써요(수집 파이프라인).
+
+"xb"로 열어서, 이미 있는 원본을 덮어쓰지 못하고 멈춰요.
+
+코드의 ④ 부분
+
+#### ④ 여러 쪽(Pagination)으로 나눠 받기
+
+한 번에 다 주지 않는 API에서 limit과 offset을 바꿔 가며 끝까지 받아요.
+
+API는 보통 한 응답의 건수를 제한해요. Pagination은 이걸 여러 쪽으로 나눠 받는 방법이에요. limit은 한 쪽의 건수, offset은 몇 건을 건너뛰고 시작할지예요. 쪽마다 조건과 정렬 기준이 같아야 빠짐과 겹침이 없어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| offset += limit | 다음 쪽 시작 위치 |
+| offset >= body["total"] | 전체 건수를 넘으면 멈춤 |
+| p["order"] = order | 바뀌지 않는 기준(visit_id)으로 정렬 |
+
+🔁 바꿔 보기: 정렬 기준(order) 없이 받으면?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ order 없이 같은 방법으로 받으면**
+
+```
+받은 건수 → 23
+서로 다른 visit_id → 11
+빠진 기록 → 12건
+```
+
+건수만 보면 다 받은 것 같아요.
+
+하지만 12건은 두 번 받았고, 그만큼 한 번도 못 받은 기록이 있어요.
+
+순서를 정하지 않으면 서버가 요청마다 순서를 다르게 줄 수 있어요(DB에서 ORDER BY 없이 자르는 것과 같아요). 그래서 쪽 나누기에는 바뀌지 않는 정렬 기준을 같이 보내요.
+
+API마다 방식이 달라요. 이 서버와 Socrata(SODA 2)는 offset이 0부터, USGS 지진 API는 1부터 시작해요. 쪽 번호(page)나 다음 쪽 표시(cursor)를 주는 API도 있어요. 문서를 보고 맞춰요.
+
+이 단계까지 실행하면
+
+**▶ ④ 5건씩 받기 (전체 23건)**
+
+| 요청 | offset | 받은 건수 |
+|---|---|---|
+| 1번째 | 0 | 5 |
+| 2번째 | 5 | 5 |
+| 3번째 | 10 | 5 |
+| 4번째 | 15 | 5 |
+| 5번째 | 20 | 3 |
+
+모두 23건을 받았고 서로 다른 visit_id도 23개예요. 마지막 쪽은 3건이라 offset이 전체를 넘어서 멈췄어요.
+
+코드의 ⑤ 부분
+
+#### ⑤ 오류와 Timeout 나누기
+
+다시 보내면 나아질 오류만 몇 번까지 다시 보내고, 나머지는 바로 멈춰요.
+
+오류는 두 가지예요. 기다리면 나아질 수 있는 것(429 요청 제한, 5xx 서버 오류, Timeout)과 고쳐야 하는 것(400 잘못된 요청, 401, 403 권한, 404 없는 주소)이에요. 앞의 것만 간격을 늘려 가며 다시 보내고(backoff), 횟수에 상한을 둬요. 429에 Retry-After가 있으면 그만큼 기다려요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| except requests.Timeout | 연결(ConnectTimeout)이나 읽기(ReadTimeout) 제한 시간 초과 |
+| 0.2 * 2 ** (attempt - 1) | 0.2초, 0.4초, 0.8초… 두 배씩 (예시 설정) |
+| r.headers.get("Retry-After") | 서버가 알려 준 대기 초 |
+| tries=3 | 최대 3번 (예시 설정). 끝없이 다시 보내면 서버에 부담을 주고 수집도 끝나지 않아요 |
+
+이 단계까지 실행하면
+
+**▶ ⑤ get_with_retry 결과**
+
+| 상황 | 시도마다 받은 것 | 최종 |
+|---|---|---|
+| 일시 장애 (date=2026-12-18) | 503 → 200 | 200 |
+| 요청 제한 (date=2026-12-21) | 429 → 200 | 200 |
+| 느린 응답 (date=2026-12-19) | ReadTimeout → ReadTimeout → ReadTimeout | 실패 (None) |
+| 없는 경로 (/v1/visit) | 404 | 404 |
+
+503은 0.2초 쉬고 다시 보내 성공했어요. 429는 서버가 Retry-After: 1로 1초 뒤에 오라고 해서 그만큼 기다렸어요.
+
+서버가 1.5초 걸리는데 읽기 제한이 1초라 세 번 모두 ReadTimeout이에요. 상한(3번)이 있어서 끝없이 기다리지 않아요.
+
+404는 다시 보내도 같은 답이라 바로 돌려줬어요. 주소나 조건을 고쳐야 하는 오류예요.
+
+코드의 ⑥ 부분
+
+#### ⑥ 키는 환경변수에서 읽기
+
+키는 코드 밖(환경변수)에서 읽어 헤더로 보내고, 기록에는 남기지 않아요.
+
+키(API Key, Token)가 필요한 API가 있어요. 키가 코드나 Git, 로그, 수집 기록에 들어가면 남이 내 이름으로 요청할 수 있어요. 그래서 키는 환경변수나 .env 파일(Git에서 빼 둔 설정 파일)에서 읽어요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| os.environ["GARAM_API_KEY"] | 환경변수 읽기. 없으면 KeyError로 바로 알 수 있어요 |
+| headers={"X-Api-Key": …} | 키를 헤더로. 헤더 이름은 API마다 달라요(예: X-App-Token, Authorization) |
+| os.environ.setdefault(…) | 이 예제에서만 연습 서버의 가짜 키를 넣는 줄이에요 |
+
+이 단계까지 실행하면
+
+**▶ ⑥ 키가 필요한 요청**
+
+```
+키 없이 → 401 {"error": "invalid api key"}
+X-Api-Key 헤더와 함께 → 200
+남기는 기록 → {"url": "http://127.0.0.1:포트/v1/members", "http_status": 200, "auth": "X-Api-Key 헤더 (값은 남기지 않음)"}
+```
+
+401은 "누구인지 확인할 수 없다"예요. 키를 고치기 전에는 다시 보내도 같아서 ⑤의 재시도 대상이 아니에요.
+
+키는 URL이 아니라 헤더로 보내요. URL은 서버 로그, 브라우저 기록에 그대로 남거든요.
+
+기록에는 어떤 방식으로 인증했는지만 적고 키 값은 적지 않아요.
+
+examples/api_collect/collect_api.py
+
+이 단계에서 추가된 줄앞 단계에서 만든 줄
+
+```
+
+```
+
+### 🛠️ 실제로 할 때
+
+| 상황 | 어떻게 |
+|---|---|
+| 이용 조건 | 공개 API라도 저장, 재배포, 학습 데이터로 쓰는 것이 허락된 건 아니에요. 문서의 이용 조건(라이선스, 출처 표시, 상업 이용)을 먼저 읽고 수집 계획에 적어요. 예: Open-Meteo 무료 API는 비상업용과 출처 표시(CC BY 4.0), NAVER 검색 결과는 저장과 재가공 금지. |
+| 요청 예절 | 짧은 기간과 적은 건수로 먼저 시험하고, 요청 사이에 간격을 둬요. 여러 사람이 같은 네트워크에서 동시에 부르면 한 곳에서 오는 요청으로 묶여 429가 날 수 있어요. SEC EDGAR처럼 User-Agent에 연락처를 요구하는 곳도 있어요. |
+| 401, 403 | 키나 권한 문제예요. 다른 키를 돌려 쓰거나 제한을 우회하지 않아요. |
+| 응답 구조 | 같은 JSON이라도 데이터 자리가 API마다 달라요. 예: Open-Meteo는 data["hourly"]["temperature_2m"](시간별 배열), USGS는 data["features"][i]["properties"]["mag"](GeoJSON, 데이터 형식), NYC 311(SODA)은 최상위가 바로 목록이에요. |
+| 외부에 못 나갈 때 | 예전에 받아 둔 원본(snapshot)으로 대신하되, 언제 어디서 받은 것인지 함께 기록해요(수집 파이프라인의 실행 모드). |
+| 큰 파일 받기 | requests.get(url, stream=True)와 r.iter_content()로 조금씩 받아 파일에 써요. 한 번에 메모리에 올리지 않아요. |
+
+### 📦 이 코드에 쓴 라이브러리
+
+| 단계 | 함수 | 하는 일 |
+|---|---|---|
+| ① | requests.get(url, params=, timeout=), Response.url, Response.json() | GET 요청 (requests) |
+| ② | Response.status_code, Response.headers | 상태와 헤더 |
+| ③ | Response.content, Path.open("xb"), hashlib.sha256() | 바이트 그대로 저장, 지문 |
+| ⑤ | requests.Timeout, time.sleep() | 제한 시간 초과 잡기, 기다리기 |
+| ⑥ | os.environ, requests.get(headers=) | 환경변수, 헤더 |
+
+check, save_raw, fetch_all, get_with_retry는 이 파일 안에서 정의한 함수예요. 상대 서버는 같은 폴더의 fake_server.py(표준 라이브러리 http.server)예요.
+
+### 이어서 볼 주제
+
+| 주제 | 연결 |
+|---|---|
+| 데이터 형식 | 받은 JSON, GeoJSON, XML의 구조 |
+| 수집 파이프라인 | 여러 출처를 한 번에 돌리고 결과를 기록하기 |
+| LLM API 클라이언트 | 같은 요청, 재시도 원리를 LLM API에 |
+
+### 원본 자료
+
+- 다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition & Collection 중 공개 API(Open API), URL과 Endpoint와 Query Parameter, 응답 확인, Pagination, HTTP 오류와 Timeout, API Key와 Rate Limit, 원본 저장
+
+- 상대 서버: examples/api_collect/fake_server.py (이 노트용으로 만든 가상의 가람 도서관 API, 이 PC 안에서만 열림). 수업에서는 USGS 지진 API, Open-Meteo 날씨 API 등 실제 공개 API를 불렀어요
+
+- 결과 값: tools/pages/api_collection.py가 코드를 실제로 실행해 만든 topics/backend/api-collection-data.js. 포트 번호는 실행마다 달라서 가렸어요
+
+- 공식 문서: Requests Quickstart, Requests Timeouts, MDN HTTP 상태 코드, USGS FDSN Event API, Open-Meteo, Socrata OFFSET
+
+- 실행 환경:
+
+---
+
+## 웹 수집: Crawling과 Scraping
+_백엔드 > 데이터 수집_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/web-collection.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/web_collect/fake_site.py  /  실행 환경: Python 3.13.16, requests 2.34.2, beautifulsoup4 4.15.0
+
+
+### 💡 한 문장으로
+
+웹 수집은 링크를 따라 쪽을 찾아가는 일(Crawling)과 쪽의 HTML에서 값을 꺼내는 일(Scraping)이에요. robots.txt와 이용 조건을 먼저 확인하고, 원본 HTML을 남기고, CSS Selector로 고른 값이 비어 있지 않은지 확인해요.
+
+### 🤔 왜 필요할까?
+
+공개 API가 없으면 웹페이지에서 직접 값을 모아요. 하는 일은 두 가지예요.
+
+|  | Web Crawling (찾아가기) | Web Scraping (꺼내기) |
+|---|---|---|
+| 묻는 것 | 어떤 쪽을 더 방문할까? | 이 쪽에서 어떤 값을 꺼낼까? |
+| 하는 일 | 시작 주소(seed)에서 링크를 찾아 다음 방문 대상에 넣기를 반복 | HTML을 해석해 제목, 날짜, 본문 같은 값을 골라내기 |
+| 결과 | 주소 목록, 받은 HTML | JSON, CSV 같은 표 |
+| 도구 예 | requests + 대기열, Scrapy | BeautifulSoup의 select() |
+
+둘은 한 프로그램 안에서 같이 돌아요. 링크를 꺼내는 Scraping이 Crawling의 재료가 되거든요. 이 쪽은 이 PC 안에 띄운 가상의 가람 도서관 누리집(examples/web_collect/fake_site.py)에서 공지를 모아요. 공지 목록 쪽을 받으면 이런 글자가 와요.
+
+**▶ /notices?page=1 의 HTML (서버가 보낸 글자 그대로)**
+
+```
+
+공지사항 | 가람 도서관
+가람 도서관
+공지사항
+
+겨울방학 운영 시간 안내 2026-12-15
+12월 독서 모임 모집 2026-12-10
+승강기 점검 안내 2026-12-08
+
+다음 쪽
+```
+
+브라우저는 이걸 그려서 목록으로 보여 줘요. 수집 프로그램은 그림이 아니라 이 글자를 받아요. 공지 제목은 <li class="notice"> 안의 <a>에, 날짜는 <span class="date">에 있어요.
+
+값이 화면 구조 사이에 섞여 있어요. 그래서 웹 수집은 어디까지 가져가도 되는지 확인하고, 구조에서 값을 정확히 골라내고, 링크를 따라가는 범위를 정하는 일이에요. 사이트가 화면을 바꾸면 고르는 방법도 다시 맞춰야 해서, 같은 데이터를 주는 API가 있으면 그쪽을 먼저 써요.
+
+### 🗺️ 통째로 한 번
+
+상자를 누르면 그 단계로 가요.
+
+**▶ ⑤ 상세 쪽에서 꺼낸 공지 (out/notices.json)**
+
+| url | title | date | body |
+|---|---|---|---|
+| /notices/101 | 겨울방학 운영 시간 안내 | 2026-12-15 | 겨울방학 동안 열람실은 오후 6시에 닫습니다. |
+| /notices/102 | 12월 독서 모임 모집 | 2026-12-10 | 12월 독서 모임 참가자를 20명 모집합니다. |
+| /notices/103 | 승강기 점검 안내 | 2026-12-08 | 12월 둘째 주에는 승강기를 점검합니다. |
+| /notices/104 | 희망 도서 신청 방법 변경 | None | 희망 도서는 홈페이지에서만 신청할 수 있습니다. |
+| /notices/105 | 노트북 대여 시작 | 2026-12-01 | 2층 일반 자료실에서 노트북을 빌릴 수 있습니다. |
+
+104번 공지는 쪽에 날짜가 없어서 None이에요. 빈 칸을 지어서 채우지 않고 없는 그대로 남겨요.
+
+### 🔎 한 단계씩: 설명과 코드를 나란히
+
+코드의 ① 부분
+
+#### ① 수집 규칙 먼저 읽기
+
+사이트의 robots.txt로 자동 수집이 허용된 경로와 요청 간격을 확인해요.
+
+robots.txt는 사이트 맨 위(/robots.txt)에 두는 자동 방문 규칙이에요(RFC 9309). 어떤 프로그램(User-agent)이 어떤 경로를 가면 안 되는지(Disallow) 적어요. 다만 이건 자동 접근 지침이지 저작권 허락이 아니에요. 이용약관, 저작권, 개인정보는 따로 확인해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| RobotFileParser(url).read() | robots.txt를 받아 해석 (표준 라이브러리) |
+| robots.can_fetch(AGENT, url) | 이 이름의 프로그램이 이 주소를 받아도 되는지 |
+| robots.crawl_delay(AGENT) | 요청 간격(초). 규칙에 없으면 None |
+| AGENT = "GaramNoteBot/1.0" | 요청에 붙일 내 프로그램 이름. 누가 보냈는지 사이트가 알 수 있게 |
+
+이 단계까지 실행하면
+
+**▶ ① robots.txt와 판정**
+
+```
+User-agent: *
+Disallow: /admin/
+Crawl-delay: 1
+can_fetch("/notices?page=1") → True
+can_fetch("/admin/stats") → False
+crawl_delay → 1
+```
+
+Disallow에 없는 경로라 자동 수집이 허용돼요.
+
+/admin/으로 시작해서 금지예요. ⑤의 Crawling이 이 링크를 만나도 건너뛰어요.
+
+요청 사이에 1초를 두라는 뜻이에요.
+
+코드의 ② 부분
+
+#### ② HTML을 받아 그대로 저장하기
+
+쪽을 받아 HTML 원본을 파일로 남겨요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| requests.get(url, headers={"User-Agent": AGENT}, timeout=(3, 5)) | 내 프로그램 이름을 밝히고, 제한 시간을 둬요 |
+| r.raise_for_status() | 4xx, 5xx면 예외 |
+| raw.write_bytes(resp.content) | 받은 바이트 그대로 저장 |
+
+이 단계까지 실행하면
+
+**▶ ② 받은 응답**
+
+```
+status_code → 200
+Content-Type → text/html; charset=utf-8
+저장 → out/raw/notices_page1.html (650 바이트)
+```
+
+정상 응답이에요.
+
+HTML이 왔어요. API와 달리 웹 쪽은 사람이 보라고 만든 글이라 값이 화면 구조 속에 섞여 있어요.
+
+꺼내기 전에 원본부터 저장해요. 사이트는 바뀌어서, 나중에 꺼내는 방법을 고치려면 그때의 HTML이 필요해요.
+
+코드의 ③ 부분
+
+#### ③ CSS Selector로 값 꺼내기
+
+HTML을 태그 나무(DOM)로 해석하고, CSS Selector로 필요한 요소를 골라 글자를 꺼내요.
+
+HTML은 태그 안에 태그가 들어간 구조예요. 해석기(parser)는 이걸 나무 모양의 객체(DOM, Document Object Model)로 만들어요. CSS Selector는 그 나무에서 원하는 요소를 가리키는 짧은 패턴이에요. 원래 화면을 꾸밀 때 쓰는 문법이라, 브라우저 개발자 도구(F12)의 Elements 탭에서 본 태그와 class를 그대로 옮기면 돼요.
+
+| Selector | 고르는 것 |
+|---|---|
+| li | 모든 <li> |
+| li.notice | class가 notice인 <li> |
+| #posts | id가 posts인 요소 |
+| ul.notice-list li | ul.notice-list 안에 있는 <li> (띄어쓰기 = 안쪽) |
+| a[href] | href 속성이 있는 <a> |
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| BeautifulSoup(html, "html.parser") | HTML을 DOM으로 (파이썬 내장 해석기 사용) |
+| soup.select(sel) | 맞는 요소 목록. 없으면 빈 목록 |
+| li.select_one(sel) | 맞는 첫 요소. 없으면 None |
+| a.get_text(strip=True) | 태그를 뺀 글자, 앞뒤 공백 제거 |
+| a["href"] | 속성 값 |
+
+🔁 바꿔 보기: 선택자를 한 글자 틀리면?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ 선택자를 li.notices 로 잘못 쓰면**
+
+```
+len(soup.select("ul.notice-list li.notices")) → 0
+```
+
+class 이름이 한 글자 달라서 아무것도 못 찾았어요. 오류도 안 나고 빈 목록이 와서, 결과 건수를 확인하지 않으면 "공지가 없는 날"로 착각해요. 사이트가 화면을 고쳐도 똑같이 조용히 0건이 돼요.
+
+이 단계까지 실행하면
+
+**▶ ③ 꺼낸 값 (rows)**
+
+| title | href | date |
+|---|---|---|
+| 겨울방학 운영 시간 안내 | /notices/101 | 2026-12-15 |
+| 12월 독서 모임 모집 | /notices/102 | 2026-12-10 |
+| 승강기 점검 안내 | /notices/103 | 2026-12-08 |
+
+soup.select_one("table.notice-table")처럼 없는 요소를 찾으면 오류가 아니라 None이 와요. 그 상태로 .get_text()를 부르면 AttributeError가 나서, 있을 수도 없을 수도 있는 요소는 먼저 확인해요(⑤의 날짜).
+
+코드의 ④ 부분
+
+#### ④ 상대 주소를 절대 주소로
+
+HTML 속 상대 주소를 지금 쪽 주소에 붙여 완전한 주소로 만들어요.
+
+HTML의 링크는 /notices/101, ?page=2, ../notices처럼 지금 쪽을 기준으로 한 상대 주소가 많아요. 그대로 요청하면 실패해요. 브라우저가 하는 것처럼 기준 주소와 합쳐야 해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| urljoin(base, href) | 기준 주소 base에서 href로 가면 어디인지 (표준 라이브러리 urllib.parse) |
+
+이 단계까지 실행하면
+
+**▶ ④ urljoin**
+
+```
+urljoin(list_url, "?page=2") → http://127.0.0.1:포트/notices?page=2
+urljoin(list_url, "/notices/101") → http://127.0.0.1:포트/notices/101
+```
+
+?page=2는 "지금 주소에서 조건만 바꾸기"라 /notices가 유지됐어요.
+
+/로 시작하는 주소는 사이트 맨 위에서부터예요. 상세 쪽의 ../notices?page=1처럼 상위 폴더로 가는 주소도 같은 방법으로 풀려요.
+
+코드의 ⑤ 부분
+
+#### ⑤ 링크를 따라 찾아가기 (Crawling)
+
+시작 쪽에서 링크를 찾아 대기열에 넣고, 같은 사이트 안에서 규칙을 지키며 차례로 방문해요.
+
+Crawling은 "방문할 주소 대기열"과 "이미 본 주소 목록"으로 돌아요. 꺼내서 받고, 그 쪽의 링크를 대기열에 넣고, 다시 꺼내고. 범위(같은 사이트), 규칙(robots.txt), 간격, 최대 쪽 수를 정하지 않으면 끝없이 퍼져 나가요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| deque([seed]) | 앞에서 꺼내고 뒤에 넣는 대기열. 가까운 쪽부터 방문해요 |
+| seen | 한 번 넣은 주소는 다시 넣지 않아요 (같은 쪽 반복 방지) |
+| urlparse(nxt).netloc != urlparse(seed).netloc | 주소의 사이트 부분이 다르면 바깥 사이트 |
+| max_pages=12 | 최대 쪽 수 (예시 설정) |
+| when["datetime"] if when else None | 날짜 요소가 없는 쪽도 멈추지 않게 |
+
+이 단계까지 실행하면
+
+**▶ ⑤ 방문 순서 (seed: /)**
+
+| 순서 | 주소 | 결과 |
+|---|---|---|
+| 1 | / | 받음 |
+| 2 | /notices?page=1 | 받음 |
+| 3 | /about | 받음 |
+| 4 | /board | 받음 |
+| 5 | /notices/101 | 받음 |
+| 6 | /notices/102 | 받음 |
+| 7 | /notices/103 | 받음 |
+| 8 | /notices?page=2 | 받음 |
+| 9 | /notices/104 | 받음 |
+| 10 | /notices/105 | 받음 |
+|  | /admin/stats | 건너뜀 (robots.txt 금지) |
+
+첫 화면에서 시작해 링크를 따라 10쪽을 받았어요. 바깥 사이트(example.org)는 대기열에 넣지 않았고, 관리자 통계는 규칙 때문에 건너뛰었어요.
+
+쪽마다 1초씩 쉬어서, 이 실행만 10초 넘게 걸렸어요.
+
+코드의 ⑥ 부분
+
+#### ⑥ 화면에는 보이는데 HTML에는 없을 때
+
+브라우저에서는 보이는데 받은 HTML에는 없는 값의 출처를 찾아요.
+
+요즘 사이트는 처음에 빈 틀만 보내고, 브라우저가 JavaScript로 데이터를 받아 화면을 채우는 경우가 많아요(Client-side Rendering). requests는 JavaScript를 실행하지 않아서 빈 틀만 받아요. 방법은 둘이에요. 화면을 채우는 데이터 주소를 찾아 직접 받거나, 진짜 브라우저를 프로그램으로 움직이는 도구(Selenium, Playwright)를 써요. 앞의 것이 가볍고 결과도 깔끔해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| re.search(r'fetch\("([^"]+)"\)', board_html) | script 안에서 fetch("…")의 주소 부분만. 실제로는 F12 Network 탭에서 찾아요 |
+
+이 단계까지 실행하면
+
+**▶ ⑥ /board**
+
+```
+BeautifulSoup(board_html).select("#posts li") → 0개
+script 안의 데이터 주소 → /api/board.json
+그 주소의 JSON → [{"id": 1, "title": "열람실 의자가 삐걱거려요"}, {"id": 2, "title": "주말에도 문을 열어 주세요"}]
+```
+
+브라우저에서는 글 두 개가 보이는데, 서버가 보낸 HTML의 목록은 비어 있어요. 목록은 브라우저가 JavaScript를 실행해서 나중에 채워요.
+
+그 JavaScript가 부르는 주소예요. 브라우저 개발자 도구(F12)의 Network 탭에서 Fetch/XHR로 보이는 요청이 이런 거예요.
+
+화면을 긁는 대신 데이터 주소를 바로 부르면 JSON으로 와요(API로 수집하기). 이 주소가 공개 API가 아니면 이용 조건을 먼저 확인해요.
+
+examples/web_collect/scrape.py
+
+이 단계에서 추가된 줄앞 단계에서 만든 줄
+
+```
+
+```
+
+### 🛠️ 실제로 할 때
+
+| 상황 | 어떻게 |
+|---|---|
+| 수집 전 검토 | 대상 주소, 이용약관과 재사용 조건, robots.txt, 저작권과 출처, 개인정보, 요청량을 수집 전에 적어 둬요. 로그인이 필요하거나 차단된 곳을 우회하지 않아요. |
+| 요청량 | 요청 사이에 간격을 두고(Crawl-delay가 있으면 따르고), 쪽 수에 상한을 둬요. 여러 사람이 동시에 같은 사이트를 긁지 않아요. |
+| 화면이 바뀌면 | 선택자는 사이트 구조에 묶여 있어서 화면 개편 한 번에 조용히 0건이 돼요. 꺼낸 건수와 빈 값 수를 매번 확인하고, 원본 HTML을 남겨 다시 꺼낼 수 있게 해요. |
+| 파일 받기 | 웹에서 CSV, ZIP 같은 파일을 받을 때도 같은 원칙이에요. 받은 바이트를 그대로 저장하고, 앞 바이트로 형식을 확인하고(ZIP은 PK, 데이터 형식), 출처 주소와 받은 시각을 기록해요. |
+| 큰 규모 | 여러 사이트, 수만 쪽 규모면 Scrapy 같은 Crawling 도구가 대기열, 간격, 재시도, 중복 제거를 맡아요. |
+| 브라우저 자동화 | JavaScript로 그리는 쪽에서 데이터 주소를 쓸 수 없으면 Playwright, Selenium으로 실제 브라우저를 띄워 읽어요. 무겁고 느려서 마지막 수단이에요. |
+
+### 📦 이 코드에 쓴 라이브러리
+
+| 단계 | 함수 | 하는 일 |
+|---|---|---|
+| ① | RobotFileParser.read(), can_fetch(), crawl_delay() | robots.txt 해석 (urllib.robotparser) |
+| ② | requests.get(headers=, timeout=), raise_for_status() | HTML 받기 |
+| ③ | BeautifulSoup(html, "html.parser"), select(), select_one(), get_text(strip=True) | DOM 해석, CSS Selector (beautifulsoup4) |
+| ④⑤ | urljoin(), urlparse().netloc, collections.deque | 주소 합치기, 사이트 비교, 대기열 |
+| ⑥ | re.search(), Response.json() | 데이터 주소 찾기, JSON 받기 |
+
+fetch, crawl은 이 파일 안에서 정의한 함수예요. 상대 사이트는 같은 폴더의 fake_site.py(표준 라이브러리 http.server)예요.
+
+### 이어서 볼 주제
+
+| 주제 | 연결 |
+|---|---|
+| API로 수집하기 | 데이터 주소를 찾았다면 그다음 |
+| 문서 읽기 | HTML에서 본문만 꺼내고 잡음 정리하기 |
+| 수집 파이프라인 | 웹, API, 파일 수집을 한 번에 기록하기 |
+
+### 원본 자료
+
+- 다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition & Collection 중 Web Crawling과 Scraping, 이용 조건 확인, robots.txt, DOM, CSS Selector, BeautifulSoup, 정적 HTML과 동적 렌더링, 파일 받기
+
+- 상대 사이트: examples/web_collect/fake_site.py (이 노트용으로 만든 가상의 가람 도서관 누리집, 이 PC 안에서만 열림). 수업에서는 nginx 기본 페이지 HTML을 썼어요
+
+- 결과 값: tools/pages/web_collection.py가 코드를 실제로 실행해 만든 topics/backend/web-collection-data.js. 포트 번호는 실행마다 달라서 가렸어요
+
+- 공식 문서: Beautiful Soup, urllib.robotparser, RFC 9309 (robots.txt), MDN CSS Selectors, Scrapy Spiders
+
+- 실행 환경:
+
+---
+
+## 수집 파이프라인: 여러 출처를 모으고 기록하기
+_백엔드 > 데이터 수집_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/collection-pipeline.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/pipeline/collect_pipeline.py  /  실행 환경: Python 3.13.16 (표준 라이브러리만)
+
+
+### 💡 한 문장으로
+
+여러 출처를 수집할 때는 출처마다 같은 모양의 결과(상태, 건수, 원본 경로, 지문)를 남기고, 실행 전체를 manifest로 기록해요. 0건과 실패와 안 함을 구분하고, 다음에는 새로 생긴 것만 받아요.
+
+### 🤔 왜 필요할까?
+
+수집 하나하나(API, 웹, 파일)를 할 줄 알아도, 출처가 여러 개면 새 문제가 생겨요. 어떤 건 받고, 어떤 건 0건이고, 어떤 건 실패하고, 어떤 건 아예 시도하지 못해요. 이번에 모을 출처가 이렇다고 해 볼게요.
+
+**▶ 이번에 모을 출처 4개**
+
+| 이름 | 가져오는 곳 | 들어 있는 것 |
+|---|---|---|
+| loans | sources/loans_1217.csv | 대출 기록 3건 |
+| visits | sources/visits_1225.json | 휴관일이라 items가 빈 목록 |
+| reviews | sources/reviews.json | 받다가 끊겨서 중간에 잘린 JSON |
+| weather | Open-Meteo 날씨 API | 이 실행 환경은 외부로 나갈 수 없어요 |
+
+처음 셋은 이 노트용 가상의 가람 도서관 자료이고, 앞에서 이미 받아 둔 파일(snapshot)이에요.
+
+**▶ 출처를 차례로 읽기만 하는 반복문을 돌리면**
+
+```
+읽은 출처 → ['loans', 'visits']
+멈춘 곳 → reviews: JSONDecodeError
+weather → 시도도 안 함
+```
+
+visits는 0건인데 오류가 없어서, 반복문은 "잘 읽었다"와 구분하지 못해요.
+
+잘린 JSON에서 프로그램 전체가 멈췄어요. 앞에서 받은 loans도 어디에 무엇이 남았는지 기록이 없어요.
+
+외부에 못 나가는 환경인지, 실패한 건지, 원래 0건인지 아무 흔적이 없어요.
+
+수집 파이프라인은 여러 출처의 수집을 정해진 순서로 돌리고, 출처마다 무엇을 받았고 어떤 상태인지를 같은 모양으로 기록하는 흐름이에요. 이 기록(manifest)이 있어야 다음 단계(전처리, 학습)가 "무엇을 믿고 써도 되는지" 알 수 있어요.
+
+| 상태 | 뜻 | count |
+|---|---|---|
+| success | 받았고, 내용도 확인했고, 1건 이상 | 건수 |
+| empty | 받았고 확인했는데 0건 (정상 결과) | 0 |
+| failed | 시도했지만 못 받았거나, 받은 것이 기대한 모양이 아님 | None (모름) |
+| not_run | 환경이나 설정 때문에 시도하지 않음 | None |
+
+### 🗺️ 통째로 한 번
+
+상자를 누르면 그 단계로 가요.
+
+**▶ ④ 출처별 결과 (rows)**
+
+| source | mode | status | count | reason |
+|---|---|---|---|---|
+| loans | snapshot | success | 3 |  |
+| visits | snapshot | empty | 0 |  |
+| reviews | snapshot | failed | None | JSONDecodeError |
+| weather | live | not_run | None | 외부 연결 없음 |
+
+visits의 0은 "확인해 보니 0건", reviews의 None은 "몇 건인지 모름"이에요. 둘을 같은 0으로 적으면 실패가 빈 날로 숨어요.
+
+잘린 JSON은 예외를 잡아 failed로 적고, 다음 출처로 넘어갔어요. 한 출처의 실패가 전체를 멈추지 않아요.
+
+### 🔎 한 단계씩: 설명과 코드를 나란히
+
+코드의 ① 부분
+
+#### ① 설정과 실행 폴더
+
+출처 목록과 실행 조건을 설정 하나에 모으고, 실행마다 새 폴더를 만들어요.
+
+출처 주소, 조건, 실행 방식을 코드 여기저기가 아니라 설정(config) 한 곳에 둬요. 출처를 하나 늘릴 때 설정에 한 줄만 더하면 되고, 설정 파일을 결과와 같이 저장하면 나중에 같은 수집을 다시 돌릴 수 있어요.
+
+| mode | 뜻 |
+|---|---|
+| live | 지금 외부에서 받기 |
+| snapshot | 전에 받아 둔 원본을 다시 쓰기 |
+| offline | 외부 없이 손으로 만든 예제로 흐름만 시험 |
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| CONFIG["run_id"] | 실행 하나의 이름. 이 예제는 결과를 똑같이 만들려고 고정했어요 |
+| CONFIG["network"] | 이 실행에서 외부 연결이 되는지 |
+| shutil.rmtree(RUN, ignore_errors=True) | 연습용으로 같은 이름의 폴더를 지워요. 실제로는 실행마다 새 이름이라 지우지 않아요 |
+
+이 단계까지 실행하면
+
+**▶ ① 만들어진 실행 폴더**
+
+```
+RUN → out/runs/2026-12-18_0900/
+config.json
+raw/
+```
+
+실행마다 폴더 하나예요. 다음 실행이 이전 결과를 덮어쓰지 않아요.
+
+이번 실행이 어떤 설정으로 돌았는지 결과 옆에 함께 남겨요.
+
+받은 원본이 들어갈 곳이에요(③).
+
+코드의 ② 부분
+
+#### ② 수집기는 모두 같은 모양의 행을 돌려줘요
+
+출처마다 수집 방법은 달라도 결과는 같은 칸을 가진 행 하나로 돌려줘요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| new_row(src) | 모든 칸을 None으로 채운 빈 행. 출처가 달라도 칸이 같아요 |
+| src["mode"] == "live" and not CONFIG["network"] | 외부가 필요한데 연결이 없으면 시도하지 않음 |
+| {**row, "status": …} | 기존 행을 복사해서 몇 칸만 바꾼 새 행 |
+
+이 단계까지 실행하면
+
+**▶ ② collect(weather)**
+
+```
+source → 'weather'
+mode → 'live'
+status → 'not_run'
+count → None
+raw_path → None
+sha256 → None
+reason → '외부 연결 없음'
+```
+
+실패(failed)가 아니라 안 함(not_run)이에요. 고칠 것은 API가 아니라 실행 환경이에요. 모든 출처가 같은 일곱 칸을 돌려주니, 출처가 늘어도 결과를 한 표로 모을 수 있어요.
+
+코드의 ③ 부분
+
+#### ③ 받은 그대로 저장하고 지문 남기기
+
+받은 바이트를 해석하기 전에 원본으로 저장하고 SHA-256 지문을 함께 적어요.
+
+원본 저장은 확인(④)보다 먼저예요. 확인에서 실패해도 무엇을 받았는지 남아 있어야 원인을 볼 수 있거든요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| hashlib.sha256(data).hexdigest() | 내용으로 만든 64자리 지문 |
+| path.relative_to(RUN).as_posix() | 실행 폴더 기준 경로. 폴더를 옮겨도 기록이 맞아요 |
+
+이 단계까지 실행하면
+
+**▶ ③ raw/ 에 남은 원본**
+
+| source | raw_path | sha256 (앞 16자리) |
+|---|---|---|
+| loans | raw/loans_1217.csv | 8abbb72028f310e8… |
+| visits | raw/visits_1225.json | 7f1296358a15eb50… |
+| reviews | raw/reviews.json | 7e2dc1b890d89aab… |
+
+잘린 reviews.json도 원본으로 남았어요. 왜 실패했는지 나중에 열어 볼 수 있어요. 받지 않은 weather는 원본이 없어요.
+
+코드의 ④ 부분
+
+#### ④ 내용 확인하기: success, empty, failed
+
+원본을 읽어 기대한 모양인지 보고, success, empty, failed 중 하나로 정해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| csv.DictReader(io.StringIO(text)) | CSV 글자를 행마다 사전으로 |
+| json.loads(data)[src["list_key"]] | JSON에서 이 출처의 데이터 자리 |
+| except (…, json.JSONDecodeError, KeyError) | 읽을 수 없거나 자리가 없으면 실패로 적고 다음으로 |
+
+이 단계까지 실행하면
+
+**▶ ④ 출처별 결과 (rows)**
+
+| source | mode | status | count | reason |
+|---|---|---|---|---|
+| loans | snapshot | success | 3 |  |
+| visits | snapshot | empty | 0 |  |
+| reviews | snapshot | failed | None | JSONDecodeError |
+| weather | live | not_run | None | 외부 연결 없음 |
+
+visits의 0은 "확인해 보니 0건", reviews의 None은 "몇 건인지 모름"이에요. 둘을 같은 0으로 적으면 실패가 빈 날로 숨어요.
+
+잘린 JSON은 예외를 잡아 failed로 적고, 다음 출처로 넘어갔어요. 한 출처의 실패가 전체를 멈추지 않아요.
+
+코드의 ⑤ 부분
+
+#### ⑤ 실행 전체를 manifest로 남기기
+
+출처별 결과와 실행 전체의 상태를 manifest.json 하나로 남겨요.
+
+manifest는 "이번 실행에서 무엇이 어디에 어떤 상태로 있는지"의 목록이에요. 다음 단계는 폴더를 뒤지는 대신 이 파일을 읽고, success와 empty만 가져가요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| states <= {"success", "empty"} | 모든 상태가 이 둘 중 하나인지 (집합의 부분집합) |
+
+🔁 바꿔 보기: 다른 결과 조합이면 전체 상태는?
+
+먼저 예상해 보고 펼쳐 보세요.
+
+**▶ overall()에 다른 결과를 넣어 보면**
+
+| 경우 | 출처 상태 | overall |
+|---|---|---|
+| 모두 success 또는 empty | success, empty | success |
+| 하나라도 failed나 not_run | success, failed, not_run | partial |
+| 받은 게 하나도 없음 | failed, not_run | incomplete |
+
+empty는 정상 결과라 success에 포함돼요. 전체 상태가 partial이면 다음 단계(전처리, 학습)에 넘기기 전에 사람이 확인해요.
+
+이 단계까지 실행하면
+
+**▶ ⑤ manifest.json (앞부분)**
+
+```
+{
+"run_id": "2026-12-18_0900",
+"overall": "partial",
+"sources": [
+{
+"source": "loans",
+"mode": "snapshot",
+"status": "success",
+"count": 3,
+"raw_path": "raw/loans_1217.csv",
+"sha256": "8abbb72028f310e859016246e6a0799de682df658864b0dc1f8e0f8506e7ff9b",
+"reason": null
+},
+"…"
+]
+}
+```
+
+출처 4개 중 success 1, empty 1, failed 1, not_run 1이라 전체는 partial(일부만 받음)예요.
+
+코드의 ⑥ 부분
+
+#### ⑥ 나중에 원본이 그대로인지 확인하기
+
+저장된 원본의 지문을 다시 계산해 manifest의 지문과 비교해요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| now == r["sha256"] | 지금 파일의 지문이 저장 때와 같은지 |
+
+이 단계까지 실행하면
+
+**▶ ⑥ verify 결과**
+
+| source | 저장 직후 | loans_1217.csv에 한 줄 덧붙인 뒤 |
+|---|---|---|
+| loans | 같음 | 바뀜 |
+| visits | 같음 | 같음 |
+| reviews | 같음 | 같음 |
+
+한 줄만 덧붙였는데도 지문이 달라져서 바로 드러나요. 파일 이름, 크기, 수정 시각은 바뀌지 않게 고칠 수도 있지만 지문은 내용 전체로 계산해서 속일 수 없어요.
+
+코드의 ⑦ 부분
+
+#### ⑦ 새로 생긴 것만 받기 (Watermark)
+
+지난번에 어디까지 받았는지(watermark)를 저장해 두고, 다음에는 그 뒤의 것만 받아요.
+
+매번 전부 다시 받는 것(Full Load)은 간단하지만 느리고, 이미 받은 것과 겹쳐요. 증분 수집(Incremental Load)은 "마지막으로 받은 시각" 같은 기준(watermark)을 남겨 두고 그 뒤의 것만 받아요. API라면 이 기준을 조건(starttime=…, $where=updated_at > …)으로 보내요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| rec["borrowed_at"] > last | 기준 시각보다 뒤인 것만 |
+| state.json | 다음 실행이 읽을 기준. 새로 받은 게 있을 때만 앞으로 옮겨요 |
+
+이 단계까지 실행하면
+
+**▶ ⑦ 세 번 실행**
+
+| 실행 | 읽은 파일 | 그때의 watermark | 새로 받은 것 |
+|---|---|---|---|
+| 첫 번째 | loans_1217.csv (3건) | (없음) | [&#x27;L-0001&#x27;, &#x27;L-0002&#x27;, &#x27;L-0003&#x27;] |
+| 두 번째 | loans_1218.csv (5건) | 2026-12-17T11:40:00 | [&#x27;L-0004&#x27;, &#x27;L-0005&#x27;] |
+| 세 번째 | loans_1218.csv (5건) | 2026-12-18T13:30:00 | [] |
+
+처음에는 기준이 없어서 전부 받아요.
+
+하루 뒤 파일에는 5건이 있지만, 앞의 3건은 이미 받았으니 기준 시각 뒤의 2건만 받아요.
+
+같은 파일을 또 돌리면 새로 받을 게 없어요. 겹쳐 쌓이지 않아요.
+
+examples/pipeline/collect_pipeline.py
+
+이 단계에서 추가된 줄앞 단계에서 만든 줄
+
+```
+
+```
+
+### 🛠️ 실제로 할 때
+
+| 상황 | 어떻게 |
+|---|---|
+| 실행 이름 | 보통 실행 시각(datetime.now().strftime("%Y%m%d_%H%M%S"))으로 지어요. 같은 이름이 있으면 덮어쓰지 말고 멈춰요. |
+| 기록할 것 | 출처 주소와 조건, 받은 시각, HTTP 상태, 건수, 원본 경로, 지문, 이용 조건(라이선스, 출처 표시). 키나 개인정보는 기록에 넣지 않아요(API로 수집하기). |
+| watermark의 함정 | 같은 시각에 여러 건이 생기거나, 늦게 도착한 기록이 예전 시각을 달고 오면 놓쳐요. 기준을 조금 겹치게 잡고(예: 마지막 시각 10분 전부터) 고유 번호로 중복을 지워요. 수정된 기록까지 받으려면 생성 시각이 아니라 수정 시각(updated_at)을 기준으로 해요. |
+| 정기 실행 | 매일 같은 시각에 돌리려면 cron, Windows 작업 스케줄러, Airflow 같은 도구가 실행을 맡고, 파이프라인 코드는 이 쪽의 흐름 그대로예요. |
+| partial일 때 | 실패한 출처만 다시 돌릴 수 있게, 출처마다 따로 실행할 수 있는 구조로 만들어요. |
+
+### 📦 이 코드에 쓴 라이브러리
+
+| 단계 | 함수 | 하는 일 |
+|---|---|---|
+| ① | Path.mkdir(parents=True), shutil.rmtree() | 폴더 만들기, 지우기 |
+| ③⑥ | hashlib.sha256().hexdigest() | 지문 |
+| ④⑦ | csv.DictReader(), io.StringIO(), json.loads() | CSV, JSON 읽기 (표준 라이브러리) |
+| ⑤ | json.dumps(ensure_ascii=False, indent=2) | 사람이 읽을 수 있는 JSON으로 저장 |
+
+collect, save_raw, validate, overall, verify, incremental은 이 파일 안에서 정의한 함수예요.
+
+### 이어서 볼 주제
+
+| 주제 | 연결 |
+|---|---|
+| API로 수집하기 | 출처 하나를 제대로 받는 법 |
+| 데이터 형식 | 받은 파일을 여는 법 |
+
+### 원본 자료
+
+- 다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition & Collection 중 수집 파이프라인, 실행 모드(live, snapshot, offline), 출처 기록(Provenance), 원본 보존과 해시, 검증 상태, 증분 수집
+
+- 데이터: examples/pipeline/sources/ (이 노트용으로 만든 가상의 가람 도서관 자료)
+
+- 결과 값: tools/pages/collection_pipeline.py가 코드를 단계별로 실제 실행해 만든 topics/backend/collection-pipeline-data.js
+
+- 공식 문서: hashlib, csv, Socrata $where
+
+- 실행 환경:
+
+---
+
 ## Prompt와 출력 계약: 모델의 답을 믿을 수 있게 만들기
 _백엔드 > LLM 활용_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/prompt-contract.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/llm/answer_check.py  /  실행 환경: Python 3.13.16, Pydantic 2.14.3. 모델은 부르지 않고 samples.json 의 미리 정한 응답 사용
 
@@ -14281,7 +15785,22 @@ Chunking은 긴 글을 질문 하나에 답할 수 있는 짧은 조각으로 �
 
 RAG는 질문이 오면 관련 글을 찾아서 LLM에게 근거로 붙여 주는 방식이에요. 여기서 검색은 "질문과 가장 비슷한 텍스트를 찾는 일"이고, 비슷한지는 보통 텍스트를 숫자 목록(벡터)으로 바꿔서 비교해요.
 
-이 쪽의 입력은 가상의 「가람 도서관」 안내문 7개에서 본문만 꺼내 정리해 둔 글이에요(out/units.json). 글마다 어느 파일의 어디에서 나왔는지(file, where)와 정리된 본문(clean)이 있어요. 파일에서 글을 꺼내는 과정은 문서 읽기에서 다뤄요.
+이 쪽의 입력은 가상의 「가람 도서관」 안내문 7개에서 본문만 꺼내 정리해 둔 글이에요(out/units.json). 파일 하나에 글 7건이 목록으로 들어 있고, 한 건은 이렇게 생겼어요.
+
+▶ units.json의 글 한 건 (notice.txt)
+
+```
+{
+  "file": "notice.txt",
+  "where": "전체",
+  "raw": "겨울방학 운영 안내\n\n겨울방학 동안 열람실은 …",
+  "clean": "겨울방학 운영 안내\n\n겨울방학 동안 열람실은 오후 6시에 닫습니다.\n도서관 휴관일은 매주 월요일입니다.\n방학 중에도 대출과 반납은 평소와 같습니다."
+}
+```
+
+file은 원래 파일 이름, where는 그 파일 안의 위치(PDF면 쪽 번호), clean은 정리를 마친 본문이에요. 이 쪽에서 나누는 건 clean뿐이고, 정리하기 전 원문 raw는 쓰지 않아요. 글 7건은 다음과 같아요.
+
+파일에서 이런 글을 꺼내는 방법이 궁금하면 문서 읽기를 보면 되지만, 이 쪽을 읽는 데는 필요 없어요.
 
 그런데 찾아서 넘기는 단위를 이 글 통째로 하면 문제가 세 가지 생겨요. 이 중 guide.md로 확인해 볼게요.
 
@@ -14503,7 +16022,24 @@ _백엔드 > 검색과 RAG_  /  페이지: https://yiji-1015.github.io/sesac-not
 
 ### 🤔 왜 필요할까?
 
-입력은 가상의 「가람 도서관」 안내문을 검색할 조각으로 나눠 둔 12개예요(out/chunks.json). 조각마다 내용으로 만든 ID(chunk_id), 출처(file, where), 섹션 제목(heading), 본문(body)이 있어요. 나누는 과정은 Chunking에서 다뤄요. 이걸 검색에 쓰려면 세 가지가 필요해요.
+입력은 가상의 「가람 도서관」 안내문을 검색할 조각으로 나눠 둔 12개예요(out/chunks.json). 파일 하나에 조각 12건이 목록으로 들어 있고, 한 건은 이렇게 생겼어요.
+
+▶ chunks.json의 조각 한 건
+
+```
+{
+  "chunk_id": "068063fe6b85",
+  "file": "guide.md",
+  "where": "전체",
+  "heading": "대출과 반납",
+  "char_start": 26,
+  "char_end": 114,
+  "tokens": 51,
+  "body": "한 사람은 한 번에 5권까지 빌릴 수 있습니다.\n대출 기간은 14일이며, 한 번 연장하면 7일이 늘어납니다.\n반납일을 넘기면 늦은 날수만큼 대출이 정지됩니다."
+}
+```
+
+이 쪽에서 쓰는 건 다섯 개예요. 내용으로 만든 ID(chunk_id), 출처(file은 파일 이름, where는 파일 안의 위치), 섹션 제목(heading, 제목이 없는 글이면 null), 본문(body)이에요. 나머지(원문 안의 글자 위치, 토큰 수)는 쓰지 않아요. 글을 이런 조각으로 나누는 방법은 Chunking에서 다루지만, 이 쪽을 읽는 데는 필요 없어요. 이 조각을 검색에 쓰려면 세 가지가 필요해요.
 
 #### 필요 1. 질문과 비슷한 조각을 찾기
 
@@ -14725,7 +16261,7 @@ RAG를 짜는 방식도 크게 셋이에요(LangChain 문서의 구분). 이 노
 
 LangChain은 이 연결을 돕는 라이브러리예요. 같은 규칙에 질문과 자료만 바꿔 끼우는 Prompt 틀, 회사마다 다른 모델 API를 같은 방식으로 부르는 Chat Model, 단계를 |로 잇고 invoke로 실행하는 Runnable을 줘요. 다만 무엇을 찾고, 무엇을 넣고, 답이 맞는지는 정해 주지 않아요.
 
-예제의 검색 대상은 가상의 '가람 도서관' 안내문을 나눈 조각 12개예요(인덱싱 쪽에서 만든 것). 검색은 e5 모델로 실제로 하고, 답을 쓰는 모델 자리는 미리 정한 답을 돌려주는 함수예요. 그래서 키도 비용도 없이 돌아가고, 근거 고르기와 검사와 서비스의 동작은 실제 실행 값이에요.
+예제의 검색 대상은 가상의 '가람 도서관' 안내문을 미리 나눠 둔 조각 12개예요(examples/ingest/out/chunks.json). 조각 한 건에는 파일 이름, 섹션 제목, 본문이 있고, 코드가 읽으면서 번호(id)와 파일별 분류를 붙여요. 이 쪽에 필요한 자료는 아래 표가 전부예요. 검색은 e5 모델로 실제로 하고, 답을 쓰는 모델 자리는 미리 정한 답을 돌려주는 함수예요. 그래서 키도 비용도 없이 돌아가고, 근거 고르기와 검사와 서비스의 동작은 실제 실행 값이에요.
 
 | id | 파일 | 분류 | 제목 | 본문 첫 줄 |
 |---|---|---|---|---|
@@ -15392,7 +16928,7 @@ RAG는 질문과 관련된 글 조각을 찾아서 모델에게 주고, 그 조�
 
 - 빨리 찾는 검색 모델은 순서가 조금씩 어긋나요.
 
-예제는 가상의 '가람 도서관' 안내문을 조각 26개로 나눈 거예요. 분류(이용, 공지, 규정, 시설)는 파일마다 붙였고, 2025년 공지는 2026년 공지가 나와서 지금 유효한 판이 아니라고 표시해 뒀어요(④에서 써요).
+예제는 가상의 '가람 도서관' 안내문을 미리 나눠 둔 조각 26개예요. 두 파일에 나눠 저장돼 있어요(examples/ingest/out/chunks.json에 12개, examples/rag/data/more_chunks.json에 14개). 조각 한 건에는 파일 이름, 섹션 제목, 본문이 있고, 이 쪽에 필요한 자료는 아래 표가 전부예요. 분류(이용, 공지, 규정, 시설)는 파일마다 붙였고, 2025년 공지는 2026년 공지가 나와서 지금 유효한 판이 아니라고 표시해 뒀어요(④에서 써요).
 
 | 번호 | 분류 | 제목 | 본문 |
 |---|---|---|---|
@@ -15903,7 +17439,7 @@ RAG는 두 단계라서 따로 재요.
 
 순서도 튜토리얼과 같아요. 정답 묶음(dataset)을 만들고(①), 평가할 대상(target)을 돌리고(②), 채점 함수(evaluator)로 점수를 매겨요(③~⑤).
 
-예제는 가상의 '가람 도서관' 안내문 조각 26개에 대한 질문 15개예요. 질문마다 정답 조각을 미리 정해 뒀고, 그중 2개는 답이 자료에 없는 질문이에요. 검색 설정 세 가지를 실제로 돌려요.
+예제는 가상의 '가람 도서관' 안내문을 미리 나눠 둔 조각 26개와, 그 조각에 대한 질문 15개예요. 질문마다 정답 조각을 미리 정해 뒀고, 그중 2개는 답이 자료에 없는 질문이에요. 검색 설정 세 가지를 실제로 돌려요.
 
 | 설정 | 하는 일 |
 |---|---|
@@ -16320,7 +17856,7 @@ AI Agent는 모델이 질문과 쓸 수 있는 도구 목록을 보고 다음 �
 
 LangChain 문서도 Agent를 "도구를 부르는 모델을 일이 끝날 때까지 반복해서 돌리는 것"으로 정의하고, 모델 바깥의 규칙, 도구, 반복과 오류 처리를 묶어 하네스(harness)라고 불러요. 이 쪽 코드에서는 하네스를 "앱"이라고도 써요.
 
-예제는 가상의 '가람 도서관'이에요. 도구는 둘이에요. 안내문 조각 26개에서 찾는 search_rules와, 회원의 스터디룸 예약을 읽는 lookup_reservation이에요. 예약 표에는 가상의 회원 둘(m-001, m-002)의 예약 3개가 있어요.
+예제는 가상의 '가람 도서관'이에요. 도구는 둘이에요. 안내문을 미리 나눠 둔 조각 26개에서 찾는 search_rules와, 회원의 스터디룸 예약을 읽는 lookup_reservation이에요. 예약 표에는 가상의 회원 둘(m-001, m-002)의 예약 3개가 있어요.
 
 | 예약 번호 | 회원 | 방 | 날짜 | 시작 | 상태 |
 |---|---|---|---|---|---|

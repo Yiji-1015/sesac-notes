@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<loans library="가람 도서관">
+  <loan id="L-0001" member="00123">
+    <book isbn="9788900000017">데이터 과학 입문</book>
+    <borrowed>2026-12-01</borrowed>
+    <returned>2026-12-10</returned>
+    <late_days>0</late_days>
+  </loan>
+  <loan id="L-0002" member="04501">
+    <book isbn="9788900000024">도시의 지진</book>
+    <borrowed>2026-12-03</borrowed>
+    <late_days>2</late_days>
+  </loan>
+  <loan id="L-0003" member="00123">
+    <book>고양이와 픽셀</book>
+    <borrowed>2026-12-05</borrowed>
+    <returned>2026-12-06</returned>
+    <late_days>0</late_days>
+  </loan>
+</loans>

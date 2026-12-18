@@ -1,0 +1,38 @@
+{
+  "library": "가람 도서관",
+  "exported_at": "2026-12-18T09:00:00+09:00",
+  "loans": [
+    {
+      "loan_id": "L-0001",
+      "member_id": "00123",
+      "book": {
+        "title": "데이터 과학 입문",
+        "isbn": "9788900000017"
+      },
+      "borrowed_at": "2026-12-01",
+      "returned_at": "2026-12-10",
+      "late_days": 0
+    },
+    {
+      "loan_id": "L-0002",
+      "member_id": "04501",
+      "book": {
+        "title": "도시의 지진",
+        "isbn": "9788900000024"
+      },
+      "borrowed_at": "2026-12-03",
+      "returned_at": null,
+      "late_days": 2
+    },
+    {
+      "loan_id": "L-0003",
+      "member_id": "00123",
+      "book": {
+        "title": "고양이와 픽셀"
+      },
+      "borrowed_at": "2026-12-05",
+      "returned_at": "2026-12-06",
+      "late_days": 0
+    }
+  ]
+}

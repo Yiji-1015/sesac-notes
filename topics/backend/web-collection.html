@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>웹 수집 | 부트캠프 학습 노트</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../topics/steps.css">
+</head>
+<body>
+  <main class="container wide">
+    <a class="back" href="../../index.html">← 목록으로</a>
+    <header class="note-header">
+      <span class="tag llm">백엔드</span>
+      <h1>웹 수집: Crawling과 Scraping</h1>
+      <div class="meta">백엔드 &gt; 데이터 수집</div>
+    </header>
+    <article class="note">
+      <h2 id="what">💡 한 문장으로</h2>
+      <p class="one-line">웹 수집은 링크를 따라 <b>쪽을 찾아가는 일(Crawling)</b>과 쪽의 HTML에서 <b>값을 꺼내는 일(Scraping)</b>이에요. robots.txt와 이용 조건을 먼저 확인하고, 원본 HTML을 남기고, CSS Selector로 고른 값이 비어 있지 않은지 확인해요.</p>
+      <h2 id="why">🤔 왜 필요할까?</h2>
+      <p>공개 API가 없으면 웹페이지에서 직접 값을 모아요. 하는 일은 두 가지예요.</p>
+<table><tr><th></th><th>Web Crawling (찾아가기)</th><th>Web Scraping (꺼내기)</th></tr><tr><td>묻는 것</td><td>어떤 쪽을 더 방문할까?</td><td>이 쪽에서 어떤 값을 꺼낼까?</td></tr><tr><td>하는 일</td><td>시작 주소(seed)에서 링크를 찾아 다음 방문 대상에 넣기를 반복</td><td>HTML을 해석해 제목, 날짜, 본문 같은 값을 골라내기</td></tr><tr><td>결과</td><td>주소 목록, 받은 HTML</td><td>JSON, CSV 같은 표</td></tr><tr><td>도구 예</td><td>requests + 대기열, Scrapy</td><td>BeautifulSoup의 <code>select()</code></td></tr></table>
+<p>둘은 한 프로그램 안에서 같이 돌아요. 링크를 꺼내는 Scraping이 Crawling의 재료가 되거든요. 이 쪽은 이 PC 안에 띄운 가상의 가람 도서관 누리집(<code>examples/web_collect/fake_site.py</code>)에서 공지를 모아요. 공지 목록 쪽을 받으면 이런 글자가 와요.</p>
+<div class="out" data-out="raw"></div>
+<p>값이 화면 구조 사이에 섞여 있어요. 그래서 웹 수집은 <b>어디까지 가져가도 되는지</b> 확인하고, 구조에서 값을 정확히 <b>골라내고</b>, 링크를 <b>따라가는 범위</b>를 정하는 일이에요. 사이트가 화면을 바꾸면 고르는 방법도 다시 맞춰야 해서, 같은 데이터를 주는 API가 있으면 그쪽을 먼저 써요.</p>
+      <h2 id="whole">🗺️ 통째로 한 번</h2>
+      <p>상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div><div class="out" data-out="final"></div>
+      <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <div class="scrolly">
+        <div class="steps">
+          <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① 수집 규칙 먼저 읽기</h3><p class="does">사이트의 robots.txt로 자동 수집이 허용된 경로와 요청 간격을 확인해요.</p><p><b>robots.txt</b>는 사이트 맨 위(<code>/robots.txt</code>)에 두는 자동 방문 규칙이에요(RFC 9309). 어떤 프로그램(<code>User-agent</code>)이 어떤 경로를 가면 안 되는지(<code>Disallow</code>) 적어요. 다만 이건 <b>자동 접근 지침</b>이지 저작권 허락이 아니에요. 이용약관, 저작권, 개인정보는 따로 확인해요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>RobotFileParser(url).read()</code></td><td>robots.txt를 받아 해석 (표준 라이브러리)</td></tr><tr><td><code>robots.can_fetch(AGENT, url)</code></td><td>이 이름의 프로그램이 이 주소를 받아도 되는지</td></tr><tr><td><code>robots.crawl_delay(AGENT)</code></td><td>요청 간격(초). 규칙에 없으면 None</td></tr><tr><td><code>AGENT = &quot;GaramNoteBot/1.0&quot;</code></td><td>요청에 붙일 내 프로그램 이름. 누가 보냈는지 사이트가 알 수 있게</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s1"></div></section><section class="step" data-step="2" id="s2"><span class="label">코드의 ② 부분</span><h3>② HTML을 받아 그대로 저장하기</h3><p class="does">쪽을 받아 HTML 원본을 파일로 남겨요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>requests.get(url, headers={&quot;User-Agent&quot;: AGENT}, timeout=(3, 5))</code></td><td>내 프로그램 이름을 밝히고, 제한 시간을 둬요</td></tr><tr><td><code>r.raise_for_status()</code></td><td>4xx, 5xx면 예외</td></tr><tr><td><code>raw.write_bytes(resp.content)</code></td><td>받은 바이트 그대로 저장</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s2"></div></section><section class="step" data-step="3" id="s3"><span class="label">코드의 ③ 부분</span><h3>③ CSS Selector로 값 꺼내기</h3><p class="does">HTML을 태그 나무(DOM)로 해석하고, CSS Selector로 필요한 요소를 골라 글자를 꺼내요.</p><p>HTML은 태그 안에 태그가 들어간 구조예요. 해석기(parser)는 이걸 나무 모양의 객체(<b>DOM</b>, Document Object Model)로 만들어요. <b>CSS Selector</b>는 그 나무에서 원하는 요소를 가리키는 짧은 패턴이에요. 원래 화면을 꾸밀 때 쓰는 문법이라, 브라우저 개발자 도구(F12)의 Elements 탭에서 본 태그와 class를 그대로 옮기면 돼요.</p><table><tr><th>Selector</th><th>고르는 것</th></tr><tr><td><code>li</code></td><td>모든 <code>&lt;li&gt;</code></td></tr><tr><td><code>li.notice</code></td><td>class가 <code>notice</code>인 <code>&lt;li&gt;</code></td></tr><tr><td><code>#posts</code></td><td>id가 <code>posts</code>인 요소</td></tr><tr><td><code>ul.notice-list li</code></td><td><code>ul.notice-list</code> 안에 있는 <code>&lt;li&gt;</code> (띄어쓰기 = 안쪽)</td></tr><tr><td><code>a[href]</code></td><td><code>href</code> 속성이 있는 <code>&lt;a&gt;</code></td></tr></table><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>BeautifulSoup(html, &quot;html.parser&quot;)</code></td><td>HTML을 DOM으로 (파이썬 내장 해석기 사용)</td></tr><tr><td><code>soup.select(sel)</code></td><td>맞는 요소 목록. 없으면 빈 목록</td></tr><tr><td><code>li.select_one(sel)</code></td><td>맞는 첫 요소. 없으면 None</td></tr><tr><td><code>a.get_text(strip=True)</code></td><td>태그를 뺀 글자, 앞뒤 공백 제거</td></tr><tr><td><code>a[&quot;href&quot;]</code></td><td>속성 값</td></tr></table><details class="try"><summary>🔁 바꿔 보기: 선택자를 한 글자 틀리면?</summary><p class="hint">먼저 예상해 보고 펼쳐 보세요.</p><div class="out" data-out="try_sel"></div></details><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s3"></div></section><section class="step" data-step="4" id="s4"><span class="label">코드의 ④ 부분</span><h3>④ 상대 주소를 절대 주소로</h3><p class="does">HTML 속 상대 주소를 지금 쪽 주소에 붙여 완전한 주소로 만들어요.</p><p>HTML의 링크는 <code>/notices/101</code>, <code>?page=2</code>, <code>../notices</code>처럼 <b>지금 쪽을 기준으로 한 상대 주소</b>가 많아요. 그대로 요청하면 실패해요. 브라우저가 하는 것처럼 기준 주소와 합쳐야 해요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>urljoin(base, href)</code></td><td>기준 주소 <code>base</code>에서 <code>href</code>로 가면 어디인지 (표준 라이브러리 urllib.parse)</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s4"></div></section><section class="step" data-step="5" id="s5"><span class="label">코드의 ⑤ 부분</span><h3>⑤ 링크를 따라 찾아가기 (Crawling)</h3><p class="does">시작 쪽에서 링크를 찾아 대기열에 넣고, 같은 사이트 안에서 규칙을 지키며 차례로 방문해요.</p><p>Crawling은 "방문할 주소 대기열"과 "이미 본 주소 목록"으로 돌아요. 꺼내서 받고, 그 쪽의 링크를 대기열에 넣고, 다시 꺼내고. 범위(같은 사이트), 규칙(robots.txt), 간격, 최대 쪽 수를 정하지 않으면 끝없이 퍼져 나가요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>deque([seed])</code></td><td>앞에서 꺼내고 뒤에 넣는 대기열. 가까운 쪽부터 방문해요</td></tr><tr><td><code>seen</code></td><td>한 번 넣은 주소는 다시 넣지 않아요 (같은 쪽 반복 방지)</td></tr><tr><td><code>urlparse(nxt).netloc != urlparse(seed).netloc</code></td><td>주소의 사이트 부분이 다르면 바깥 사이트</td></tr><tr><td><code>max_pages=12</code></td><td>최대 쪽 수 (예시 설정)</td></tr><tr><td><code>when[&quot;datetime&quot;] if when else None</code></td><td>날짜 요소가 없는 쪽도 멈추지 않게</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s5"></div></section><section class="step" data-step="6" id="s6"><span class="label">코드의 ⑥ 부분</span><h3>⑥ 화면에는 보이는데 HTML에는 없을 때</h3><p class="does">브라우저에서는 보이는데 받은 HTML에는 없는 값의 출처를 찾아요.</p><p>요즘 사이트는 처음에 빈 틀만 보내고, 브라우저가 JavaScript로 데이터를 받아 화면을 채우는 경우가 많아요(Client-side Rendering). requests는 JavaScript를 실행하지 않아서 빈 틀만 받아요. 방법은 둘이에요. 화면을 채우는 <b>데이터 주소를 찾아 직접 받거나</b>, 진짜 브라우저를 프로그램으로 움직이는 도구(Selenium, Playwright)를 써요. 앞의 것이 가볍고 결과도 깔끔해요.</p><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>re.search(r&#x27;fetch\(&quot;([^&quot;]+)&quot;\)&#x27;, board_html)</code></td><td>script 안에서 <code>fetch("…")</code>의 주소 부분만. 실제로는 F12 Network 탭에서 찾아요</td></tr></table><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s6"></div></section>
+        </div>
+        <aside class="codepanel" id="panel">
+          <div class="bar"><span class="file">examples/web_collect/scrape.py</span><span id="pills"></span><button class="pill" id="showall" type="button">전체 보기</button></div>
+          <div class="now" id="now"></div>
+          <div class="legend"><i style="background:#3ddc84"></i>이 단계에서 추가된 줄<i style="background:rgba(255,255,255,.35)"></i>앞 단계에서 만든 줄</div>
+          <div class="codewrap"><pre class="code" id="code"></pre></div>
+        </aside>
+      </div>
+      <h2 id="practice">🛠️ 실제로 할 때</h2>
+      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>수집 전 검토</td><td>대상 주소, 이용약관과 재사용 조건, robots.txt, 저작권과 출처, 개인정보, 요청량을 수집 <b>전에</b> 적어 둬요. 로그인이 필요하거나 차단된 곳을 우회하지 않아요.</td></tr><tr><td>요청량</td><td>요청 사이에 간격을 두고(<code>Crawl-delay</code>가 있으면 따르고), 쪽 수에 상한을 둬요. 여러 사람이 동시에 같은 사이트를 긁지 않아요.</td></tr><tr><td>화면이 바뀌면</td><td>선택자는 사이트 구조에 묶여 있어서 화면 개편 한 번에 조용히 0건이 돼요. 꺼낸 건수와 빈 값 수를 매번 확인하고, 원본 HTML을 남겨 다시 꺼낼 수 있게 해요.</td></tr><tr><td>파일 받기</td><td>웹에서 CSV, ZIP 같은 파일을 받을 때도 같은 원칙이에요. 받은 바이트를 그대로 저장하고, 앞 바이트로 형식을 확인하고(ZIP은 <code>PK</code>, <a href="data-formats.html">데이터 형식</a>), 출처 주소와 받은 시각을 기록해요.</td></tr><tr><td>큰 규모</td><td>여러 사이트, 수만 쪽 규모면 Scrapy 같은 Crawling 도구가 대기열, 간격, 재시도, 중복 제거를 맡아요.</td></tr><tr><td>브라우저 자동화</td><td>JavaScript로 그리는 쪽에서 데이터 주소를 쓸 수 없으면 Playwright, Selenium으로 실제 브라우저를 띄워 읽어요. 무겁고 느려서 마지막 수단이에요.</td></tr></table>
+      <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
+      <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr><tr><td>①</td><td><code>RobotFileParser.read()</code>, <code>can_fetch()</code>, <code>crawl_delay()</code></td><td>robots.txt 해석 (urllib.robotparser)</td></tr><tr><td>②</td><td><code>requests.get(headers=, timeout=)</code>, <code>raise_for_status()</code></td><td>HTML 받기</td></tr><tr><td>③</td><td><code>BeautifulSoup(html, "html.parser")</code>, <code>select()</code>, <code>select_one()</code>, <code>get_text(strip=True)</code></td><td>DOM 해석, CSS Selector (beautifulsoup4)</td></tr><tr><td>④⑤</td><td><code>urljoin()</code>, <code>urlparse().netloc</code>, <code>collections.deque</code></td><td>주소 합치기, 사이트 비교, 대기열</td></tr><tr><td>⑥</td><td><code>re.search()</code>, <code>Response.json()</code></td><td>데이터 주소 찾기, JSON 받기</td></tr></table>
+      <p><code>fetch</code>, <code>crawl</code>은 이 파일 안에서 정의한 함수예요. 상대 사이트는 같은 폴더의 <code>fake_site.py</code>(표준 라이브러리 <code>http.server</code>)예요.</p>
+      <h2 id="next">이어서 볼 주제</h2>
+      <table><tr><th>주제</th><th>연결</th></tr><tr><td><a href="api-collection.html">API로 수집하기</a></td><td>데이터 주소를 찾았다면 그다음</td></tr><tr><td><a href="document-reading.html">문서 읽기</a></td><td>HTML에서 본문만 꺼내고 잡음 정리하기</td></tr><tr><td><a href="collection-pipeline.html">수집 파이프라인</a></td><td>웹, API, 파일 수집을 한 번에 기록하기</td></tr></table>
+      <h2>원본 자료</h2>
+      <ul><li>다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition &amp; Collection 중 Web Crawling과 Scraping, 이용 조건 확인, robots.txt, DOM, CSS Selector, BeautifulSoup, 정적 HTML과 동적 렌더링, 파일 받기</li><li>상대 사이트: <code>examples/web_collect/fake_site.py</code> (이 노트용으로 만든 가상의 가람 도서관 누리집, 이 PC 안에서만 열림). 수업에서는 nginx 기본 페이지 HTML을 썼어요</li><li>결과 값: <code>tools/pages/web_collection.py</code>가 코드를 실제로 실행해 만든 <code>topics/backend/web-collection-data.js</code>. 포트 번호는 실행마다 달라서 가렸어요</li><li>공식 문서: <a href="https://www.crummy.com/software/BeautifulSoup/bs4/doc/" target="_blank">Beautiful Soup</a>, <a href="https://docs.python.org/3/library/urllib.robotparser.html" target="_blank">urllib.robotparser</a>, <a href="https://www.rfc-editor.org/rfc/rfc9309" target="_blank">RFC 9309 (robots.txt)</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors" target="_blank">MDN CSS Selectors</a>, <a href="https://docs.scrapy.org/en/latest/topics/spiders.html" target="_blank">Scrapy Spiders</a></li><li>실행 환경: <span id="env"></span></li></ul>
+    </article>
+  </main>
+  <script src="../../glossary.js"></script>
+  <script src="../../note.js"></script>
+  <script src="web-collection-data.js"></script>
+  <script src="../../topics/steps.js"></script>
+
+</body>
+</html>

@@ -75,6 +75,12 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 - [PostgreSQL 입문](https://yiji-1015.github.io/sesac-notes/topics/backend/postgres.html): PostgreSQL 기초: 지식을 테이블에 저장하고 꺼내기
 - [FastAPI와 PostgreSQL 연동](https://yiji-1015.github.io/sesac-notes/topics/backend/fastapi-postgres.html): FastAPI와 PostgreSQL 연동: API 요청을 DB 행으로
 
+### 🛠️ 백엔드 > 📘 수업에서 배운 것 > 데이터 수집
+- [데이터 형식](https://yiji-1015.github.io/sesac-notes/topics/backend/data-formats.html): 데이터 형식: 파일을 열어 구조 확인하기
+- [API로 수집하기](https://yiji-1015.github.io/sesac-notes/topics/backend/api-collection.html): API로 수집하기: 요청, 확인, 원본 저장, 재시도
+- [웹 수집](https://yiji-1015.github.io/sesac-notes/topics/backend/web-collection.html): 웹 수집: Crawling과 Scraping
+- [수집 파이프라인](https://yiji-1015.github.io/sesac-notes/topics/backend/collection-pipeline.html): 수집 파이프라인: 여러 출처를 모으고 기록하기
+
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > LLM 활용
 - [Prompt와 Context Engineering](https://yiji-1015.github.io/sesac-notes/topics/backend/prompt-contract.html): Prompt와 출력 계약: 모델의 답을 믿을 수 있게 만들기
 - [LLM API 클라이언트](https://yiji-1015.github.io/sesac-notes/topics/backend/llm-client.html): LLM API 클라이언트: 모델을 안전하게 부르기

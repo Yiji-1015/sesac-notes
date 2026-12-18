@@ -1,0 +1,21 @@
+[
+  {"term":"정형 데이터","aliases":["Structured Data","정형"],"full":"Structured Data","short":"모든 행이 같은 열을 가진 표 모양의 데이터예요. CSV, Excel 표, DB 테이블이 여기에 들어가요.","day":33,"key":true},
+  {"term":"반정형 데이터","aliases":["Semi-structured Data","반정형"],"full":"Semi-structured Data","short":"키나 태그로 구조를 적지만 기록마다 모양이 조금씩 달라도 되는 데이터예요. JSON, XML, HTML이 대표적이에요.","day":33,"key":true},
+  {"term":"비정형 데이터","aliases":["Unstructured Data","비정형"],"full":"Unstructured Data","short":"정해진 칸이 없는 데이터예요. 이미지, 소리, 영상, 문서 본문처럼 읽으면 숫자 배열이나 글이 돼요.","day":33,"key":false},
+  {"term":"매직 넘버","aliases":["Magic Number","파일 시그니처","File Signature"],"full":"Magic Number","short":"파일 맨 앞에 두는 정해진 바이트예요. PNG는 \\x89PNG, PDF는 %PDF, ZIP은 PK로 시작해서 확장자가 틀려도 형식을 알 수 있어요.","day":33,"key":false},
+  {"term":"XML","aliases":["eXtensible Markup Language"],"full":"eXtensible Markup Language","short":"<태그>글자</태그>를 겹쳐 써서 구조를 적는 글자 형식이에요. 값은 태그 안의 글자나 속성에 들어가고 자료형 정보는 없어요.","day":33,"key":false},
+  {"term":"GeoJSON","aliases":["RFC 7946"],"full":"GeoJSON","short":"위치와 모양(점, 선, 면)을 담는 JSON 규격이에요. 좌표를 [경도, 위도] 순서로 적어요.","day":33,"key":false},
+  {"term":"Endpoint","aliases":["엔드포인트","API Endpoint"],"full":"Endpoint","short":"API 주소에서 어떤 자원을 요청하는지 가리키는 경로예요. 예: /fdsnws/event/1/query","day":33,"key":false},
+  {"term":"Pagination","aliases":["페이지네이션","쪽 나누기","limit/offset"],"full":"Pagination","short":"한 번에 다 주지 않는 결과를 여러 쪽으로 나눠 받는 방법이에요. limit(한 쪽 건수)과 offset(건너뛸 수), 쪽 번호, cursor 방식이 있어요. 쪽마다 정렬 기준이 같아야 빠짐과 겹침이 없어요.","day":33,"key":true},
+  {"term":"원본 데이터","aliases":["Raw Data","원천 데이터","raw"],"full":"Raw Data","short":"받은 그대로, 해석하거나 고치기 전의 데이터예요. 덮어쓰지 않고 보관해야 읽는 방법을 고쳤을 때 다시 시작할 수 있어요.","day":33,"key":true},
+  {"term":"Web Crawling","aliases":["Crawling","크롤링","Crawler"],"full":"Web Crawling","short":"시작 주소에서 링크를 찾아 다음 방문 대상에 넣기를 반복하며 웹 쪽들을 찾아가는 일이에요. 범위, 규칙, 간격, 최대 쪽 수를 정해요.","day":33,"key":true},
+  {"term":"Web Scraping","aliases":["Scraping","스크래핑"],"full":"Web Scraping","short":"받은 웹 쪽의 HTML에서 제목, 날짜, 본문 같은 필요한 값을 골라 꺼내는 일이에요.","day":33,"key":true},
+  {"term":"robots.txt","aliases":["Robots Exclusion Protocol","RFC 9309","Crawl-delay"],"full":"robots.txt","short":"사이트 맨 위에 두는 자동 방문 규칙 파일이에요. 어떤 프로그램이 어떤 경로를 가면 안 되는지 적어요. 저작권 허락은 아니에요.","day":33,"key":false},
+  {"term":"DOM","aliases":["Document Object Model"],"full":"Document Object Model","short":"HTML을 태그가 겹친 나무 모양 객체로 바꾼 것이에요. 브라우저와 BeautifulSoup이 이 나무에서 요소를 찾아요.","day":33,"key":false},
+  {"term":"CSS Selector","aliases":["선택자","select()","select_one()"],"full":"CSS Selector","short":"DOM에서 원하는 요소를 가리키는 짧은 패턴이에요. li.notice(class), #posts(id), ul li(안쪽), a[href](속성)처럼 써요.","day":33,"key":false},
+  {"term":"Client-side Rendering","aliases":["동적 렌더링","CSR","JavaScript 렌더링"],"full":"Client-side Rendering","short":"서버는 빈 틀만 보내고 브라우저가 JavaScript로 데이터를 받아 화면을 채우는 방식이에요. requests로 받은 HTML에는 값이 없어서, 화면을 채우는 데이터 주소를 찾아 직접 받아요.","day":33,"key":false},
+  {"term":"Manifest","aliases":["manifest.json","수집 기록","실행 기록"],"full":"Manifest","short":"한 번의 실행에서 출처마다 상태, 건수, 원본 경로, 지문을 같은 모양으로 적은 목록이에요. 다음 단계는 이 파일을 보고 무엇을 써도 되는지 정해요.","day":33,"key":true},
+  {"term":"Incremental Load","aliases":["증분 수집","증분 적재","Full Load","전체 적재"],"full":"Incremental Load","short":"매번 전부 다시 받는(Full Load) 대신, 지난번 이후 새로 생기거나 바뀐 것만 받는 방식이에요.","day":33,"key":false},
+  {"term":"Watermark","aliases":["워터마크","checkpoint"],"full":"Watermark","short":"증분 수집에서 지난번에 어디까지 받았는지 남겨 두는 기준값이에요. 보통 마지막 생성 시각이나 수정 시각이에요.","day":33,"key":false},
+  {"term":"이항검정","aliases":["Binomial Test","binomtest","단측 검정","One-sided Test"],"full":"Binomial Test","short":"n번 중 k번이 나왔을 때 진짜 비율이 기준과 다른지 보는 검정이에요. 한쪽(예: 기준보다 큰가)만 궁금하면 단측으로 봐요.","day":33,"key":false}
+]

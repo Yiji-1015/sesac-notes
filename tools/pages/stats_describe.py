@@ -140,6 +140,28 @@ outs["s6"] = S.table("⑥ 95% 신뢰구간이 진짜 평균을 담은 비율 (2,
                      [f"n = 5에서 z로 만든 \"95%\" 구간은 실제로 {cv[(5, False)]:.0%}만 맞아요. 표준편차까지 표본으로 짐작하니 더 흔들리는데, z는 그걸 모르고 구간을 좁게 잡아요. t분포는 그만큼 꼬리가 두꺼워서 더 넓게 잡아요.",
                       f"t로 만들어도 n = 5에서는 {cv[(5, True)]:.0%}로 95%에 못 미쳐요. t분포는 모집단이 정규분포라고 가정하는데, 이 모집단은 오른쪽 꼬리가 길어서예요. n이 커지면 둘 다 95%에 가까워져요.",
                       f"우리 100건의 평균 처리 시간에 대한 95% 신뢰구간은 {lo:,.0f}~{hi:,.0f}ms예요. \"이 방법으로 구간을 만들면 100번 중 95번은 진짜 평균을 담는다\"는 뜻이지, \"진짜 평균이 이 안에 있을 확률이 95%\"는 아니에요(진짜 평균은 정해진 하나의 값이라)."])
+
+# 덧붙임: 빈 값 처리와 나누는 수(ddof). 응답 시간 9건 + 재지 못한 1건 (이 노트용 가상의 값)
+ms9 = pd.Series([180, 190, 200, 210, 220, 230, 240, 260, 900, None], dtype="float64")
+na_rows = [["pandas <code>s.mean()</code>", f"{ms9.mean():.1f}", "빈 값을 빼고 9건으로 (기본 skipna=True)"],
+           ["pandas <code>s.mean(skipna=False)</code>", f"{ms9.mean(skipna=False)}", "빈 값이 있으면 결과도 빈 값"],
+           ["numpy <code>np.mean(a)</code>", f"{np.mean(ms9.to_numpy())}", "빈 값이 있으면 nan (R의 <code>mean(x)</code>도 NA)"],
+           ["numpy <code>np.nanmean(a)</code>", f"{np.nanmean(ms9.to_numpy()):.1f}", "빈 값을 빼고 (R의 <code>mean(x, na.rm = TRUE)</code>)"],
+           ["<code>len(s)</code>, <code>s.count()</code>", f"{len(ms9)}, {ms9.count()}", "행 수와 값이 있는 수. 보고에는 실제로 쓴 건수(분모)를 적어요"],
+           ["pandas <code>s.std()</code>", f"{ms9.std():.1f}", "n − 1로 나눔 (R <code>sd()</code>, SPSS와 같아요)"],
+           ["numpy <code>np.nanstd(a)</code>", f"{np.nanstd(ms9.to_numpy()):.1f}", "n으로 나눔. <code>ddof=1</code>을 줘야 위와 같아요"]]
+S.claim(np.isnan(ms9.mean(skipna=False)) and ms9.count() == 9 and ms9.std() > np.nanstd(ms9.to_numpy()), "빈 값과 ddof")
+outs["try_na"] = S.table("응답 시간 9건 + 재지 못한 1건(빈 값)을 도구마다 요약하면", ["계산", "결과", "뜻"], na_rows,
+                         ["같은 자료인데 도구와 설정에 따라 평균이 나오기도, 빈 값이 되기도 하고, 표준편차도 달라져요. 도구끼리 결과를 맞추려면 <b>어떤 행을 썼는지, 빈 값을 어떻게 했는지, n과 n − 1 중 무엇으로 나눴는지</b>를 같이 적어요."])
+
+# 덧붙임: 같은 비율, 다른 n의 신뢰구간
+prop_rows = []
+for k_, n_ in [(1, 9), (10, 90), (100, 900)]:
+    ci_ = stats.binomtest(k_, n_).proportion_ci(confidence_level=0.95, method="wilson")
+    prop_rows.append([f"{k_}/{n_}", f"{k_ / n_:.2%}", f"{ci_.low:.1%} ~ {ci_.high:.1%}", f"{(ci_.high - ci_.low) * 100:.1f}%p"])
+S.claim(float(prop_rows[0][3][:-2]) > 4 * float(prop_rows[2][3][:-2]) / 1.5, "같은 비율이라도 n이 작으면 구간이 훨씬 넓다")
+outs["try_prop"] = S.table("300ms를 넘은 비율이 모두 11.11%일 때 95% 신뢰구간 (Wilson)", ["넘은 수/전체", "비율", "95% 신뢰구간", "폭"], prop_rows,
+                           [f"점추정은 셋 다 같지만, 9건으로는 진짜 비율이 {prop_rows[0][2]} 어디쯤이라는 것밖에 말할 수 없어요. 비율을 보고할 때는 분모(건수)와 구간을 같이 적어요."])
 rng2 = np.random.default_rng(1)
 fig, ax = plt.subplots(figsize=(8.6, 3.6))
 miss_n = 0
@@ -184,6 +206,7 @@ steps = [
            "<p><b>퍼짐</b>: 분산은 평균에서 떨어진 거리의 제곱 평균, 표준편차는 그 제곱근이라 원래 단위(ms)예요. 표본으로 계산할 때는 n − 1로 나눠요(평균을 표본에서 이미 한 번 정했으니 자유롭게 움직이는 값이 하나 줄어서). 사분위 범위는 가운데 50%의 폭이에요. 변동계수(표준편차 ÷ 평균)는 단위가 다른 것끼리 퍼짐을 비교할 때 써요.</p>"
            "<p><b>모양</b>: <b>왜도</b>는 치우침이에요. 양수면 오른쪽 꼬리가 길어요(평균 > 중앙값). <b>첨도</b>는 꼬리의 두께예요. 여기서는 정규분포를 0으로 둔 값이라, 양수면 튀는 값이 정규분포보다 자주 나와요.</p>"
            + K.out("s2") + K.out("s2m")
+           + K.try_("빈 값이 하나 섞이면 도구마다 결과가 같을까?", "try_na")
            + K.code_table([("stats.trim_mean(t, 0.1)", "위아래 10%씩 빼고 평균"), ("t.var()", "pandas는 기본으로 n − 1로 나눠요 (numpy는 n)"), ("stats.skew, stats.kurtosis", "왜도, 첨도 (정규분포 = 0)"),
                            ("stats.gmean, stats.hmean", "기하평균, 조화평균")]), None),
     K.step(3, "확률로 읽기: 조건부 확률, 독립, 분포", "실패 비율을 우선순위별로 나눠 보고, 재시도 횟수가 흔히 쓰는 분포(포아송)를 따르는지 확인해요.",
@@ -208,6 +231,8 @@ steps = [
            "<p>하나의 값으로 짐작하는 게 <b>점추정</b>(표본 평균), 범위로 짐작하는 게 <b>구간추정</b>이에요. 평균의 95% <b>신뢰구간</b>은 <code>표본 평균 ± (기준값) × 표준오차</code>예요. 기준값은 정규분포면 1.96이고, 모집단 표준편차를 모르고 표본으로 짐작할 때는 그보다 큰 t분포의 값을 써요(n = 5면 2.78, n = 30이면 2.05).</p>"
            + K.out("s6") + K.out("f_ci")
            + "<p>분산에 대한 신뢰구간은 χ²분포로 만들어요. 그리고 구간을 반으로 좁히려면 ⑤처럼 표본이 4배 필요해요.</p>"
+           + "<p><b>비율</b>(실패율, 기준 초과율)도 같은 생각으로 구간을 만들어요. 비율 p̂의 표준오차는 √(p̂(1 − p̂) ÷ n)이라 n이 작을수록 넓어요. 건수가 적거나 비율이 0이나 1에 가까우면 이 식이 틀어져서 Wilson 구간을 많이 써요.</p>"
+           + K.try_("같은 11.11%가 1/9, 10/90, 100/900에서 나왔다면?", "try_prop", after=K.code_table([("stats.binomtest(k, n).proportion_ci(method=\"wilson\")", "k/n 비율의 95% 신뢰구간 (scipy)")]))
            + K.code_table([("stats.t.ppf((1 + level) / 2, n - 1)", "자유도 n − 1인 t분포에서 위쪽 2.5% 지점"), ("lo <= true_mean <= hi", "진짜 평균을 담았나 (실제 분석에서는 모르는 값)")]), "s6"),
 ]
 practice = [("데이터가 깨끗하지 않다", "실무에서 데이터는 절대 깨끗하지 않고, 분석 시간의 대부분이 정리에 들어가요. 빈 칸, 단위, 중복, 이상한 값을 먼저 세어 보고 기록해요(①)."),
