@@ -24,8 +24,16 @@
 
       <h2 id="why">🤔 왜 나눠야 할까?</h2>
       <p>RAG는 질문이 오면 관련 글을 찾아서 LLM에게 근거로 붙여 주는 방식이에요. 여기서 검색은 "질문과 가장 비슷한 텍스트를 찾는 일"이고, 비슷한지는 보통 텍스트를 숫자 목록(<b>벡터</b>)으로 바꿔서 비교해요.</p>
-      <p>이 쪽의 입력은 가상의 「가람 도서관」 안내문 7개에서 본문만 꺼내 정리해 둔 글이에요(<code>out/units.json</code>). 글마다 어느 파일의 어디에서 나왔는지(<code>file</code>, <code>where</code>)와 정리된 본문(<code>clean</code>)이 있어요. 파일에서 글을 꺼내는 과정은 <a href="document-reading.html">문서 읽기</a>에서 다뤄요.</p>
+      <p>이 쪽의 입력은 가상의 「가람 도서관」 안내문 7개에서 본문만 꺼내 정리해 둔 글이에요(<code>out/units.json</code>). 파일 하나에 글 7건이 목록으로 들어 있고, 한 건은 이렇게 생겼어요.</p>
+      <div class="out"><div class="ttl">▶ units.json의 글 한 건 (notice.txt)</div><pre><code>{
+  "file": "notice.txt",
+  "where": "전체",
+  "raw": "겨울방학 운영 안내\n\n겨울방학 동안 열람실은 …",
+  "clean": "겨울방학 운영 안내\n\n겨울방학 동안 열람실은 오후 6시에 닫습니다.\n도서관 휴관일은 매주 월요일입니다.\n방학 중에도 대출과 반납은 평소와 같습니다."
+}</code></pre></div>
+      <p><code>file</code>은 원래 파일 이름, <code>where</code>는 그 파일 안의 위치(PDF면 쪽 번호), <code>clean</code>은 정리를 마친 본문이에요. 이 쪽에서 나누는 건 <code>clean</code>뿐이고, 정리하기 전 원문 <code>raw</code>는 쓰지 않아요. 글 7건은 다음과 같아요.</p>
       <table id="w-units"></table>
+      <p>파일에서 이런 글을 꺼내는 방법이 궁금하면 <a href="document-reading.html">문서 읽기</a>를 보면 되지만, 이 쪽을 읽는 데는 필요 없어요.</p>
       <p>그런데 찾아서 넘기는 <b>단위</b>를 이 글 통째로 하면 문제가 세 가지 생겨요. 이 중 <code>guide.md</code>로 확인해 볼게요.</p>
       <div class="out" id="w-doc"></div>
       <p>이 글은 <code>##</code> 제목 세 개로 <b>대출과 반납, 열람실, 분실과 훼손</b>이라는 세 가지 주제를 다뤄요.</p>

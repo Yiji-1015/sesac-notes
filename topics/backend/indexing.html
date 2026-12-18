@@ -23,7 +23,18 @@
       <p class="one-line"><b>인덱싱</b>은 조각을 벡터와 함께 DB에 저장해서 <b>질문과 가까운 조각을 찾을 수 있게</b> 하고, <b>확인이 끝난 판만 검색에 보이게</b> 하는 단계예요.</p>
 
       <h2 id="why">🤔 왜 필요할까?</h2>
-      <p>입력은 가상의 「가람 도서관」 안내문을 검색할 조각으로 나눠 둔 12개예요(<code>out/chunks.json</code>). 조각마다 내용으로 만든 ID(<code>chunk_id</code>), 출처(<code>file</code>, <code>where</code>), 섹션 제목(<code>heading</code>), 본문(<code>body</code>)이 있어요. 나누는 과정은 <a href="chunking.html">Chunking</a>에서 다뤄요. 이걸 검색에 쓰려면 세 가지가 필요해요.</p>
+      <p>입력은 가상의 「가람 도서관」 안내문을 검색할 조각으로 나눠 둔 12개예요(<code>out/chunks.json</code>). 파일 하나에 조각 12건이 목록으로 들어 있고, 한 건은 이렇게 생겼어요.</p>
+      <div class="out"><div class="ttl">▶ chunks.json의 조각 한 건</div><pre><code>{
+  "chunk_id": "068063fe6b85",
+  "file": "guide.md",
+  "where": "전체",
+  "heading": "대출과 반납",
+  "char_start": 26,
+  "char_end": 114,
+  "tokens": 51,
+  "body": "한 사람은 한 번에 5권까지 빌릴 수 있습니다.\n대출 기간은 14일이며, 한 번 연장하면 7일이 늘어납니다.\n반납일을 넘기면 늦은 날수만큼 대출이 정지됩니다."
+}</code></pre></div>
+      <p>이 쪽에서 쓰는 건 다섯 개예요. 내용으로 만든 ID(<code>chunk_id</code>), 출처(<code>file</code>은 파일 이름, <code>where</code>는 파일 안의 위치), 섹션 제목(<code>heading</code>, 제목이 없는 글이면 <code>null</code>), 본문(<code>body</code>)이에요. 나머지(원문 안의 글자 위치, 토큰 수)는 쓰지 않아요. 글을 이런 조각으로 나누는 방법은 <a href="chunking.html">Chunking</a>에서 다루지만, 이 쪽을 읽는 데는 필요 없어요. 이 조각을 검색에 쓰려면 세 가지가 필요해요.</p>
 
       <h3>필요 1. 질문과 비슷한 조각을 찾기</h3>
       <p>질문과 비슷한지는 텍스트를 숫자 목록(<b>벡터</b>)으로 바꿔 거리를 재서 판단해요. 질문이 올 때마다 모든 조각의 벡터를 새로 만들면 느리니까, 조각의 벡터는 <b>미리 만들어 저장</b>해 두고 질문의 벡터만 그때 만들어요.</p>
