@@ -13618,7 +13618,7 @@ sniff는 이 파일 안에서 정의한 함수예요.
 
 | 주제 | 연결 |
 |---|---|
-| API로 수집하기 | JSON 응답을 받아 원본으로 저장하기 |
+| API로 수집하기 | JSON 응답을 받아 표로 만들기 |
 | 웹 수집 | HTML에서 값 꺼내기 |
 | 문서 읽기 | PDF, HTML, 스캔 문서에서 본문만 꺼내기 |
 
@@ -13636,47 +13636,44 @@ sniff는 이 파일 안에서 정의한 함수예요.
 
 ---
 
-## API로 수집하기: 요청, 확인, 원본 저장, 재시도
-_백엔드 > 데이터 수집_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/api-collection.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/api_collect/collect_api.py  /  실행 환경: Python 3.13.16, requests 2.34.2
+## API로 수집하기: 요청하고, 확인하고, 표로 만들기
+_백엔드 > 데이터 수집_  /  페이지: https://yiji-1015.github.io/sesac-notes/topics/backend/api-collection.html  /  예제 코드: https://github.com/Yiji-1015/sesac-notes/blob/main/examples/api_collect/collect_api.py  /  실행 환경: Python 3.13.5, requests 2.34.2, pandas 2.3.3
 
 
 ### 💡 한 문장으로
 
-공개 API에서 데이터를 받을 때는 요청이 성공했는지보다 받은 것이 원하던 데이터인지를 확인해요. 받은 그대로 원본을 남기고, 여러 쪽으로 나눠 받고, 다시 보낼 오류와 멈출 오류를 나눠요.
+공개 API는 정해진 주소에 조건을 붙여 요청하면 JSON으로 답해요. 상태 코드와 형식으로 데이터가 왔는지 확인하고, 여러 쪽을 이어 받아 표로 만들어요.
 
 ### 🤔 왜 필요할까?
 
-API(Application Programming Interface)는 프로그램이 다른 시스템의 데이터나 기능을 쓰는 약속이에요. 웹 API는 HTTP로 요청을 보내면 JSON 같은 형식으로 답해요. 데이터를 제공하는 곳에 공개 API가 있으면, 웹 화면을 긁는 것(웹 수집)보다 API를 먼저 써요. 형식이 정해져 있고 화면이 바뀌어도 그대로예요.
+API(Application Programming Interface)는 프로그램이 다른 시스템의 데이터나 기능을 쓰는 약속이에요. 웹 API는 정해진 주소로 HTTP 요청을 보내면 JSON 같은 형식으로 답해요. 데이터를 제공하는 곳에 공개 API가 있으면, 웹 화면을 긁는 것(웹 수집)보다 API를 먼저 써요. 형식이 정해져 있고, 화면 디자인이 바뀌어도 그대로예요.
 
-이 쪽은 실제 공개 API 대신, 같은 상황을 재현하는 연습 서버에 요청을 보내요. 그래야 장애나 요청 제한 같은 상황을 언제든 똑같이 다시 볼 수 있어요.
+이 쪽의 예제는 미국 지질조사국(USGS)의 지진 API예요. 실제 공개 API이고 키 없이 쓸 수 있어요. 하고 싶은 일은 2024년 1월 첫 주(1일~7일)에 난 규모 4.5 이상 지진을 모두 받아, 어느 지역에서 몇 번, 얼마나 크게 났는지 표로 만드는 것이에요. 요청을 하나 보내면 이런 답이 와요.
 
-**▶ 연습 서버가 재현하는 상황**
+**▶ 2024년 1월 첫 주의 규모 4.5 이상 지진을 3건만 요청하면 오는 JSON (첫 번째만 펼침)**
 
-| 요청 | 서버의 응답 | 실제로는 언제 |
-|---|---|---|
-| /v1/visits?date=2026-12-17 | 200, JSON 이용 기록 23건 | 정상 |
-| date=2026-12-25 | 204, 본문 없음 | 그날 데이터가 없음(휴관) |
-| date=2026-12-20 | 200, 그런데 본문이 HTML 안내문 | 점검 화면, 로그인 페이지, 프록시 오류 페이지 |
-| date=2026-12-18 | 첫 요청 503, 다음부터 200 | 서버 일시 장애 |
-| date=2026-12-21 | 첫 요청 429 + Retry-After: 1, 다음부터 200 | 요청이 너무 많음(Rate Limit) |
-| date=2026-12-19 | 1.5초 뒤에 응답 | 느린 서버, 끊긴 네트워크 |
-| /v1/members | X-Api-Key가 맞으면 200, 아니면 401 | 키가 필요한 API |
+```
+{
+"type": "FeatureCollection",
+"metadata": {"title": "USGS Earthquakes", "status": 200, "limit": 3, "offset": 1},
+"features": [
+{"type": "Feature", "id": "us6000m0w6",
+"properties": {"mag": 4.7, "place": "272 km N of Saipan, Northern Mariana Islands", "time": 1704069429096, … 키 23개 더},
+"geometry": {"type": "Point", "coordinates": [145.4596, 17.6625, 384.941]}},
+… 지진 2개 더
+]
+}
+```
 
-examples/api_collect/fake_server.py가 이 PC 안(127.0.0.1)에 띄우는 가상의 가람 도서관 API예요. 실제 공개 API(날씨, 지진, 공공데이터)도 같은 상황을 만들어요.
+응답에 대한 정보예요. 한 번에 limit=3건, offset=1번째부터 줬다는 것만 있고, 조건에 맞는 지진이 모두 몇 건인지는 없어요.
 
-요청은 requests.get 한 줄이면 보내져요. 어려운 건 받은 것이 정말 원하던 데이터인지 판단하는 일이에요. 상태 코드만 보면:
+실제 데이터는 features 목록 안에 있어요. 지진 하나가 Feature 하나예요.
 
-**▶ 상태 코드만 보고 판단하면**
+규모(mag), 장소(place), 시각(time)이 properties 안에 한 겹 더 들어 있어요(중첩). 시각은 1970-01-01부터 센 밀리초라서 이대로는 날짜로 읽을 수 없어요. 1704069429096은 2024-01-01 00:37(UTC)이에요.
 
-| 요청 | HTTP 상태 | 상태 코드만 보면 | 본문까지 보면 |
-|---|---|---|---|
-| date=2026-12-17 | 200 | 성공 | 성공, 23건 |
-| date=2026-12-20 | 200 | 성공 | 실패: 데이터가 아니라 점검 안내 HTML |
-| date=2026-12-25 | 204 | 성공 | 성공, 0건 |
+coordinates는 [경도, 위도, 깊이(km)] 순서예요. GeoJSON이라는 형식의 약속이에요(데이터 형식 ⑤).
 
-세 응답 모두 오류가 아니라서 raise_for_status()를 통과해요. 점검 안내를 데이터로 저장하면, 나중에 읽는 쪽에서야 문제가 드러나요.
-
-그래서 API 수집은 요청을 만들고, 응답을 확인하고, 받은 그대로 저장하고, 여러 번에 나눠 받고, 오류를 나누고, 키를 안전하게 다루는 일까지예요.
+바로 표가 되지는 않아요. 데이터는 features 안에, 값은 그 안의 properties 안에 들어 있고, 한 번에 일부만 오고, 시각은 숫자예요. 그리고 서버가 늘 이렇게 답해 주지도 않아요. 그래서 요청을 보내고, 데이터가 왔는지 확인하고, 여러 번에 나눠 받고, 표로 바꾸고, 오류가 나면 다시 할지 정해요.
 
 ### 🗺️ 통째로 한 번
 
@@ -13686,182 +13683,200 @@ examples/api_collect/fake_server.py가 이 PC 안(127.0.0.1)에 띄우는 가상
 
 | 단계 | 결과 |
 |---|---|
-| ② 판정 | 2026-12-17: success, 2026-12-25: empty, 2026-12-20: failed |
-| ③ 원본 | out/raw/visits_2026-12-17_room1_p1.json (526 바이트) |
-| ④ 여러 쪽 | 5번 요청해 23건, 겹침 없음 |
-| ⑤ 재시도 | 성공 2개, 바로 멈춤 1개, 실패 1개 |
-| ⑥ 인증 | 키 없이 401, 헤더로 200 |
+| ② 확인 | 정상: 3건, 규모 9 이상: 0건, 잘못된 조건: 오류 400, 점검 중: 데이터가 아님 |
+| ③ 여러 쪽 | 4번 요청해 178건, 겹침 없음 |
+| ④ 표 | Japan 62건, Indonesia 13건, Northern Mariana Islands 7건 … |
+| ⑤ 오류 | 다시 보내서 받음 2개, 바로 멈춤 1개, 끝내 못 받음 1개 |
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
 코드의 ① 부분
 
-#### ① 요청 만들기
+#### ① 요청 보내고 JSON 읽기
 
-주소(Base URL + Endpoint)와 조건(Query Parameter)으로 GET 요청을 보내요.
+주소(Base URL + Endpoint)와 조건(Query Parameter)으로 GET 요청을 보내고, 답으로 온 JSON을 dict로 읽어요.
 
-요청 주소는 세 부분이에요. Base URL(서버, 예: https://earthquake.usgs.gov), Endpoint(어떤 자원인지, 예: /fdsnws/event/1/query), Query Parameter(어떤 조건으로, 예: starttime=2014-01-01&minmagnitude=4). 조건 이름과 뜻은 API 문서에 있고, API마다 달라요.
+요청 주소는 세 부분이에요. Base URL(어느 서버인지: https://earthquake.usgs.gov), Endpoint(어떤 데이터인지: /fdsnws/event/1/query), Query Parameter(어떤 조건으로: starttime=2024-01-01&minmagnitude=4.5)예요. 조건 이름과 뜻은 API 문서에 있고, API마다 달라요. 이 API는 format=geojson을 줘야 JSON으로 답해요.
+
+답은 JSON 글자예요. r.json()으로 dict로 바꾸면, 문서에 적힌 데이터 자리(여기서는 features)에서 목록을 꺼낼 수 있어요.
 
 코드 읽기
 
 | 코드 | 뜻 |
 |---|---|
-| requests.get(url, params=params, timeout=(3, 5)) | params 사전을 ?키=값으로 붙여 GET 요청. 연결은 3초, 응답 읽기는 5초까지만 기다려요 |
+| requests.get(url, params=..., timeout=(3, 30)) | params 사전을 ?키=값으로 붙여 GET 요청. 연결은 3초, 응답 읽기는 30초까지만 기다려요 |
+| {**WEEK, "limit": 3} | WEEK 사전을 펼치고 키를 더한 새 사전. 같은 기간 조건을 여러 요청에서 다시 써요 |
 | r.json() | 본문(JSON 글자)을 dict로 |
-| fake_server.start() | 연습 서버를 이 PC에 띄우고 주소를 받아요. 실제로는 제공처 주소를 적어요 |
+| body["features"] | 이 API의 데이터 자리 |
 
-timeout을 주지 않으면 requests는 응답이 올 때까지 끝없이 기다려요. 수집 프로그램이 멈춘 채로 남지 않게 항상 줘요.
+timeout을 주지 않으면 requests는 응답이 올 때까지 끝없이 기다려요. 서버가 답하지 않으면 프로그램도 멈춘 채로 남아서, 항상 줘요.
 
 이 단계까지 실행하면
 
-**▶ ① 만든 요청과 첫 응답**
+**▶ ① 만든 요청과 읽은 JSON**
 
 ```
-r.url → http://127.0.0.1:포트/v1/visits?date=2026-12-17&room=%EC%A0%9C1%EC%97%B4%EB%9E%8C%EC%8B%A4&limit=3&offset=0&order=visit_id
+r.url → https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2024-01-01&endtime=2024-01-08&minmagnitude=4.5&limit=3&orderby=time-asc
 r.status_code → 200
-first['total'] → 5, len(first['items']) → 3
-first['items'][0] → {"visit_id": "V-1217-001", "room": "제1열람실", "seat": "B-23", "entered_at": "2026-12-17T12:39:00+09:00", "left_at": "2026-12-17T15:14:00+09:00"}
+list(body) → ['type', 'metadata', 'features', 'bbox']
+len(quakes) → 3, quakes[0]['properties']['mag'] → 4.7
 ```
 
-사전으로 준 조건이 ?키=값&…로 붙었어요. 한국어 제1열람실은 %EC%A0%9C1…로 바뀌었어요(퍼센트 인코딩). URL에는 영문, 숫자와 몇몇 기호만 쓸 수 있어서 requests가 대신 바꿔 줘요.
+사전으로 준 조건이 ?키=값&…로 붙었어요. 순서는 사전에 적은 대로예요. 값 안에 한국어나 공백 같은 글자가 있으면 requests가 %EC%A0… 같은 글자로 바꿔 줘요(퍼센트 인코딩).
 
-200은 서버가 요청을 처리했다는 뜻이에요(②에서 이것만으로는 부족함을 봐요).
+200은 서버가 요청을 처리했다는 뜻이에요. 받은 게 데이터인지는 ②에서 따로 봐요.
 
-조건에 맞는 기록은 모두 5건이고, limit=3이라서 이번 응답에는 3건만 왔어요. 나머지는 ④에서 받아요.
-
-기록 하나예요. left_at이 null이면 아직 나가지 않은 이용이에요.
+r.json()이 JSON 글자를 파이썬 dict로 바꿨어요. 데이터 자리는 features이고, 그 안으로 [0]['properties']['mag']처럼 한 겹씩 들어가 값을 꺼내요. bbox는 결과 전체가 든 범위(경도, 위도, 깊이의 최솟값과 최댓값)예요.
 
 코드의 ② 부분
 
-#### ② 응답 확인하기
+#### ② 데이터가 왔는지 확인하기
 
-상태 코드, 본문 형식, 구조, 건수를 차례로 보고 success, empty, failed로 판정해요.
+상태 코드와 Content-Type을 보고, 받은 것이 정말 데이터인지 판단해요.
 
-응답은 상태 코드(200, 404…), 헤더(Content-Type 등 부가 정보), 본문으로 이뤄져요. 상태 코드는 "서버가 요청을 어떻게 처리했나"일 뿐, 본문이 원하던 데이터인지는 따로 봐야 해요.
+응답은 세 부분이에요. 상태 코드(서버가 요청을 어떻게 처리했나: 200 성공, 400 잘못된 요청, 404 없음…), 헤더(부가 정보, 그중 Content-Type은 본문의 형식), 본문이에요. 상태 코드는 처리 결과일 뿐, 본문이 원하던 데이터인지는 알려 주지 않아요. 점검 화면이나 로그인 페이지도 200으로 올 수 있어요.
+
+연습 서버(fake_server.py)는 실제 API로는 마음대로 일으킬 수 없는 실패를 일부러 내는 작은 서버예요. 이 PC 안에서만 열려요.
 
 코드 읽기
 
 | 코드 | 뜻 |
 |---|---|
-| r.headers.get("Content-Type", "").split(";")[0] | application/json; charset=utf-8에서 앞부분만 |
-| isinstance(body.get("items"), list) | 이 API의 데이터 자리(items)가 정말 목록인지 |
-| "count": None | 건수를 모름. 0건과 구분해요 |
+| r.headers.get("Content-Type", "") | 본문의 형식. JSON이면 application/json으로 시작해요 |
+| startswith("application/json") | application/json; charset=utf-8처럼 뒤에 붙는 것이 있어서 앞부분만 봐요 |
+| fake_server.start() | 연습 서버를 띄우고 주소를 받아요 |
 
 이 단계까지 실행하면
 
-**▶ ② 세 응답을 check로 판정**
+**▶ ② 네 응답을 what_came으로 판정**
 
-| 요청 | http_status | content_type | status | count | reason |
+| 경우 | 요청 | 상대 | 상태 코드 | Content-Type | what_came 결과 |
 |---|---|---|---|---|---|
-| date=2026-12-17 | 200 | application/json | success | 23 |  |
-| date=2026-12-25 | 204 | (없음) | empty | 0 |  |
-| date=2026-12-20 | 200 | text/html | failed | None | JSON이 아님 |
+| 정상 | limit=3 | USGS | 200 | application/json | 3건 |
+| 규모 9 이상 | minmagnitude=9 | USGS | 200 | application/json | 0건 |
+| 잘못된 조건 | limit=abc | USGS | 400 | text/plain | 오류 400 |
+| 점검 중 | /maintenance | 연습 서버 | 200 | text/html | 데이터가 아님 |
 
-204는 본문이 없어서 JSON으로 읽지 않고 바로 0건(empty)이에요.
+규모 9 이상은 그 주에 없었어요. USGS는 결과가 없어도 200과 빈 features로 답해요. 오류가 아니라 0건이에요. API에 따라 204 No Content(본문 없음)로 답하기도 해요.
 
-점검 중 응답은 200이지만 Content-Type이 text/html이라 실패예요. 실패의 count는 0이 아니라 None(모름)이에요. 0건과 모름은 다른 결과예요.
+limit에 숫자가 아닌 값을 주면 400(잘못된 요청)이에요. 본문은 JSON이 아니라 글자 안내문이고, 이유가 적혀 있어요: Bad limit value "abc". Valid values are 0 <= limit <= 20000
+
+점검 중은 실제 USGS로는 일부러 만들 수 없어서 연습 서버로 재현했어요. 상태 코드는 200인데 본문이 "시스템 점검 중입니다"라는 HTML이에요. 상태 코드만 보면 성공이라 raise_for_status()도 통과해요. Content-Type까지 봐야 데이터가 아님을 알 수 있어요.
 
 코드의 ③ 부분
 
-#### ③ 받은 그대로 저장하기
+#### ③ 여러 쪽(Pagination)으로 나눠 받기
 
-응답 바이트를 손대지 않고 파일로 저장해요. 이미 있으면 덮어쓰지 않아요.
+전체 건수를 먼저 알아낸 뒤, limit과 offset을 바꿔 가며 끝까지 받아요.
 
-받은 응답에서 필요한 값만 골라 저장하면, 나중에 다른 값이 필요하거나 고르는 방법이 틀렸을 때 다시 요청해야 해요. 그 사이 데이터가 바뀌었거나 요청 한도가 찼으면 같은 것을 다시 못 받아요. 그래서 받은 그대로(원본, Raw)를 먼저 남기고, 표로 바꾼 미리보기는 다른 파일로 만들어요.
+API는 보통 한 응답의 건수를 제한해요. Pagination은 이걸 여러 쪽으로 나눠 받는 방법이에요. limit은 한 쪽의 건수, offset은 몇 번째부터 줄지예요. USGS는 응답에 전체 건수가 없어서, 같은 조건으로 /count를 불러 먼저 알아내요.
 
-코드 읽기
-
-| 코드 | 뜻 |
-|---|---|
-| path.open("xb") | x: 새 파일만 만들기, b: 바이트로 쓰기 |
-| r.content | 본문 바이트 그대로 (r.text는 글자로 바꾼 것) |
-| hashlib.sha256(r.content).hexdigest() | 내용 지문 64자리 |
-
-이 단계까지 실행하면
-
-**▶ ③ 원본 저장**
-
-```
-raw_path → out/raw/visits_2026-12-17_room1_p1.json
-bytes → 526
-sha256 → 7a6c561ae26982cb…
-같은 이름으로 한 번 더 → FileExistsError
-```
-
-해석(.json())한 결과가 아니라 서버가 보낸 바이트 그대로예요. 나중에 읽는 방법을 고쳐도 원본에서 다시 시작할 수 있어요.
-
-바이트 수예요.
-
-내용으로 만든 지문(SHA-256)이에요. 한 바이트만 달라져도 값이 바뀌어서, 나중에 파일이 그대로인지 확인할 때 써요(수집 파이프라인).
-
-"xb"로 열어서, 이미 있는 원본을 덮어쓰지 못하고 멈춰요.
-
-코드의 ④ 부분
-
-#### ④ 여러 쪽(Pagination)으로 나눠 받기
-
-한 번에 다 주지 않는 API에서 limit과 offset을 바꿔 가며 끝까지 받아요.
-
-API는 보통 한 응답의 건수를 제한해요. Pagination은 이걸 여러 쪽으로 나눠 받는 방법이에요. limit은 한 쪽의 건수, offset은 몇 건을 건너뛰고 시작할지예요. 쪽마다 조건과 정렬 기준이 같아야 빠짐과 겹침이 없어요.
+쪽마다 조건과 정렬 기준(orderby=time-asc, 오래된 것부터)이 같아야 빠짐과 겹침이 없어요. 정렬이 쪽마다 다르면 앞 쪽에 있던 기록이 뒤 쪽에 또 나오거나 아예 안 나올 수 있어요.
 
 코드 읽기
 
 | 코드 | 뜻 |
 |---|---|
-| offset += limit | 다음 쪽 시작 위치 |
-| offset >= body["total"] | 전체 건수를 넘으면 멈춤 |
-| p["order"] = order | 바뀌지 않는 기준(visit_id)으로 정렬 |
+| requests.get(USGS + "/count", params=WEEK) | 같은 조건의 전체 건수 {"count": …} |
+| range(1, total + 1, limit) | 1, 51, 101, … USGS는 offset이 1부터예요 |
+| "orderby": "time-asc" | 오래된 것부터 같은 순서로 |
 
-🔁 바꿔 보기: 정렬 기준(order) 없이 받으면?
-
-먼저 예상해 보고 펼쳐 보세요.
-
-**▶ order 없이 같은 방법으로 받으면**
-
-```
-받은 건수 → 23
-서로 다른 visit_id → 11
-빠진 기록 → 12건
-```
-
-건수만 보면 다 받은 것 같아요.
-
-하지만 12건은 두 번 받았고, 그만큼 한 번도 못 받은 기록이 있어요.
-
-순서를 정하지 않으면 서버가 요청마다 순서를 다르게 줄 수 있어요(DB에서 ORDER BY 없이 자르는 것과 같아요). 그래서 쪽 나누기에는 바뀌지 않는 정렬 기준을 같이 보내요.
-
-API마다 방식이 달라요. 이 서버와 Socrata(SODA 2)는 offset이 0부터, USGS 지진 API는 1부터 시작해요. 쪽 번호(page)나 다음 쪽 표시(cursor)를 주는 API도 있어요. 문서를 보고 맞춰요.
+API마다 방식이 달라요. USGS는 offset이 1부터, Socrata(SODA 2)는 0부터 시작해요. 쪽 번호(page)나 다음 쪽 표시(cursor)를 주는 API도 있어요. 문서를 보고 맞춰요.
 
 이 단계까지 실행하면
 
-**▶ ④ 5건씩 받기 (전체 23건)**
+**▶ ③ /count로 전체 178건을 알고, 50건씩 받기**
 
 | 요청 | offset | 받은 건수 |
 |---|---|---|
-| 1번째 | 0 | 5 |
-| 2번째 | 5 | 5 |
-| 3번째 | 10 | 5 |
-| 4번째 | 15 | 5 |
-| 5번째 | 20 | 3 |
+| 1번째 | 1 | 50 |
+| 2번째 | 51 | 50 |
+| 3번째 | 101 | 50 |
+| 4번째 | 151 | 28 |
 
-모두 23건을 받았고 서로 다른 visit_id도 23개예요. 마지막 쪽은 3건이라 offset이 전체를 넘어서 멈췄어요.
+4번 요청해서 모두 178건을 받았고, 서로 다른 id도 178개예요. 빠지거나 두 번 받은 지진이 없어요.
 
-코드의 ⑤ 부분
+코드의 ④ 부분
 
-#### ⑤ 오류와 Timeout 나누기
+#### ④ 표로 만들기
 
-다시 보내면 나아질 오류만 몇 번까지 다시 보내고, 나머지는 바로 멈춰요.
+중첩된 JSON을 json_normalize로 펼치고, 필요한 열만 골라 다듬은 뒤 지역별로 묶어요.
 
-오류는 두 가지예요. 기다리면 나아질 수 있는 것(429 요청 제한, 5xx 서버 오류, Timeout)과 고쳐야 하는 것(400 잘못된 요청, 401, 403 권한, 404 없는 주소)이에요. 앞의 것만 간격을 늘려 가며 다시 보내고(backoff), 횟수에 상한을 둬요. 429에 Retry-After가 있으면 그만큼 기다려요.
+지진 하나가 {"properties": {"mag": …}, "geometry": {…}}처럼 사전 안에 사전이 든 모양이에요. pd.json_normalize는 이런 목록을 받아 properties.mag처럼 경로를 이름으로 한 열로 펼쳐 줘요. 펼친 뒤에는 필요한 열만 골라 이름을 짧게 붙이고, 밀리초 숫자는 시각으로, 좌표 목록에서는 깊이만 꺼내요.
+
+**▶ ④ json_normalize로 펼친 30열 중 필요한 것만 골라 만든 표 (규모 큰 순 세 행)**
+
+| time (UTC) | mag | place | depth_km | region |
+|---|---|---|---|---|
+| 01-01 07:10 | 7.5 | 2024 Noto Peninsula, Japan Earthquake | 10.0 | Japan |
+| 01-01 07:18 | 6.2 | 8 km SW of Anamizu, Japan | 10.0 | Japan |
+| 01-01 07:06 | 5.8 | 42 km NE of Anamizu, Japan | 10.0 | Japan |
+
+json_normalize가 중첩된 키를 properties.mag, properties.place, properties.time, geometry.coordinates 같은 열 30개로 펼쳤어요. 그중 네 개만 골랐어요.
+
+time은 밀리초 숫자를 unit="ms"로 시각으로 바꾼 거예요. depth_km는 좌표 목록의 세 번째 값이에요.
+
+지역은 place의 쉼표 뒤 부분이에요. 그런데 그대로 자르면 같은 일본이 여러 이름으로 갈라져서, 이름을 정리하는 줄을 하나 더 넣었어요.
+
+🔁 바꿔 보기: 지역 이름을 쉼표 뒤로만 자르면?
+
+정리하는 줄을 빼면 일본 줄이 어떻게 보일지 먼저 생각해 보고 펼쳐 보세요.
+
+**▶ 지역 이름을 쉼표 뒤로만 자르면 (정리하는 줄을 빼고 실행)**
+
+| region | quakes | avg_mag | max_mag |
+|---|---|---|---|
+| Japan | 56 | 4.83 | 6.2 |
+| Indonesia | 13 | 4.71 | 5.3 |
+| Northern Mariana Islands | 7 | 4.66 | 5.0 |
+| Philippines | 7 | 4.70 | 5.0 |
+| Papua New Guinea | 6 | 4.75 | 5.2 |
+
+Japan의 가장 큰 지진이 6.2로 나와요. 이 주에는 규모 7.5인 노토 반도 지진이 있었는데요. 그 지진의 place가 "2024 Noto Peninsula, Japan Earthquake"라서, 쉼표 뒤를 자르면 Japan Earthquake라는 다른 지역이 돼요. Japan region으로 적힌 지진도 따로 묶여요.
+
+실제 자료는 같은 것을 여러 이름으로 적기도 해요. 표를 만든 뒤에는 아는 사실(그 주의 가장 큰 지진)과 맞는지 한 번 대 보고, 이름을 정리하는 줄을 넣어요.
 
 코드 읽기
 
 | 코드 | 뜻 |
 |---|---|
-| except requests.Timeout | 연결(ConnectTimeout)이나 읽기(ReadTimeout) 제한 시간 초과 |
-| 0.2 * 2 ** (attempt - 1) | 0.2초, 0.4초, 0.8초… 두 배씩 (예시 설정) |
-| r.headers.get("Retry-After") | 서버가 알려 준 대기 초 |
-| tries=3 | 최대 3번 (예시 설정). 끝없이 다시 보내면 서버에 부담을 주고 수집도 끝나지 않아요 |
+| pd.json_normalize(all_quakes) | 중첩된 dict의 list → 경로 이름 열로 펼친 표 |
+| pd.to_datetime(..., unit="ms", utc=True) | 1970-01-01부터 센 밀리초 → UTC 시각 |
+| .str[2] | 각 칸의 목록에서 세 번째 값 (깊이) |
+| .str.split(", ").str[-1] | 쉼표로 나눈 마지막 조각 |
+| .str.replace(r" (Earthquake\|region)$", "", regex=True) | 끝에 붙은 " Earthquake", " region"을 지워요 (정규식, $는 끝) |
+| groupby("region").agg(이름=(열, 함수)) | 지역마다 묶어서, 열마다 함수를 적용한 결과를 이름 붙여 모아요 |
+
+이 단계까지 실행하면
+
+**▶ ④ 지역별로 묶으면 (지진이 많은 다섯 곳)**
+
+| region | quakes (지진 수) | avg_mag (평균 규모) | max_mag (가장 큰 규모) |
+|---|---|---|---|
+| Japan | 62 | 4.85 | 7.5 |
+| Indonesia | 13 | 4.71 | 5.3 |
+| Northern Mariana Islands | 7 | 4.66 | 5.0 |
+| Philippines | 7 | 4.70 | 5.0 |
+| Papua New Guinea | 6 | 4.75 | 5.2 |
+
+이 쪽에서 처음에 만들고 싶던 표예요. 그 주 178건 중 62건이 일본이었어요. 1월 1일에 일본 노토 반도에서 규모 7.5 지진이 났던 주예요.
+
+코드의 ⑤ 부분
+
+#### ⑤ 오류 다루기
+
+다시 보내면 나아질 오류만 몇 번까지 다시 보내고, 고쳐야 하는 오류는 바로 멈춰요.
+
+오류는 두 가지예요. 잠시 뒤 나아질 수 있는 것(429 요청이 너무 많음, 5xx 서버 오류, Timeout)과 고쳐야 하는 것(400 잘못된 요청, 401, 403 권한 없음, 404 없는 주소)이에요. 앞의 것은 조금 쉬고 다시 보내고, 뒤의 것은 다시 보내도 같은 답이라 바로 멈춰요. 다시 보내는 횟수에는 상한을 둬요. 상한이 없으면 느린 서버 앞에서 수집이 끝나지 않아요.
+
+코드 읽기
+
+| 코드 | 뜻 |
+|---|---|
+| except requests.Timeout | 정한 시간 안에 연결되지 않거나 응답이 오지 않음 |
+| RETRY = {429, 500, …} | 다시 보낼 상태 코드 |
+| time.sleep(1) | 1초 쉬기 (예시 설정) |
+| tries=3 | 최대 3번 (예시 설정) |
 
 이 단계까지 실행하면
 
@@ -13869,48 +13884,16 @@ API마다 방식이 달라요. 이 서버와 Socrata(SODA 2)는 offset이 0부�
 
 | 상황 | 시도마다 받은 것 | 최종 |
 |---|---|---|
-| 일시 장애 (date=2026-12-18) | 503 → 200 | 200 |
-| 요청 제한 (date=2026-12-21) | 429 → 200 | 200 |
-| 느린 응답 (date=2026-12-19) | ReadTimeout → ReadTimeout → ReadTimeout | 실패 (None) |
-| 없는 경로 (/v1/visit) | 404 | 404 |
+| 일시 장애 (연습 서버 /unavailable) | 503 → 200 | 200 |
+| 요청이 너무 많음 (연습 서버 /busy) | 429 → 200 | 200 |
+| 느린 응답 (연습 서버 /slow, 읽기 제한 1초) | Timeout → Timeout → Timeout | 받지 못함 (None) |
+| 잘못된 조건 (USGS limit=abc) | 400 | 400 |
 
-503은 0.2초 쉬고 다시 보내 성공했어요. 429는 서버가 Retry-After: 1로 1초 뒤에 오라고 해서 그만큼 기다렸어요.
+503(서버 일시 장애)과 429(요청이 너무 많음)는 1초 쉬고 다시 보내니 200이 왔어요.
 
-서버가 1.5초 걸리는데 읽기 제한이 1초라 세 번 모두 ReadTimeout이에요. 상한(3번)이 있어서 끝없이 기다리지 않아요.
+서버가 1.5초 걸리는데 읽기 제한이 1초라 세 번 모두 Timeout이에요. 횟수를 3번으로 정해 둬서 끝없이 기다리지 않고 멈췄어요.
 
-404는 다시 보내도 같은 답이라 바로 돌려줬어요. 주소나 조건을 고쳐야 하는 오류예요.
-
-코드의 ⑥ 부분
-
-#### ⑥ 키는 환경변수에서 읽기
-
-키는 코드 밖(환경변수)에서 읽어 헤더로 보내고, 기록에는 남기지 않아요.
-
-키(API Key, Token)가 필요한 API가 있어요. 키가 코드나 Git, 로그, 수집 기록에 들어가면 남이 내 이름으로 요청할 수 있어요. 그래서 키는 환경변수나 .env 파일(Git에서 빼 둔 설정 파일)에서 읽어요.
-
-코드 읽기
-
-| 코드 | 뜻 |
-|---|---|
-| os.environ["GARAM_API_KEY"] | 환경변수 읽기. 없으면 KeyError로 바로 알 수 있어요 |
-| headers={"X-Api-Key": …} | 키를 헤더로. 헤더 이름은 API마다 달라요(예: X-App-Token, Authorization) |
-| os.environ.setdefault(…) | 이 예제에서만 연습 서버의 가짜 키를 넣는 줄이에요 |
-
-이 단계까지 실행하면
-
-**▶ ⑥ 키가 필요한 요청**
-
-```
-키 없이 → 401 {"error": "invalid api key"}
-X-Api-Key 헤더와 함께 → 200
-남기는 기록 → {"url": "http://127.0.0.1:포트/v1/members", "http_status": 200, "auth": "X-Api-Key 헤더 (값은 남기지 않음)"}
-```
-
-401은 "누구인지 확인할 수 없다"예요. 키를 고치기 전에는 다시 보내도 같아서 ⑤의 재시도 대상이 아니에요.
-
-키는 URL이 아니라 헤더로 보내요. URL은 서버 로그, 브라우저 기록에 그대로 남거든요.
-
-기록에는 어떤 방식으로 인증했는지만 적고 키 값은 적지 않아요.
+400은 요청이 틀렸다는 뜻이라 다시 보내도 같은 답이에요. 바로 돌려줬어요. 조건을 고쳐야 해요.
 
 examples/api_collect/collect_api.py
 
@@ -13924,42 +13907,44 @@ examples/api_collect/collect_api.py
 
 | 상황 | 어떻게 |
 |---|---|
-| 이용 조건 | 공개 API라도 저장, 재배포, 학습 데이터로 쓰는 것이 허락된 건 아니에요. 문서의 이용 조건(라이선스, 출처 표시, 상업 이용)을 먼저 읽고 수집 계획에 적어요. 예: Open-Meteo 무료 API는 비상업용과 출처 표시(CC BY 4.0), NAVER 검색 결과는 저장과 재가공 금지. |
-| 요청 예절 | 짧은 기간과 적은 건수로 먼저 시험하고, 요청 사이에 간격을 둬요. 여러 사람이 같은 네트워크에서 동시에 부르면 한 곳에서 오는 요청으로 묶여 429가 날 수 있어요. SEC EDGAR처럼 User-Agent에 연락처를 요구하는 곳도 있어요. |
-| 401, 403 | 키나 권한 문제예요. 다른 키를 돌려 쓰거나 제한을 우회하지 않아요. |
-| 응답 구조 | 같은 JSON이라도 데이터 자리가 API마다 달라요. 예: Open-Meteo는 data["hourly"]["temperature_2m"](시간별 배열), USGS는 data["features"][i]["properties"]["mag"](GeoJSON, 데이터 형식), NYC 311(SODA)은 최상위가 바로 목록이에요. |
-| 외부에 못 나갈 때 | 예전에 받아 둔 원본(snapshot)으로 대신하되, 언제 어디서 받은 것인지 함께 기록해요(수집 파이프라인의 실행 모드). |
+| 이용 조건 | 공개 API라도 저장, 재배포, 학습 데이터로 쓰는 것이 허락된 건 아니에요. 문서의 이용 조건(라이선스, 출처 표시, 상업 이용)을 먼저 읽어요. 예: USGS 지진 자료는 미국 연방정부 자료라 퍼블릭 도메인이에요(출처 표시는 해 줘요). Open-Meteo 무료 API는 비상업용과 출처 표시(CC BY 4.0), NAVER 검색 결과는 저장과 재가공 금지. |
+| 키가 필요한 API | 키(API Key, Token)는 보통 헤더로 보내요(예: headers={"X-Api-Key": 키}, 헤더 이름은 API마다 달라요). URL에 넣으면 서버 로그와 브라우저 기록에 남아요. 키는 코드에 적지 않고 환경변수나 .env(Git에서 빼 둔 파일)에서 os.environ["키_이름"]으로 읽고, 기록에도 남기지 않아요. 401, 403은 키나 권한 문제라 다시 보내도 같아요. |
+| 받은 그대로 남기기 | 표로 바꾸기 전에 응답 바이트(r.content)를 파일로 남겨 두면, 나중에 바꾸는 방법이 틀렸을 때 다시 요청하지 않고 원본에서 다시 시작할 수 있어요. 이 쪽도 빌드할 때는 실제 USGS 대신 저장해 둔 응답(스냅샷)을 써요. 지문(SHA-256)으로 원본이 그대로인지 확인하는 방법은 수집 파이프라인에서 다뤄요. |
+| 다시 보내는 간격 | 실제로는 1초 고정 대신 0.5초, 1초, 2초…처럼 점점 늘려요(backoff). 429 응답에 Retry-After 헤더가 있으면 서버가 알려 준 만큼 기다려요. |
+| 요청 예절 | 짧은 기간과 적은 건수로 먼저 시험하고, 요청 사이에 간격을 둬요. USGS는 한 번에 최대 20,000건까지 줘요. 여러 사람이 같은 네트워크에서 동시에 부르면 한 곳에서 오는 요청으로 묶여 429가 날 수 있어요. |
+| 응답 구조 | 같은 JSON이라도 데이터 자리가 API마다 달라요. 예: USGS는 data["features"][i]["properties"]["mag"](GeoJSON), Open-Meteo는 data["hourly"]["temperature_2m"](시간별 배열), NYC 311(SODA)은 최상위가 바로 목록이에요. |
 | 큰 파일 받기 | requests.get(url, stream=True)와 r.iter_content()로 조금씩 받아 파일에 써요. 한 번에 메모리에 올리지 않아요. |
 
 ### 📦 이 코드에 쓴 라이브러리
 
 | 단계 | 함수 | 하는 일 |
 |---|---|---|
-| ① | requests.get(url, params=, timeout=), Response.url, Response.json() | GET 요청 (requests) |
-| ② | Response.status_code, Response.headers | 상태와 헤더 |
-| ③ | Response.content, Path.open("xb"), hashlib.sha256() | 바이트 그대로 저장, 지문 |
+| ① | requests.get(url, params=, timeout=), Response.url, Response.json() | GET 요청, JSON 읽기 (requests) |
+| ② | Response.status_code, Response.headers | 상태 코드와 헤더 |
+| ④ | pd.json_normalize, pd.to_datetime, .str, groupby().agg() | 펼치고, 다듬고, 묶기 (pandas) |
 | ⑤ | requests.Timeout, time.sleep() | 제한 시간 초과 잡기, 기다리기 |
-| ⑥ | os.environ, requests.get(headers=) | 환경변수, 헤더 |
 
-check, save_raw, fetch_all, get_with_retry는 이 파일 안에서 정의한 함수예요. 상대 서버는 같은 폴더의 fake_server.py(표준 라이브러리 http.server)예요.
+what_came, fetch_all, get_with_retry는 이 파일 안에서 정의한 함수예요. 연습 서버는 같은 폴더의 fake_server.py(표준 라이브러리 http.server)예요.
 
 ### 이어서 볼 주제
 
 | 주제 | 연결 |
 |---|---|
 | 데이터 형식 | 받은 JSON, GeoJSON, XML의 구조 |
-| 수집 파이프라인 | 여러 출처를 한 번에 돌리고 결과를 기록하기 |
+| 수집 파이프라인 | 여러 출처를 한 번에 돌리고, 원본과 결과를 기록하기 |
 | LLM API 클라이언트 | 같은 요청, 재시도 원리를 LLM API에 |
 
 ### 원본 자료
 
-- 다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition & Collection 중 공개 API(Open API), URL과 Endpoint와 Query Parameter, 응답 확인, Pagination, HTTP 오류와 Timeout, API Key와 Rate Limit, 원본 저장
+- 다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition & Collection 중 공개 API(Open API), URL과 Endpoint와 Query Parameter, 응답 확인, Pagination, HTTP 오류와 Timeout. API Key, Rate Limit, 원본 저장은 🛠️ 실제로 할 때에 정리했어요
 
-- 상대 서버: examples/api_collect/fake_server.py (이 노트용으로 만든 가상의 가람 도서관 API, 이 PC 안에서만 열림). 수업에서는 USGS 지진 API, Open-Meteo 날씨 API 등 실제 공개 API를 불렀어요
+- 데이터: USGS Earthquake Hazards Program의 FDSN Event API 응답 (퍼블릭 도메인). 2024-01-01~2024-01-08, 규모 4.5 이상. 2026-12-20에 examples/api_collect/save_usgs.py로 받아 data/usgs/에 저장한 스냅샷이고, 빌드는 이 스냅샷을 돌려주는 usgs_replay.py로 실행했어요. collect_api.py를 직접 실행하면 실제 USGS에 요청해요
 
-- 결과 값: tools/pages/api_collection.py가 코드를 실제로 실행해 만든 topics/backend/api-collection-data.js. 포트 번호는 실행마다 달라서 가렸어요
+- 연습 서버: examples/api_collect/fake_server.py (점검 화면, 503, 429, 느린 응답을 일부러 내는 이 노트용 서버, 이 PC 안에서만 열림)
 
-- 공식 문서: Requests Quickstart, Requests Timeouts, MDN HTTP 상태 코드, USGS FDSN Event API, Open-Meteo, Socrata OFFSET
+- 결과 값: tools/pages/api_collection.py가 코드를 실제로 실행해 만든 topics/backend/api-collection-data.js
+
+- 공식 문서: USGS FDSN Event API, Requests Quickstart, Requests Timeouts, MDN HTTP 상태 코드, pandas json_normalize, Socrata OFFSET
 
 - 실행 환경:
 

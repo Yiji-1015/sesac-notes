@@ -213,7 +213,7 @@ K.build(ROOT / "topics" / "backend" / "data-formats.html", title="데이터 형�
         one_line="데이터 파일은 형식마다 <b>구조와 읽는 도구</b>가 달라요. 확장자가 아니라 내용으로 형식을 확인하고, 맞는 도구로 읽은 뒤 <b>모양과 값이 원본과 같은지</b> 확인해요.",
         why=why, whole=whole, steps=steps, code_file="examples/formats/read_formats.py", practice=practice, libs=libs,
         libs_note="<code>sniff</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"api-collection.html\">API로 수집하기</a>", "JSON 응답을 받아 원본으로 저장하기"), ("<a href=\"web-collection.html\">웹 수집</a>", "HTML에서 값 꺼내기"),
+        next_rows=[("<a href=\"api-collection.html\">API로 수집하기</a>", "JSON 응답을 받아 표로 만들기"), ("<a href=\"web-collection.html\">웹 수집</a>", "HTML에서 값 꺼내기"),
                    ("<a href=\"document-reading.html\">문서 읽기</a>", "PDF, HTML, 스캔 문서에서 본문만 꺼내기")],
         sources=["다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition &amp; Collection 중 데이터 형식(정형, 반정형, 비정형, 복합), CSV, JSON, XML, GeoJSON, 이미지 픽셀, 신호, DICOM, Excel",
                  "데이터: <code>examples/formats/data/</code> (이 노트용으로 만든 가상의 가람 도서관 자료, <code>tools/make_format_examples.py</code>)",

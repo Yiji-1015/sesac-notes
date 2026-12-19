@@ -1,0 +1,43 @@
+{
+ "_saved": "2026-12-20",
+ "/fdsnws/event/1/query?endtime=2024-01-08&format=geojson&limit=3&minmagnitude=4.5&orderby=time-asc&starttime=2024-01-01": {
+  "file": "01_query.json",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8"
+ },
+ "/fdsnws/event/1/query?endtime=2024-01-08&format=geojson&minmagnitude=9&starttime=2024-01-01": {
+  "file": "02_query.json",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8"
+ },
+ "/fdsnws/event/1/query?endtime=2024-01-08&format=geojson&limit=abc&minmagnitude=4.5&starttime=2024-01-01": {
+  "file": "03_query.txt",
+  "status": 400,
+  "content_type": "text/plain;charset=UTF-8"
+ },
+ "/fdsnws/event/1/count?endtime=2024-01-08&format=geojson&minmagnitude=4.5&starttime=2024-01-01": {
+  "file": "04_count.json",
+  "status": 200,
+  "content_type": "application/json"
+ },
+ "/fdsnws/event/1/query?endtime=2024-01-08&format=geojson&limit=50&minmagnitude=4.5&offset=1&orderby=time-asc&starttime=2024-01-01": {
+  "file": "05_query.json",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8"
+ },
+ "/fdsnws/event/1/query?endtime=2024-01-08&format=geojson&limit=50&minmagnitude=4.5&offset=51&orderby=time-asc&starttime=2024-01-01": {
+  "file": "06_query.json",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8"
+ },
+ "/fdsnws/event/1/query?endtime=2024-01-08&format=geojson&limit=50&minmagnitude=4.5&offset=101&orderby=time-asc&starttime=2024-01-01": {
+  "file": "07_query.json",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8"
+ },
+ "/fdsnws/event/1/query?endtime=2024-01-08&format=geojson&limit=50&minmagnitude=4.5&offset=151&orderby=time-asc&starttime=2024-01-01": {
+  "file": "08_query.json",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8"
+ }
+}

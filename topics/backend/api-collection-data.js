@@ -2,23 +2,19 @@ window.PAGE = {
  "code": [
   {
    "t": "from pathlib import Path",
-   "s": 1
-  },
-  {
-   "t": "import hashlib",
-   "s": 3
-  },
-  {
-   "t": "import os",
-   "s": 6
+   "s": 2
   },
   {
    "t": "import sys",
-   "s": 1
+   "s": 2
   },
   {
    "t": "import time",
    "s": 5
+  },
+  {
+   "t": "import pandas as pd",
+   "s": 4
   },
   {
    "t": "import requests",
@@ -29,67 +25,63 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "HERE = Path(__file__).resolve().parent",
+   "t": "USGS = \"https://earthquake.usgs.gov/fdsnws/event/1\"",
    "s": 1
+  },
+  {
+   "t": "WEEK = {\"format\": \"geojson\", \"starttime\": \"2024-01-01\", \"endtime\": \"2024-01-08\", \"minmagnitude\": 4.5}",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "# ① 요청 보내고 JSON 읽기",
+   "s": 1
+  },
+  {
+   "t": "r = requests.get(USGS + \"/query\", params={**WEEK, \"limit\": 3, \"orderby\": \"time-asc\"}, timeout=(3, 30))",
+   "s": 1
+  },
+  {
+   "t": "body = r.json()  # JSON 글자 → dict",
+   "s": 1
+  },
+  {
+   "t": "quakes = body[\"features\"]  # 데이터는 features 안에 있어요",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "# ② 데이터가 왔는지 확인하기",
+   "s": 2
+  },
+  {
+   "t": "HERE = Path(__file__).resolve().parent",
+   "s": 2
   },
   {
    "t": "sys.path.insert(0, str(HERE))",
-   "s": 1
+   "s": 2
   },
   {
-   "t": "import fake_server",
-   "s": 1
+   "t": "import fake_server  # 점검 화면 같은 실패를 일부러 내는 연습 서버",
+   "s": 2
   },
   {
-   "t": "BASE, _server = fake_server.start()",
-   "s": 1
+   "t": "PRACTICE, _server = fake_server.start()",
+   "s": 2
   },
   {
    "t": "",
-   "s": 1
-  },
-  {
-   "t": "# ① 요청 만들기",
-   "s": 1
-  },
-  {
-   "t": "ENDPOINT = \"/v1/visits\"",
-   "s": 1
-  },
-  {
-   "t": "params = {\"date\": \"2026-12-17\", \"room\": \"제1열람실\", \"limit\": 3, \"offset\": 0, \"order\": \"visit_id\"}",
-   "s": 1
-  },
-  {
-   "t": "r = requests.get(BASE + ENDPOINT, params=params, timeout=(3, 5))  # (연결, 읽기) 제한 시간",
-   "s": 1
-  },
-  {
-   "t": "first = r.json()",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "# ② 응답 확인하기",
    "s": 2
   },
   {
-   "t": "def check(r):",
-   "s": 2
-  },
-  {
-   "t": "    rec = {\"http_status\": r.status_code, \"content_type\": r.headers.get(\"Content-Type\", \"\").split(\";\")[0]}",
-   "s": 2
-  },
-  {
-   "t": "    if r.status_code == 204:  # 본문 없는 정상 응답: 0건",
-   "s": 2
-  },
-  {
-   "t": "        return {**rec, \"status\": \"empty\", \"count\": 0}",
+   "t": "def what_came(r):",
    "s": 2
   },
   {
@@ -97,35 +89,19 @@ window.PAGE = {
    "s": 2
   },
   {
-   "t": "        return {**rec, \"status\": \"failed\", \"count\": None, \"reason\": f\"HTTP {r.status_code}\"}",
+   "t": "        return f\"오류 {r.status_code}\"",
    "s": 2
   },
   {
-   "t": "    if rec[\"content_type\"] != \"application/json\":",
+   "t": "    if not r.headers.get(\"Content-Type\", \"\").startswith(\"application/json\"):",
    "s": 2
   },
   {
-   "t": "        return {**rec, \"status\": \"failed\", \"count\": None, \"reason\": \"JSON이 아님\"}",
+   "t": "        return \"데이터가 아님\"  # 200이어도 본문이 JSON이 아닐 수 있어요",
    "s": 2
   },
   {
-   "t": "    body = r.json()",
-   "s": 2
-  },
-  {
-   "t": "    if not isinstance(body.get(\"items\"), list):",
-   "s": 2
-  },
-  {
-   "t": "        return {**rec, \"status\": \"failed\", \"count\": None, \"reason\": \"items 목록이 없음\"}",
-   "s": 2
-  },
-  {
-   "t": "    n = len(body[\"items\"])",
-   "s": 2
-  },
-  {
-   "t": "    return {**rec, \"status\": \"success\" if n else \"empty\", \"count\": n}",
+   "t": "    return f\"{len(r.json()['features'])}건\"",
    "s": 2
   },
   {
@@ -133,11 +109,19 @@ window.PAGE = {
    "s": 2
   },
   {
-   "t": "checks = {d: check(requests.get(BASE + ENDPOINT, params={\"date\": d}, timeout=(3, 5)))",
+   "t": "checks = {\"정상\": what_came(r),",
    "s": 2
   },
   {
-   "t": "          for d in [\"2026-12-17\", \"2026-12-25\", \"2026-12-20\"]}",
+   "t": "          \"규모 9 이상\": what_came(requests.get(USGS + \"/query\", params={**WEEK, \"minmagnitude\": 9}, timeout=(3, 30))),",
+   "s": 2
+  },
+  {
+   "t": "          \"잘못된 조건\": what_came(requests.get(USGS + \"/query\", params={**WEEK, \"limit\": \"abc\"}, timeout=(3, 30))),",
+   "s": 2
+  },
+  {
+   "t": "          \"점검 중\": what_came(requests.get(PRACTICE + \"/maintenance\", timeout=(3, 5)))}",
    "s": 2
   },
   {
@@ -145,43 +129,11 @@ window.PAGE = {
    "s": 2
   },
   {
-   "t": "# ③ 받은 그대로 저장하기",
+   "t": "# ③ 여러 쪽(Pagination)으로 나눠 받기",
    "s": 3
   },
   {
-   "t": "RAW = HERE / \"out\" / \"raw\"",
-   "s": 3
-  },
-  {
-   "t": "",
-   "s": 3
-  },
-  {
-   "t": "def save_raw(r, name):",
-   "s": 3
-  },
-  {
-   "t": "    path = RAW / name",
-   "s": 3
-  },
-  {
-   "t": "    path.parent.mkdir(parents=True, exist_ok=True)",
-   "s": 3
-  },
-  {
-   "t": "    with path.open(\"xb\") as f:  # x: 이미 있으면 FileExistsError. 덮어쓰지 않아요",
-   "s": 3
-  },
-  {
-   "t": "        f.write(r.content)  # 해석하기 전의 바이트 그대로",
-   "s": 3
-  },
-  {
-   "t": "    return {\"raw_path\": path.relative_to(HERE).as_posix(), \"bytes\": len(r.content),",
-   "s": 3
-  },
-  {
-   "t": "            \"sha256\": hashlib.sha256(r.content).hexdigest()}",
+   "t": "total = requests.get(USGS + \"/count\", params=WEEK, timeout=(3, 30)).json()[\"count\"]",
    "s": 3
   },
   {
@@ -189,27 +141,35 @@ window.PAGE = {
    "s": 3
   },
   {
-   "t": "saved = save_raw(r, \"visits_2026-12-17_room1_p1.json\")",
+   "t": "def fetch_all(total, limit=50):",
    "s": 3
   },
   {
-   "t": "try:",
+   "t": "    quakes, pages = [], []",
    "s": 3
   },
   {
-   "t": "    save_raw(r, \"visits_2026-12-17_room1_p1.json\")",
+   "t": "    for offset in range(1, total + 1, limit):  # USGS는 offset이 1부터 시작해요",
    "s": 3
   },
   {
-   "t": "    second_save = \"저장됨\"",
+   "t": "        p = {**WEEK, \"limit\": limit, \"offset\": offset, \"orderby\": \"time-asc\"}  # 쪽이 바뀌어도 순서가 같게",
    "s": 3
   },
   {
-   "t": "except FileExistsError as e:",
+   "t": "        page = requests.get(USGS + \"/query\", params=p, timeout=(3, 30)).json()",
    "s": 3
   },
   {
-   "t": "    second_save = type(e).__name__",
+   "t": "        quakes += page[\"features\"]",
+   "s": 3
+  },
+  {
+   "t": "        pages.append({\"offset\": offset, \"got\": len(page[\"features\"])})",
+   "s": 3
+  },
+  {
+   "t": "    return quakes, pages",
    "s": 3
   },
   {
@@ -217,55 +177,55 @@ window.PAGE = {
    "s": 3
   },
   {
-   "t": "# ④ 여러 쪽(Pagination)으로 나눠 받기",
+   "t": "all_quakes, pages = fetch_all(total)",
+   "s": 3
+  },
+  {
+   "t": "unique = len({q[\"id\"] for q in all_quakes})",
+   "s": 3
+  },
+  {
+   "t": "",
+   "s": 3
+  },
+  {
+   "t": "# ④ 표로 만들기",
    "s": 4
   },
   {
-   "t": "def fetch_all(date, limit=5, order=\"visit_id\"):",
+   "t": "flat = pd.json_normalize(all_quakes)  # 중첩된 키를 properties.mag 같은 열로 펼쳐요",
    "s": 4
   },
   {
-   "t": "    items, pages, offset = [], [], 0",
+   "t": "table = pd.DataFrame({\"time\": pd.to_datetime(flat[\"properties.time\"], unit=\"ms\", utc=True),  # 1970년부터 ms → 시각",
    "s": 4
   },
   {
-   "t": "    while True:",
+   "t": "                      \"mag\": flat[\"properties.mag\"],",
    "s": 4
   },
   {
-   "t": "        p = {\"date\": date, \"limit\": limit, \"offset\": offset}",
+   "t": "                      \"place\": flat[\"properties.place\"],",
    "s": 4
   },
   {
-   "t": "        if order:",
+   "t": "                      \"depth_km\": flat[\"geometry.coordinates\"].str[2]})  # [경도, 위도, 깊이]의 세 번째",
    "s": 4
   },
   {
-   "t": "            p[\"order\"] = order  # 쪽이 바뀌어도 순서가 같아야 해요",
+   "t": "table[\"region\"] = table[\"place\"].str.split(\", \").str[-1]  # \"… of Saipan, Northern Mariana Islands\" → 쉼표 뒤",
    "s": 4
   },
   {
-   "t": "        body = requests.get(BASE + ENDPOINT, params=p, timeout=(3, 5)).json()",
+   "t": "table[\"region\"] = table[\"region\"].str.replace(r\" (Earthquake|region)$\", \"\", regex=True)  # \"Japan Earthquake\", \"Japan region\" → \"Japan\"",
    "s": 4
   },
   {
-   "t": "        items += body[\"items\"]",
+   "t": "by_region = (table.groupby(\"region\").agg(quakes=(\"mag\", \"count\"), avg_mag=(\"mag\", \"mean\"), max_mag=(\"mag\", \"max\"))",
    "s": 4
   },
   {
-   "t": "        pages.append({\"offset\": offset, \"got\": len(body[\"items\"])})",
-   "s": 4
-  },
-  {
-   "t": "        offset += limit",
-   "s": 4
-  },
-  {
-   "t": "        if not body[\"items\"] or offset >= body[\"total\"]:",
-   "s": 4
-  },
-  {
-   "t": "            return items, pages, body[\"total\"]",
+   "t": "             .sort_values(\"quakes\", ascending=False, kind=\"stable\").head(5).round(2))",
    "s": 4
   },
   {
@@ -273,23 +233,11 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "items, pages, total = fetch_all(\"2026-12-17\")",
-   "s": 4
-  },
-  {
-   "t": "unique = len({it[\"visit_id\"] for it in items})",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "# ⑤ 오류와 Timeout 나누기",
+   "t": "# ⑤ 오류 다루기",
    "s": 5
   },
   {
-   "t": "RETRY = {429, 500, 502, 503, 504}  # 기다리면 나아질 수 있는 응답",
+   "t": "RETRY = {429, 500, 502, 503, 504}  # 잠시 뒤 다시 보내면 나아질 수 있는 응답",
    "s": 5
   },
   {
@@ -297,15 +245,15 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "def get_with_retry(path, params, tries=3, timeout=(2, 1)):",
+   "t": "def get_with_retry(url, params=None, tries=3, timeout=(3, 30)):",
    "s": 5
   },
   {
-   "t": "    log = []",
+   "t": "    tried = []",
    "s": 5
   },
   {
-   "t": "    for attempt in range(1, tries + 1):",
+   "t": "    for _ in range(tries):",
    "s": 5
   },
   {
@@ -313,19 +261,15 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "            r = requests.get(BASE + path, params=params, timeout=timeout)",
+   "t": "            r = requests.get(url, params=params, timeout=timeout)",
    "s": 5
   },
   {
-   "t": "        except requests.Timeout as e:",
+   "t": "        except requests.Timeout:",
    "s": 5
   },
   {
-   "t": "            log.append(type(e).__name__)",
-   "s": 5
-  },
-  {
-   "t": "            wait = 0.2 * 2 ** (attempt - 1)  # 0.2초, 0.4초 … 점점 길게",
+   "t": "            tried.append(\"Timeout\")",
    "s": 5
   },
   {
@@ -333,7 +277,7 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "            log.append(r.status_code)",
+   "t": "            tried.append(r.status_code)",
    "s": 5
   },
   {
@@ -341,23 +285,15 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "                return r, log  # 성공이거나, 다시 해도 같을 오류",
+   "t": "                return r, tried  # 성공이거나, 다시 해도 같을 오류",
    "s": 5
   },
   {
-   "t": "            wait = float(r.headers.get(\"Retry-After\", 0.2 * 2 ** (attempt - 1)))",
+   "t": "        time.sleep(1)",
    "s": 5
   },
   {
-   "t": "        if attempt < tries:",
-   "s": 5
-  },
-  {
-   "t": "            time.sleep(wait)",
-   "s": 5
-  },
-  {
-   "t": "    return None, log",
+   "t": "    return None, tried",
    "s": 5
   },
   {
@@ -365,11 +301,19 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "cases = {d: get_with_retry(ENDPOINT, {\"date\": d}) for d in [\"2026-12-18\", \"2026-12-21\", \"2026-12-19\"]}",
+   "t": "cases = {\"일시 장애\": get_with_retry(PRACTICE + \"/unavailable\"),",
    "s": 5
   },
   {
-   "t": "cases[\"없는 경로\"] = get_with_retry(\"/v1/visit\", {\"date\": \"2026-12-17\"})",
+   "t": "         \"요청이 너무 많음\": get_with_retry(PRACTICE + \"/busy\"),",
+   "s": 5
+  },
+  {
+   "t": "         \"느린 응답\": get_with_retry(PRACTICE + \"/slow\", timeout=(2, 1)),",
+   "s": 5
+  },
+  {
+   "t": "         \"잘못된 조건\": get_with_retry(USGS + \"/query\", {**WEEK, \"limit\": \"abc\"})}",
    "s": 5
   },
   {
@@ -377,136 +321,63 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "# ⑥ 키는 환경변수에서 읽기",
-   "s": 6
-  },
-  {
-   "t": "os.environ.setdefault(\"GARAM_API_KEY\", \"practice-key-1234\")  # 연습 서버용 가짜 키. 실제 키는 코드에 적지 않아요",
-   "s": 6
-  },
-  {
-   "t": "no_key = requests.get(BASE + \"/v1/members\", timeout=(3, 5))",
-   "s": 6
-  },
-  {
-   "t": "headers = {\"X-Api-Key\": os.environ[\"GARAM_API_KEY\"]}",
-   "s": 6
-  },
-  {
-   "t": "with_key = requests.get(BASE + \"/v1/members\", headers=headers, timeout=(3, 5))",
-   "s": 6
-  },
-  {
-   "t": "log_row = {\"url\": with_key.url, \"http_status\": with_key.status_code, \"auth\": \"X-Api-Key 헤더 (값은 남기지 않음)\"}",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "print(saved, len(items), unique, {k: v[1] for k, v in cases.items()}, log_row)",
-   "s": 6
+   "t": "print(by_region, {k: v[1] for k, v in cases.items()})",
+   "s": 5
   }
  ],
  "names": {
-  "1": "요청 만들기",
-  "2": "응답 확인하기",
-  "3": "받은 그대로 저장하기",
-  "4": "여러 쪽(Pagination)으로 나눠 받기",
-  "5": "오류와 Timeout 나누기",
-  "6": "키는 환경변수에서 읽기"
+  "1": "요청 보내고 JSON 읽기",
+  "2": "데이터가 왔는지 확인하기",
+  "3": "여러 쪽(Pagination)으로 나눠 받기",
+  "4": "표로 만들기",
+  "5": "오류 다루기"
  },
  "range": [
   1,
-  6
+  5
  ],
  "outs": {
-  "server": {
-   "title": "연습 서버가 재현하는 상황",
-   "cols": [
-    "요청",
-    "서버의 응답",
-    "실제로는 언제"
-   ],
-   "rows": [
-    [
-     "<code>/v1/visits?date=2026-12-17</code>",
-     "200, JSON 이용 기록 23건",
-     "정상"
-    ],
-    [
-     "<code>date=2026-12-25</code>",
-     "204, 본문 없음",
-     "그날 데이터가 없음(휴관)"
-    ],
-    [
-     "<code>date=2026-12-20</code>",
-     "200, 그런데 본문이 HTML 안내문",
-     "점검 화면, 로그인 페이지, 프록시 오류 페이지"
-    ],
-    [
-     "<code>date=2026-12-18</code>",
-     "첫 요청 503, 다음부터 200",
-     "서버 일시 장애"
-    ],
-    [
-     "<code>date=2026-12-21</code>",
-     "첫 요청 429 + <code>Retry-After: 1</code>, 다음부터 200",
-     "요청이 너무 많음(Rate Limit)"
-    ],
-    [
-     "<code>date=2026-12-19</code>",
-     "1.5초 뒤에 응답",
-     "느린 서버, 끊긴 네트워크"
-    ],
-    [
-     "<code>/v1/members</code>",
-     "<code>X-Api-Key</code>가 맞으면 200, 아니면 401",
-     "키가 필요한 API"
-    ]
-   ],
-   "notes": [
-    "<code>examples/api_collect/fake_server.py</code>가 이 PC 안(127.0.0.1)에 띄우는 가상의 가람 도서관 API예요. 실제 공개 API(날씨, 지진, 공공데이터)도 같은 상황을 만들어요."
-   ]
-  },
   "why": {
-   "title": "상태 코드만 보고 판단하면",
-   "cols": [
-    "요청",
-    "HTTP 상태",
-    "상태 코드만 보면",
-    "본문까지 보면"
-   ],
-   "rows": [
+   "title": "2024년 1월 첫 주의 규모 4.5 이상 지진을 3건만 요청하면 오는 JSON (첫 번째만 펼침)",
+   "lines": [
+    "{",
+    "  \"type\": \"FeatureCollection\",",
     [
-     "<code>date=2026-12-17</code>",
-     200,
-     "성공",
-     "성공, 23건"
+     "  \"metadata\": {\"title\": \"USGS Earthquakes\", \"status\": 200, \"limit\": 3, \"offset\": 1},",
+     1
     ],
     [
-     "<code>date=2026-12-20</code>",
-     200,
-     "성공",
-     "<span class=\"bad\">실패: 데이터가 아니라 점검 안내 HTML</span>"
+     "  \"features\": [",
+     2
     ],
     [
-     "<code>date=2026-12-25</code>",
-     204,
-     "성공",
-     "성공, 0건"
-    ]
+     "    {\"type\": \"Feature\", \"id\": \"us6000m0w6\",",
+     2
+    ],
+    [
+     "     \"properties\": {\"mag\": 4.7, \"place\": \"272 km N of Saipan, Northern Mariana Islands\", \"time\": 1704069429096, … 키 23개 더},",
+     3
+    ],
+    [
+     "     \"geometry\": {\"type\": \"Point\", \"coordinates\": [145.4596, 17.6625, 384.941]}},",
+     4
+    ],
+    "    … 지진 2개 더",
+    "  ]",
+    "}"
    ],
    "notes": [
-    "세 응답 모두 오류가 아니라서 <code>raise_for_status()</code>를 통과해요. 점검 안내를 데이터로 저장하면, 나중에 읽는 쪽에서야 문제가 드러나요."
+    "응답에 대한 정보예요. 한 번에 <code>limit</code>=3건, <code>offset</code>=1번째부터 줬다는 것만 있고, 조건에 맞는 지진이 모두 몇 건인지는 없어요.",
+    "실제 데이터는 <code>features</code> 목록 안에 있어요. 지진 하나가 <code>Feature</code> 하나예요.",
+    "규모(<code>mag</code>), 장소(<code>place</code>), 시각(<code>time</code>)이 <code>properties</code> 안에 한 겹 더 들어 있어요(중첩). 시각은 1970-01-01부터 센 밀리초라서 이대로는 날짜로 읽을 수 없어요. <code>1704069429096</code>은 2024-01-01 00:37(UTC)이에요.",
+    "<code>coordinates</code>는 [경도, 위도, 깊이(km)] 순서예요. GeoJSON이라는 형식의 약속이에요(<a href=\"data-formats.html\">데이터 형식</a> ⑤)."
    ]
   },
   "s1": {
-   "title": "① 만든 요청과 첫 응답",
+   "title": "① 만든 요청과 읽은 JSON",
    "lines": [
     [
-     "r.url → http://127.0.0.1:포트/v1/visits?date=2026-12-17&room=%EC%A0%9C1%EC%97%B4%EB%9E%8C%EC%8B%A4&limit=3&offset=0&order=visit_id",
+     "r.url → https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2024-01-01&endtime=2024-01-08&minmagnitude=4.5&limit=3&orderby=time-asc",
      1
     ],
     [
@@ -514,93 +385,72 @@ window.PAGE = {
      2
     ],
     [
-     "first['total'] → 5,  len(first['items']) → 3",
+     "list(body) → ['type', 'metadata', 'features', 'bbox']",
      3
     ],
     [
-     "first['items'][0] → {\"visit_id\": \"V-1217-001\", \"room\": \"제1열람실\", \"seat\": \"B-23\", \"entered_at\": \"2026-12-17T12:39:00+09:00\", \"left_at\": \"2026-12-17T15:14:00+09:00\"}",
-     4
+     "len(quakes) → 3,  quakes[0]['properties']['mag'] → 4.7",
+     3
     ]
    ],
    "notes": [
-    "사전으로 준 조건이 <code>?키=값&amp;…</code>로 붙었어요. 한국어 <code>제1열람실</code>은 <code>%EC%A0%9C1…</code>로 바뀌었어요(퍼센트 인코딩). URL에는 영문, 숫자와 몇몇 기호만 쓸 수 있어서 requests가 대신 바꿔 줘요.",
-    "200은 서버가 요청을 처리했다는 뜻이에요(②에서 이것만으로는 부족함을 봐요).",
-    "조건에 맞는 기록은 모두 5건이고, <code>limit=3</code>이라서 이번 응답에는 3건만 왔어요. 나머지는 ④에서 받아요.",
-    "기록 하나예요. <code>left_at</code>이 <code>null</code>이면 아직 나가지 않은 이용이에요."
+    "사전으로 준 조건이 <code>?키=값&amp;…</code>로 붙었어요. 순서는 사전에 적은 대로예요. 값 안에 한국어나 공백 같은 글자가 있으면 requests가 <code>%EC%A0…</code> 같은 글자로 바꿔 줘요(퍼센트 인코딩).",
+    "200은 서버가 요청을 처리했다는 뜻이에요. 받은 게 데이터인지는 ②에서 따로 봐요.",
+    "<code>r.json()</code>이 JSON 글자를 파이썬 dict로 바꿨어요. 데이터 자리는 <code>features</code>이고, 그 안으로 <code>[0]['properties']['mag']</code>처럼 한 겹씩 들어가 값을 꺼내요. <code>bbox</code>는 결과 전체가 든 범위(경도, 위도, 깊이의 최솟값과 최댓값)예요."
    ]
   },
   "s2": {
-   "title": "② 세 응답을 check로 판정",
+   "title": "② 네 응답을 what_came으로 판정",
    "cols": [
+    "경우",
     "요청",
-    "http_status",
-    "content_type",
-    "status",
-    "count",
-    "reason"
+    "상대",
+    "상태 코드",
+    "Content-Type",
+    "what_came 결과"
    ],
    "rows": [
     [
-     "<code>date=2026-12-17</code>",
+     "정상",
+     "<code>limit=3</code>",
+     "USGS",
      200,
      "<code>application/json</code>",
-     "<b>success</b>",
-     "<code>23</code>",
-     ""
+     "<b>3건</b>"
     ],
     [
-     "<code>date=2026-12-25</code>",
-     204,
-     "<code>(없음)</code>",
-     "<b>empty</b>",
-     "<code>0</code>",
-     ""
+     "규모 9 이상",
+     "<code>minmagnitude=9</code>",
+     "USGS",
+     200,
+     "<code>application/json</code>",
+     "<b>0건</b>"
     ],
     [
-     "<code>date=2026-12-20</code>",
+     "잘못된 조건",
+     "<code>limit=abc</code>",
+     "USGS",
+     400,
+     "<code>text/plain</code>",
+     "<span class=\"bad\">오류 400</span>"
+    ],
+    [
+     "점검 중",
+     "<code>/maintenance</code>",
+     "연습 서버",
      200,
      "<code>text/html</code>",
-     "<b>failed</b>",
-     "<code>None</code>",
-     "JSON이 아님"
+     "<span class=\"bad\">데이터가 아님</span>"
     ]
    ],
    "notes": [
-    "204는 본문이 없어서 JSON으로 읽지 않고 바로 0건(<code>empty</code>)이에요.",
-    "점검 중 응답은 200이지만 <code>Content-Type</code>이 <code>text/html</code>이라 실패예요. 실패의 <code>count</code>는 0이 아니라 <code>None</code>(모름)이에요. 0건과 모름은 다른 결과예요."
+    "규모 9 이상은 그 주에 없었어요. USGS는 결과가 없어도 200과 빈 <code>features</code>로 답해요. 오류가 아니라 0건이에요. API에 따라 <code>204 No Content</code>(본문 없음)로 답하기도 해요.",
+    "<code>limit</code>에 숫자가 아닌 값을 주면 400(잘못된 요청)이에요. 본문은 JSON이 아니라 글자 안내문이고, 이유가 적혀 있어요: <code>Bad limit value &quot;abc&quot;. Valid values are 0 &lt;= limit &lt;= 20000</code>",
+    "점검 중은 실제 USGS로는 일부러 만들 수 없어서 연습 서버로 재현했어요. 상태 코드는 200인데 본문이 \"시스템 점검 중입니다\"라는 HTML이에요. 상태 코드만 보면 성공이라 <code>raise_for_status()</code>도 통과해요. <code>Content-Type</code>까지 봐야 데이터가 아님을 알 수 있어요."
    ]
   },
   "s3": {
-   "title": "③ 원본 저장",
-   "lines": [
-    [
-     "raw_path → out/raw/visits_2026-12-17_room1_p1.json",
-     1
-    ],
-    [
-     "bytes → 526",
-     2
-    ],
-    [
-     "sha256 → 7a6c561ae26982cb…",
-     3,
-     "newf"
-    ],
-    [
-     "같은 이름으로 한 번 더 → FileExistsError",
-     4,
-     "bad"
-    ]
-   ],
-   "notes": [
-    "해석(<code>.json()</code>)한 결과가 아니라 서버가 보낸 바이트 그대로예요. 나중에 읽는 방법을 고쳐도 원본에서 다시 시작할 수 있어요.",
-    "바이트 수예요.",
-    "내용으로 만든 지문(SHA-256)이에요. 한 바이트만 달라져도 값이 바뀌어서, 나중에 파일이 그대로인지 확인할 때 써요(<a href=\"collection-pipeline.html\">수집 파이프라인</a>).",
-    "<code>\"xb\"</code>로 열어서, 이미 있는 원본을 덮어쓰지 못하고 멈춰요."
-   ]
-  },
-  "s4": {
-   "title": "④ 5건씩 받기 (전체 23건)",
+   "title": "③ /count로 전체 178건을 알고, 50건씩 받기",
    "cols": [
     "요청",
     "offset",
@@ -609,56 +459,153 @@ window.PAGE = {
    "rows": [
     [
      "1번째",
-     0,
-     5
+     1,
+     50
     ],
     [
      "2번째",
-     5,
-     5
+     51,
+     50
     ],
     [
      "3번째",
-     10,
-     5
+     101,
+     50
     ],
     [
      "4번째",
-     15,
-     5
-    ],
-    [
-     "5번째",
-     20,
-     3
+     151,
+     28
     ]
    ],
    "notes": [
-    "모두 23건을 받았고 서로 다른 <code>visit_id</code>도 23개예요. 마지막 쪽은 3건이라 <code>offset</code>이 전체를 넘어서 멈췄어요."
+    "4번 요청해서 모두 178건을 받았고, 서로 다른 <code>id</code>도 178개예요. 빠지거나 두 번 받은 지진이 없어요."
    ]
   },
-  "try_order": {
-   "title": "order 없이 같은 방법으로 받으면",
-   "lines": [
+  "s4rows": {
+   "title": "④ json_normalize로 펼친 30열 중 필요한 것만 골라 만든 표 (규모 큰 순 세 행)",
+   "cols": [
+    "time (UTC)",
+    "mag",
+    "place",
+    "depth_km",
+    "region"
+   ],
+   "rows": [
     [
-     "받은 건수 → 23",
-     1
+     "01-01 07:10",
+     7.5,
+     "2024 Noto Peninsula, Japan Earthquake",
+     "10.0",
+     "Japan"
     ],
     [
-     "서로 다른 visit_id → 11",
-     2,
-     "bad"
+     "01-01 07:18",
+     6.2,
+     "8 km SW of Anamizu, Japan",
+     "10.0",
+     "Japan"
     ],
     [
-     "빠진 기록 → 12건",
-     3,
-     "bad"
+     "01-01 07:06",
+     5.8,
+     "42 km NE of Anamizu, Japan",
+     "10.0",
+     "Japan"
     ]
    ],
    "notes": [
-    "건수만 보면 다 받은 것 같아요.",
-    "하지만 12건은 두 번 받았고, 그만큼 한 번도 못 받은 기록이 있어요.",
-    "순서를 정하지 않으면 서버가 요청마다 순서를 다르게 줄 수 있어요(DB에서 <code>ORDER BY</code> 없이 자르는 것과 같아요). 그래서 쪽 나누기에는 바뀌지 않는 정렬 기준을 같이 보내요."
+    "<code>json_normalize</code>가 중첩된 키를 <code>properties.mag</code>, <code>properties.place</code>, <code>properties.time</code>, <code>geometry.coordinates</code> 같은 열 30개로 펼쳤어요. 그중 네 개만 골랐어요.",
+    "<code>time</code>은 밀리초 숫자를 <code>unit=\"ms\"</code>로 시각으로 바꾼 거예요. <code>depth_km</code>는 좌표 목록의 세 번째 값이에요."
+   ]
+  },
+  "try_region": {
+   "title": "지역 이름을 쉼표 뒤로만 자르면 (정리하는 줄을 빼고 실행)",
+   "cols": [
+    "region",
+    "quakes",
+    "avg_mag",
+    "max_mag"
+   ],
+   "rows": [
+    [
+     "Japan",
+     56,
+     "4.83",
+     "6.2"
+    ],
+    [
+     "Indonesia",
+     13,
+     "4.71",
+     "5.3"
+    ],
+    [
+     "Northern Mariana Islands",
+     7,
+     "4.66",
+     "5.0"
+    ],
+    [
+     "Philippines",
+     7,
+     "4.70",
+     "5.0"
+    ],
+    [
+     "Papua New Guinea",
+     6,
+     "4.75",
+     "5.2"
+    ]
+   ],
+   "notes": [
+    "Japan의 가장 큰 지진이 6.2로 나와요. 이 주에는 규모 7.5인 노토 반도 지진이 있었는데요. 그 지진의 <code>place</code>가 <code>\"2024 Noto Peninsula, Japan Earthquake\"</code>라서, 쉼표 뒤를 자르면 <code>Japan Earthquake</code>라는 다른 지역이 돼요. <code>Japan region</code>으로 적힌 지진도 따로 묶여요.",
+    "실제 자료는 같은 것을 여러 이름으로 적기도 해요. 표를 만든 뒤에는 아는 사실(그 주의 가장 큰 지진)과 맞는지 한 번 대 보고, 이름을 정리하는 줄을 넣어요."
+   ]
+  },
+  "s4": {
+   "title": "④ 지역별로 묶으면 (지진이 많은 다섯 곳)",
+   "cols": [
+    "region",
+    "quakes (지진 수)",
+    "avg_mag (평균 규모)",
+    "max_mag (가장 큰 규모)"
+   ],
+   "rows": [
+    [
+     "Japan",
+     62,
+     "4.85",
+     "7.5"
+    ],
+    [
+     "Indonesia",
+     13,
+     "4.71",
+     "5.3"
+    ],
+    [
+     "Northern Mariana Islands",
+     7,
+     "4.66",
+     "5.0"
+    ],
+    [
+     "Philippines",
+     7,
+     "4.70",
+     "5.0"
+    ],
+    [
+     "Papua New Guinea",
+     6,
+     "4.75",
+     "5.2"
+    ]
+   ],
+   "notes": [
+    "이 쪽에서 처음에 만들고 싶던 표예요. 그 주 178건 중 62건이 일본이었어요. 1월 1일에 일본 노토 반도에서 규모 7.5 지진이 났던 주예요."
    ]
   },
   "s5": {
@@ -670,54 +617,30 @@ window.PAGE = {
    ],
    "rows": [
     [
-     "일시 장애 (date=2026-12-18)",
+     "일시 장애 (연습 서버 <code>/unavailable</code>)",
      "<code>503</code> → <code>200</code>",
      "<b>200</b>"
     ],
     [
-     "요청 제한 (date=2026-12-21)",
+     "요청이 너무 많음 (연습 서버 <code>/busy</code>)",
      "<code>429</code> → <code>200</code>",
      "<b>200</b>"
     ],
     [
-     "느린 응답 (date=2026-12-19)",
-     "<code>ReadTimeout</code> → <code>ReadTimeout</code> → <code>ReadTimeout</code>",
-     "<span class=\"bad\">실패 (None)</span>"
+     "느린 응답 (연습 서버 <code>/slow</code>, 읽기 제한 1초)",
+     "<code>Timeout</code> → <code>Timeout</code> → <code>Timeout</code>",
+     "<span class=\"bad\">받지 못함 (None)</span>"
     ],
     [
-     "없는 경로 (/v1/visit)",
-     "<code>404</code>",
-     "<b>404</b>"
+     "잘못된 조건 (USGS <code>limit=abc</code>)",
+     "<code>400</code>",
+     "<b>400</b>"
     ]
    ],
    "notes": [
-    "503은 0.2초 쉬고 다시 보내 성공했어요. 429는 서버가 <code>Retry-After: 1</code>로 1초 뒤에 오라고 해서 그만큼 기다렸어요.",
-    "서버가 1.5초 걸리는데 읽기 제한이 1초라 세 번 모두 <code>ReadTimeout</code>이에요. 상한(3번)이 있어서 끝없이 기다리지 않아요.",
-    "404는 다시 보내도 같은 답이라 바로 돌려줬어요. 주소나 조건을 고쳐야 하는 오류예요."
-   ]
-  },
-  "s6": {
-   "title": "⑥ 키가 필요한 요청",
-   "lines": [
-    [
-     "키 없이 → 401 {\"error\": \"invalid api key\"}",
-     1,
-     "bad"
-    ],
-    [
-     "X-Api-Key 헤더와 함께 → 200",
-     2
-    ],
-    [
-     "남기는 기록 → {\"url\": \"http://127.0.0.1:포트/v1/members\", \"http_status\": 200, \"auth\": \"X-Api-Key 헤더 (값은 남기지 않음)\"}",
-     3,
-     "newf"
-    ]
-   ],
-   "notes": [
-    "401은 \"누구인지 확인할 수 없다\"예요. 키를 고치기 전에는 다시 보내도 같아서 ⑤의 재시도 대상이 아니에요.",
-    "키는 URL이 아니라 헤더로 보내요. URL은 서버 로그, 브라우저 기록에 그대로 남거든요.",
-    "기록에는 어떤 방식으로 인증했는지만 적고 키 값은 적지 않아요."
+    "503(서버 일시 장애)과 429(요청이 너무 많음)는 1초 쉬고 다시 보내니 200이 왔어요.",
+    "서버가 1.5초 걸리는데 읽기 제한이 1초라 세 번 모두 <code>Timeout</code>이에요. 횟수를 3번으로 정해 둬서 끝없이 기다리지 않고 멈췄어요.",
+    "400은 요청이 틀렸다는 뜻이라 다시 보내도 같은 답이에요. 바로 돌려줬어요. 조건을 고쳐야 해요."
    ]
   },
   "final": {
@@ -728,24 +651,20 @@ window.PAGE = {
    ],
    "rows": [
     [
-     "② 판정",
-     "2026-12-17: success, 2026-12-25: empty, 2026-12-20: failed"
+     "② 확인",
+     "정상: 3건, 규모 9 이상: 0건, 잘못된 조건: 오류 400, 점검 중: 데이터가 아님"
     ],
     [
-     "③ 원본",
-     "<code>out/raw/visits_2026-12-17_room1_p1.json</code> (526 바이트)"
+     "③ 여러 쪽",
+     "4번 요청해 178건, 겹침 없음"
     ],
     [
-     "④ 여러 쪽",
-     "5번 요청해 23건, 겹침 없음"
+     "④ 표",
+     "Japan 62건, Indonesia 13건, Northern Mariana Islands 7건 …"
     ],
     [
-     "⑤ 재시도",
-     "성공 2개, 바로 멈춤 1개, 실패 1개"
-    ],
-    [
-     "⑥ 인증",
-     "키 없이 401, 헤더로 200"
+     "⑤ 오류",
+     "다시 보내서 받음 2개, 바로 멈춤 1개, 끝내 못 받음 1개"
     ]
    ],
    "notes": []
@@ -756,38 +675,32 @@ window.PAGE = {
    1,
    "요청",
    "URL + 조건",
-   "requests.get"
+   "r.json()"
   ],
   [
    2,
    "확인",
-   "상태, 형식, 구조",
-   "success / empty / failed"
+   "상태 코드, 형식",
+   "200이어도 확인"
   ],
   [
    3,
-   "저장",
-   "받은 그대로",
-   "덮어쓰기 금지"
+   "여러 쪽",
+   "count, limit, offset",
+   "offset은 1부터"
   ],
   [
    4,
-   "여러 쪽",
-   "limit, offset",
-   "정렬 고정"
+   "표로",
+   "json_normalize",
+   "펼치고, 정리하고, 묶기"
   ],
   [
    5,
    "오류",
-   "다시 할 것과 멈출 것",
-   "Timeout, 429"
-  ],
-  [
-   6,
-   "키",
-   "환경변수, 헤더",
-   "기록에서 빼기"
+   "다시 할 것과 고칠 것",
+   "Timeout, 429, 400"
   ]
  ],
- "env": "Python 3.13.16, requests 2.34.2"
+ "env": "Python 3.13.5, requests 2.34.2, pandas 2.3.3"
 };

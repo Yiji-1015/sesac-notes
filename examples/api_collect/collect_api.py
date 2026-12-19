@@ -1,110 +1,90 @@
-# 공개 API에서 데이터를 받아 원본으로 저장하는 코드 (requests).
-# 노트 'API로 수집하기'의 단계 번호(①~⑥)가 이 파일의 번호 주석과 1:1로 맞아요.
-# 상대 서버: 같은 폴더의 fake_server.py. 가람 도서관(가상의 도서관) 열람실 이용 기록 API를
-#   이 PC 안에 띄워서, 실제 공개 API에서 생기는 상황(빈 결과, 점검, 장애, 요청 제한, 느린 응답)을 재현해요.
-# 실행: python collect_api.py  →  out/raw/ 에 받은 원본 저장
+# 공개 API를 불러 원하는 값을 표로 만드는 코드 (requests, pandas).
+# 노트 'API로 수집하기'의 단계 번호(①~⑤)가 이 파일의 번호 주석과 1:1로 맞아요.
+# 상대 서버: USGS(미국 지질조사국) 지진 API. 실제 공개 API이고 키가 필요 없어요.
+#   점검 화면, 서버 장애처럼 마음대로 일으킬 수 없는 실패는 같은 폴더의 fake_server.py(연습 서버)가 재현해요.
+#   노트 빌드는 USGS 대신 data/usgs/의 스냅샷(실제 응답을 저장한 것)을 돌려주는 usgs_replay.py로 바꿔 실행해요.
+# 실행: python collect_api.py   (실제 USGS에 요청해요)
 #
 # 줄 끝의 "#@N" 표시는 노트가 "이 줄은 N단계에서 추가됨"을 알기 위한 표시예요(실행과 무관).
 
-from pathlib import Path                                         #@1
-import hashlib                                                   #@3
-import os                                                        #@6
-import sys                                                       #@1
+from pathlib import Path                                         #@2
+import sys                                                       #@2
 import time                                                      #@5
+import pandas as pd                                              #@4
 import requests                                                  #@1
 
-HERE = Path(__file__).resolve().parent                           #@1
-sys.path.insert(0, str(HERE))                                    #@1
-import fake_server                                               #@1
-BASE, _server = fake_server.start()                              #@1
+USGS = "https://earthquake.usgs.gov/fdsnws/event/1"              #@1
+WEEK = {"format": "geojson", "starttime": "2024-01-01", "endtime": "2024-01-08", "minmagnitude": 4.5}   #@1
 
-# ① 요청 만들기
-ENDPOINT = "/v1/visits"
-params = {"date": "2026-12-17", "room": "제1열람실", "limit": 3, "offset": 0, "order": "visit_id"}
-r = requests.get(BASE + ENDPOINT, params=params, timeout=(3, 5))   # (연결, 읽기) 제한 시간
-first = r.json()
+# ① 요청 보내고 JSON 읽기
+r = requests.get(USGS + "/query", params={**WEEK, "limit": 3, "orderby": "time-asc"}, timeout=(3, 30))
+body = r.json()                                                  # JSON 글자 → dict
+quakes = body["features"]                                        # 데이터는 features 안에 있어요
 
-# ② 응답 확인하기
-def check(r):
-    rec = {"http_status": r.status_code, "content_type": r.headers.get("Content-Type", "").split(";")[0]}
-    if r.status_code == 204:                                     # 본문 없는 정상 응답: 0건
-        return {**rec, "status": "empty", "count": 0}
+# ② 데이터가 왔는지 확인하기
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import fake_server                                               # 점검 화면 같은 실패를 일부러 내는 연습 서버
+PRACTICE, _server = fake_server.start()
+
+def what_came(r):
     if r.status_code != 200:
-        return {**rec, "status": "failed", "count": None, "reason": f"HTTP {r.status_code}"}
-    if rec["content_type"] != "application/json":
-        return {**rec, "status": "failed", "count": None, "reason": "JSON이 아님"}
-    body = r.json()
-    if not isinstance(body.get("items"), list):
-        return {**rec, "status": "failed", "count": None, "reason": "items 목록이 없음"}
-    n = len(body["items"])
-    return {**rec, "status": "success" if n else "empty", "count": n}
+        return f"오류 {r.status_code}"
+    if not r.headers.get("Content-Type", "").startswith("application/json"):
+        return "데이터가 아님"                                    # 200이어도 본문이 JSON이 아닐 수 있어요
+    return f"{len(r.json()['features'])}건"
 
-checks = {d: check(requests.get(BASE + ENDPOINT, params={"date": d}, timeout=(3, 5)))
-          for d in ["2026-12-17", "2026-12-25", "2026-12-20"]}
+checks = {"정상": what_came(r),
+          "규모 9 이상": what_came(requests.get(USGS + "/query", params={**WEEK, "minmagnitude": 9}, timeout=(3, 30))),
+          "잘못된 조건": what_came(requests.get(USGS + "/query", params={**WEEK, "limit": "abc"}, timeout=(3, 30))),
+          "점검 중": what_came(requests.get(PRACTICE + "/maintenance", timeout=(3, 5)))}
 
-# ③ 받은 그대로 저장하기
-RAW = HERE / "out" / "raw"
+# ③ 여러 쪽(Pagination)으로 나눠 받기
+total = requests.get(USGS + "/count", params=WEEK, timeout=(3, 30)).json()["count"]
 
-def save_raw(r, name):
-    path = RAW / name
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("xb") as f:                                   # x: 이미 있으면 FileExistsError. 덮어쓰지 않아요
-        f.write(r.content)                                       # 해석하기 전의 바이트 그대로
-    return {"raw_path": path.relative_to(HERE).as_posix(), "bytes": len(r.content),
-            "sha256": hashlib.sha256(r.content).hexdigest()}
+def fetch_all(total, limit=50):
+    quakes, pages = [], []
+    for offset in range(1, total + 1, limit):                    # USGS는 offset이 1부터 시작해요
+        p = {**WEEK, "limit": limit, "offset": offset, "orderby": "time-asc"}   # 쪽이 바뀌어도 순서가 같게
+        page = requests.get(USGS + "/query", params=p, timeout=(3, 30)).json()
+        quakes += page["features"]
+        pages.append({"offset": offset, "got": len(page["features"])})
+    return quakes, pages
 
-saved = save_raw(r, "visits_2026-12-17_room1_p1.json")
-try:
-    save_raw(r, "visits_2026-12-17_room1_p1.json")
-    second_save = "저장됨"
-except FileExistsError as e:
-    second_save = type(e).__name__
+all_quakes, pages = fetch_all(total)
+unique = len({q["id"] for q in all_quakes})
 
-# ④ 여러 쪽(Pagination)으로 나눠 받기
-def fetch_all(date, limit=5, order="visit_id"):
-    items, pages, offset = [], [], 0
-    while True:
-        p = {"date": date, "limit": limit, "offset": offset}
-        if order:
-            p["order"] = order                                   # 쪽이 바뀌어도 순서가 같아야 해요
-        body = requests.get(BASE + ENDPOINT, params=p, timeout=(3, 5)).json()
-        items += body["items"]
-        pages.append({"offset": offset, "got": len(body["items"])})
-        offset += limit
-        if not body["items"] or offset >= body["total"]:
-            return items, pages, body["total"]
+# ④ 표로 만들기
+flat = pd.json_normalize(all_quakes)                             # 중첩된 키를 properties.mag 같은 열로 펼쳐요
+table = pd.DataFrame({"time": pd.to_datetime(flat["properties.time"], unit="ms", utc=True),   # 1970년부터 ms → 시각
+                      "mag": flat["properties.mag"],
+                      "place": flat["properties.place"],
+                      "depth_km": flat["geometry.coordinates"].str[2]})   # [경도, 위도, 깊이]의 세 번째
+table["region"] = table["place"].str.split(", ").str[-1]         # "… of Saipan, Northern Mariana Islands" → 쉼표 뒤
+table["region"] = table["region"].str.replace(r" (Earthquake|region)$", "", regex=True)   # "Japan Earthquake", "Japan region" → "Japan"
+by_region = (table.groupby("region").agg(quakes=("mag", "count"), avg_mag=("mag", "mean"), max_mag=("mag", "max"))
+             .sort_values("quakes", ascending=False, kind="stable").head(5).round(2))
 
-items, pages, total = fetch_all("2026-12-17")
-unique = len({it["visit_id"] for it in items})
+# ⑤ 오류 다루기
+RETRY = {429, 500, 502, 503, 504}                                # 잠시 뒤 다시 보내면 나아질 수 있는 응답
 
-# ⑤ 오류와 Timeout 나누기
-RETRY = {429, 500, 502, 503, 504}                                # 기다리면 나아질 수 있는 응답
-
-def get_with_retry(path, params, tries=3, timeout=(2, 1)):
-    log = []
-    for attempt in range(1, tries + 1):
+def get_with_retry(url, params=None, tries=3, timeout=(3, 30)):
+    tried = []
+    for _ in range(tries):
         try:
-            r = requests.get(BASE + path, params=params, timeout=timeout)
-        except requests.Timeout as e:
-            log.append(type(e).__name__)
-            wait = 0.2 * 2 ** (attempt - 1)                      # 0.2초, 0.4초 … 점점 길게
+            r = requests.get(url, params=params, timeout=timeout)
+        except requests.Timeout:
+            tried.append("Timeout")
         else:
-            log.append(r.status_code)
+            tried.append(r.status_code)
             if r.status_code not in RETRY:
-                return r, log                                    # 성공이거나, 다시 해도 같을 오류
-            wait = float(r.headers.get("Retry-After", 0.2 * 2 ** (attempt - 1)))
-        if attempt < tries:
-            time.sleep(wait)
-    return None, log
+                return r, tried                                  # 성공이거나, 다시 해도 같을 오류
+        time.sleep(1)
+    return None, tried
 
-cases = {d: get_with_retry(ENDPOINT, {"date": d}) for d in ["2026-12-18", "2026-12-21", "2026-12-19"]}
-cases["없는 경로"] = get_with_retry("/v1/visit", {"date": "2026-12-17"})
+cases = {"일시 장애": get_with_retry(PRACTICE + "/unavailable"),
+         "요청이 너무 많음": get_with_retry(PRACTICE + "/busy"),
+         "느린 응답": get_with_retry(PRACTICE + "/slow", timeout=(2, 1)),
+         "잘못된 조건": get_with_retry(USGS + "/query", {**WEEK, "limit": "abc"})}
 
-# ⑥ 키는 환경변수에서 읽기
-os.environ.setdefault("GARAM_API_KEY", "practice-key-1234")      # 연습 서버용 가짜 키. 실제 키는 코드에 적지 않아요
-no_key = requests.get(BASE + "/v1/members", timeout=(3, 5))
-headers = {"X-Api-Key": os.environ["GARAM_API_KEY"]}
-with_key = requests.get(BASE + "/v1/members", headers=headers, timeout=(3, 5))
-log_row = {"url": with_key.url, "http_status": with_key.status_code, "auth": "X-Api-Key 헤더 (값은 남기지 않음)"}
-
-print(saved, len(items), unique, {k: v[1] for k, v in cases.items()}, log_row)
+print(by_region, {k: v[1] for k, v in cases.items()})

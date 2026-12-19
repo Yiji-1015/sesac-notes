@@ -244,7 +244,7 @@
           <h3>데이터 수집</h3>
           <p>바깥의 데이터를 받아 원본과 기록으로 남기기</p>
           <a class="item" href="topics/backend/data-formats.html"><b>데이터 형식</b><small>정형, 반정형, 비정형, CSV 자료형, JSON 경로, XML, GeoJSON, 이미지 배열, 신호</small></a>
-          <a class="item" href="topics/backend/api-collection.html"><b>API로 수집하기</b><small>요청과 조건, 200이어도 확인, 원본 저장, Pagination, 재시도, API 키</small></a>
+          <a class="item" href="topics/backend/api-collection.html"><b>API로 수집하기</b><small>USGS 지진 API로 요청, 200이어도 확인, Pagination, 표로 만들기, 오류</small></a>
           <a class="item" href="topics/backend/web-collection.html"><b>웹 수집</b><small>robots.txt, CSS Selector, urljoin, Crawling, JavaScript로 그리는 쪽</small></a>
           <a class="item" href="topics/backend/collection-pipeline.html"><b>수집 파이프라인</b><small>같은 모양의 결과, 0건과 실패, manifest, 해시 검증, 증분 수집</small></a>
         </div>
@@ -305,6 +305,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/20</td><td><a href="topics/backend/api-collection.html">API로 수집하기</a>를 기초 중심으로 다시 짰어요. 원본 저장과 지문, API 키 단계를 빼고 "표로 만들기"를 넣었어요. 예제는 가상 도서관 대신 실제 USGS 지진 API(2024년 1월 첫 주, 저장해 둔 응답)로 바꿨어요. 뺀 내용은 🛠️ 실제로 할 때와 수집 파이프라인으로 옮겼어요. 쓰는 기준(STYLE.md 4.1)에 "기초 먼저"를 더하고, 실제 공개 자료도 쓸 수 있게 했어요(6장).</td></tr>
         <tr><td class="when">12/18</td><td>2부 Day01 데이터 수집으로 새 카테고리 "데이터 수집" 네 쪽: <a href="topics/backend/data-formats.html">데이터 형식</a>, <a href="topics/backend/api-collection.html">API로 수집하기</a>, <a href="topics/backend/web-collection.html">웹 수집</a>, <a href="topics/backend/collection-pipeline.html">수집 파이프라인</a>. API와 웹 쪽은 이 PC 안에 띄운 가상의 가람 도서관 서버로 장애, 요청 제한, 느린 응답을 그대로 재현해요. 통계 두 쪽에 빈 값과 ddof, 같은 비율의 n별 신뢰구간, 단측 이항검정을 덧붙였어요.</td></tr>
         <tr><td class="when">12/01</td><td>Day31 <a href="topics/backend/rag-api.html">FastAPI로 RAG 서비스 연결하기</a>와 Day32 <a href="topics/backend/agent-tool-control.html">Agent 도구 실행 제어</a>를 추가했어요. RAG API의 정상 응답과 오류를 실제 HTTP 형식으로 확인하고, 보고서 Agent가 요청한 도구를 어떤 순서로 실행했는지 기록으로 대조해요.</td></tr>
         <tr><td class="when">11/30</td><td><a href="topics/model/ml-regression-classification.html">회귀와 분류</a>, <a href="topics/model/ml-trees-cv.html">트리와 앙상블, 교차검증</a>, <a href="topics/model/ml-metrics-clustering.html">평가지표, 특성 설계, 군집</a>을 쪽마다 혼자 읽히게 나눔: 세 쪽이 나눠 쓰던 코드(①~⑰)를 쪽마다 따로 실행되는 파일(regression_classification.py ①~⑦, trees_cv.py ①~⑥, metrics_clustering.py ①~⑥)로 나누고, 같이 쓰는 건 데이터(요청 100건과 나누기 파일)뿐이에요. 뒤의 두 쪽은 ①에서 나누기와 전처리를 직접 만들고, 최종 평가는 트리 후보까지 그 쪽에서 다시 재요. 실행 결과 값은 그대로. <a href="topics/model/ml-svm-lda-pca.html">SVM, 판별분석, 차원 축소</a>와 <a href="topics/model/ml-learning-theory.html">학습 이론</a>의 "1쪽 ⑤", "2쪽 ⑫" 같은 말도 쪽 이름과 링크로 바꾸고, 다섯 쪽 머리의 "몇/5쪽"을 뺌</td></tr>

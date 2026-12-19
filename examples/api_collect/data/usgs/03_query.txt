@@ -1,0 +1,14 @@
+Error 400: Bad Request
+
+Bad limit value "abc". Valid values are 0 <= limit <= 20000
+
+Usage details are available from https://earthquake.usgs.gov/fdsnws/event/1
+
+Request:
+/fdsnws/event/1/query?format=geojson&amp;starttime=2024-01-01&amp;endtime=2024-01-08&amp;minmagnitude=4.5&amp;limit=abc
+
+Request Submitted:
+2026-12-19T15:59:50+00:00
+
+Service version:
+2.9.0
