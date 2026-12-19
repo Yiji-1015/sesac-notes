@@ -513,12 +513,12 @@ window.PAGE = {
     [
      "loans",
      "<code>raw/loans_1217.csv</code>",
-     "<code>8abbb72028f310e8…</code>"
+     "<code>14a0b8bcc2773c79…</code>"
     ],
     [
      "visits",
      "<code>raw/visits_1225.json</code>",
-     "<code>7f1296358a15eb50…</code>"
+     "<code>7cd9b01b466a837b…</code>"
     ],
     [
      "reviews",
@@ -587,7 +587,7 @@ window.PAGE = {
     "      \"status\": \"success\",",
     "      \"count\": 3,",
     "      \"raw_path\": \"raw/loans_1217.csv\",",
-    "      \"sha256\": \"8abbb72028f310e859016246e6a0799de682df658864b0dc1f8e0f8506e7ff9b\",",
+    "      \"sha256\": \"14a0b8bcc2773c79bc0fbefbfd32770d55410b16232ebc85a549bdbf461edaf9\",",
     "      \"reason\": null",
     "    },",
     "    \"…\"",
@@ -777,5 +777,5 @@ window.PAGE = {
    "새 것만"
   ]
  ],
- "env": "Python 3.13.16 (표준 라이브러리만)"
+ "env": "Python 3.13.5 (표준 라이브러리만)"
 };

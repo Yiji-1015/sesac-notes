@@ -179,41 +179,55 @@ whole = f"""
 <p>결과는 모두 노트 전용 연습 DB를 새로 만들어 <code>app.py</code>를 단계별로 실행하고 <code>TestClient</code>로 요청을 보낸 값이에요.</p>
 """
 steps = [
-    K.step(1, "DB에 연결하기", "접속 주소를 환경 변수에서 읽어 <b>Engine</b>(연결을 관리하는 객체)을 만들어요.",
+    K.step(1, "DB에 연결하기", "접속 주소를 환경 변수에서 읽어 <b>Engine</b>(연결을 관리하는 객체)을 만들어요.",K.idea("앞 쪽의 JSON 파일 대신 PostgreSQL에 저장해요. 파이썬에서는 SQLAlchemy라는 도구를 거쳐 DB와 이야기해요.", "<b>Engine</b>은 DB와의 연결들을 관리하는 객체예요. 앱 전체에서 하나만 만들어 두고, 필요할 때마다 연결을 빌려 써요. 접속 주소에는 비밀번호가 들어 있으니 코드가 아니라 환경 변수에서 읽어요.")
+           + 
            "<p>접속 주소는 <code>postgresql+psycopg://사용자:비밀번호@주소:포트/DB이름</code> 꼴이에요. <code>+psycopg</code>는 \"psycopg로 접속하라\"는 뜻이에요. 비밀번호가 들어 있어서 코드 대신 환경 변수 <code>DATABASE_URL</code>에 둬요.</p>"
+           + K.result("s1")
            + K.code_table([('os.environ["DATABASE_URL"]', "환경 변수. 없으면 <code>KeyError</code>로 바로 멈춰서, 엉뚱한 DB에 붙는 일을 막아요."),
                            ("create_engine(url)", "Engine을 만들어요. 이때는 아직 접속하지 않고, 필요할 때 연결을 빌려 줘요(연결 풀)."),
                            ('c.execute(text("SELECT 1")).scalar()', "연결이 되는지 가장 간단한 SQL로 확인. <code>text()</code>는 SQL 글을 그대로 보낼 때 써요.")]), "s1"),
-    K.step(2, "테이블을 파이썬 클래스로 (ORM)", "클래스 하나가 테이블 하나, 속성 하나가 열 하나예요.",
-           K.code_table([("class Base(DeclarativeBase)", "모든 테이블 클래스의 부모. 테이블 목록(<code>metadata</code>)을 모아 둬요."),
+    K.step(2, "테이블을 파이썬 클래스로 (ORM)", "클래스 하나가 테이블 하나, 속성 하나가 열 하나예요.",K.idea("SQL을 글로 직접 쓰는 대신, 테이블을 파이썬 클래스로 적고 객체로 다루는 방식이 <b>ORM</b>이에요.", "클래스 하나가 테이블 하나, 속성 하나가 열 하나예요. <code>Knowledge(title=\"…\")</code>를 만들어 저장하면 ORM이 INSERT 문을 만들어 줘요. 열의 규칙(비면 안 됨, 겹치면 안 됨)도 클래스에 같이 적어요.")
+           + 
+           K.result("s2")
+           + K.code_table([("class Base(DeclarativeBase)", "모든 테이블 클래스의 부모. 테이블 목록(<code>metadata</code>)을 모아 둬요."),
                          ('__tablename__ = "knowledge"', "DB의 테이블 이름"),
                          ("Mapped[int] = mapped_column(primary_key=True)", "정수 열, 기본 키. 번호는 DB가 붙여요."),
                          ("mapped_column(String(80), unique=True)", "80자 글, 중복 금지"),
                          ('ForeignKey("categories.id")', "외래 키. <code>categories</code>의 <code>id</code>만 가리킬 수 있어요."),
                          ("Base.metadata.create_all(engine)", "클래스대로 테이블을 만들어요. <b>이미 있으면 건드리지 않아서</b>, 열을 추가하는 것 같은 변경은 못 해요. 그래서 실제로는 Alembic을 써요 (실제로 할 때).")]), "s2"),
-    K.step(3, "요청마다 Session 하나", "요청 하나가 Session 하나를 쓰고, 요청이 끝나면 닫히게 해요.",
+    K.step(3, "요청마다 Session 하나", "요청 하나가 Session 하나를 쓰고, 요청이 끝나면 닫히게 해요.",K.idea("<b>Session</b>은 DB와 나누는 대화 한 번이에요. 이 안에서 읽고, 바꾸고, 마지막에 확정(commit)해요.", "요청 둘이 Session 하나를 같이 쓰면 한쪽의 미완성 변경이 다른 쪽에 섞여요. 그래서 요청마다 Session을 새로 빌리고, 요청이 끝나면 반드시 돌려줘요. FastAPI의 <code>Depends</code>와 <code>yield</code>로 이 \"빌리고 돌려주기\"를 자동으로 해요.")
+           + 
            "<p><b>Session</b>은 \"이번 작업에서 읽고 바꾼 것\"을 모아 두었다가 한 트랜잭션으로 DB에 보내는 작업 공간이에요. 요청끼리 Session을 같이 쓰면 한 요청의 실패가 다른 요청까지 취소해요. 그래서 요청마다 새로 만들어요.</p>"
+           + K.result("s3")
            + K.code_table([("sessionmaker(engine)", "Session을 찍어 내는 틀"),
                            ("def get_session(): with SessionLocal() as session: yield session", "<code>yield</code>로 Session을 넘겨주고, 요청이 끝나면 돌아와서 <code>with</code>를 나가며 닫아요."),
                            ("session: Session = Depends(get_session)", "FastAPI가 요청마다 <code>get_session()</code>을 불러 그 결과를 이 인자로 넣어 줘요 (의존성 주입).")]), "s3"),
-    K.step(4, "조회하기", "<code>select()</code>로 목록을, <code>session.get()</code>으로 번호 하나를 읽어요.",
-           K.code_table([("select(Knowledge).order_by(Knowledge.id)", "<code>SELECT ... FROM knowledge ORDER BY id</code>를 파이썬으로 적은 것"),
+    K.step(4, "조회하기", "<code>select()</code>로 목록을, <code>session.get()</code>으로 번호 하나를 읽어요.",K.idea("<code>select(Knowledge)</code>는 SQL의 <code>SELECT * FROM knowledge</code>를 파이썬으로 적은 거예요. 조건과 순서도 이어 붙일 수 있어요.", "번호 하나로 찾을 때는 <code>session.get(Knowledge, 3)</code>이 가장 간단해요. 없으면 None이 오니, 404로 바꿔 답해요.")
+           + 
+           K.result("s4")
+           + K.code_table([("select(Knowledge).order_by(Knowledge.id)", "<code>SELECT ... FROM knowledge ORDER BY id</code>를 파이썬으로 적은 것"),
                          ("session.scalars(...)", "결과를 <code>Knowledge</code> 객체로 하나씩"),
                          ("session.get(Knowledge, knowledge_id)", "기본 키로 하나 찾기. 없으면 <code>None</code> → 404"),
                          ("to_dict(k)", "객체를 JSON으로 보낼 dict로 바꿔요.")]), "s4"),
-    K.step(5, "등록하기", "분류 이름을 번호로 바꾸고, 객체를 만들어 <code>add</code>, <code>commit</code>해요.",
+    K.step(5, "등록하기", "분류 이름을 번호로 바꾸고, 객체를 만들어 <code>add</code>, <code>commit</code>해요.",K.idea("요청에는 분류 이름(\"learning\")이 오지만, 테이블에는 분류 번호가 저장돼요. 그래서 이름으로 분류를 찾아 번호로 바꾼 뒤 저장해요.", "객체를 만들어 <code>add</code>하면 \"저장할 목록\"에 올라가고, <code>commit</code>해야 실제로 DB에 확정돼요. 확정 뒤에 DB가 매긴 번호를 객체에서 읽을 수 있어요.")
+           + 
            "<p>입력 모양 검사는 Pydantic(<code>KnowledgeCreate</code>)이, 저장 규칙은 DB가 맡아요. 둘은 다른 일이에요. Pydantic은 \"제목이 글이고 1~80자인가\"를 보고, DB는 \"같은 제목이 이미 있나\", \"분류 번호가 있나\"를 봐요.</p>"
+           + K.result("s5")
            + K.code_table([("select(Category).where(Category.name == payload.category)", "분류 이름으로 분류 찾기. 없으면 422"),
                            ("session.add(k)", "새 객체를 Session에 올려요. 아직 DB에는 안 갔어요."),
                            ("session.commit()", "모아 둔 변경을 <code>INSERT</code>로 보내고 확정해요."),
                            ("session.refresh(k)", "DB가 붙인 번호 같은 값을 객체에 다시 읽어 와요.")]), "s5"),
-    K.step(6, "DB 오류를 알맞은 응답으로", "<code>IntegrityError</code>(DB 규칙 위반)가 나면 500 대신 409(충돌)로 답해요.",
+    K.step(6, "DB 오류를 알맞은 응답으로", "<code>IntegrityError</code>(DB 규칙 위반)가 나면 500 대신 409(충돌)로 답해요.",K.idea("같은 제목은 하나만 허용하는 규칙(UNIQUE)이 있을 때 같은 제목을 또 넣으면, DB가 거부하고 파이썬에서는 <code>IntegrityError</code>가 나요.", "그대로 두면 서버가 500(서버 고장)으로 답해요. 하지만 이건 고장이 아니라 \"이미 있는 걸 또 넣으려 했다\"는 요청 쪽 문제라, <b>409</b>(충돌)로 바꿔 답해요.")
+           + 
            "<p>⑤에서 같은 제목을 두 번 보내면 500이 났어요. 500은 \"서버가 고장 났다\"는 뜻이라, 클라이언트는 다시 보내면 될지, 입력을 고쳐야 할지 알 수 없어요. 원인별로 다른 응답을 줘야 해요.</p>"
            + K.table(["원인", "응답"], [["입력 모양이 틀림 (Pydantic)", "422"], ["찾는 번호가 없음", "404"], ["DB 규칙과 충돌 (같은 제목)", "409"], ["진짜 서버 문제 (DB 꺼짐 등)", "500"]])
+           + K.result("s6")
            + K.code_table([("@app.exception_handler(IntegrityError)", "어느 주소에서든 이 오류가 나면 이 함수가 응답을 만들어요."),
                            ("JSONResponse(status_code=409, content=...)", "상태 코드와 본문을 직접 정한 응답")]), "s6"),
-    K.step(7, "고치고 지우기", "찾은 객체의 속성을 바꾸거나 <code>session.delete()</code>로 지우고 확정해요.",
-           K.code_table([("k.title, k.content, k.category_id = ...", "객체 속성만 바꾸면, <code>commit()</code> 때 바뀐 열만 <code>UPDATE</code>돼요."),
+    K.step(7, "고치고 지우기", "찾은 객체의 속성을 바꾸거나 <code>session.delete()</code>로 지우고 확정해요.",K.idea("ORM에서는 고치기가 단순해요. 객체를 찾아 속성을 바꾸고 commit하면, ORM이 바뀐 열만 UPDATE 문으로 만들어요.", "지우기는 <code>session.delete(obj)</code> 뒤 commit이에요. 찾지 못한 번호는 지울 것이 없으니 404로 답해요.")
+           + 
+           K.result("s7")
+           + K.code_table([("k.title, k.content, k.category_id = ...", "객체 속성만 바꾸면, <code>commit()</code> 때 바뀐 열만 <code>UPDATE</code>돼요."),
                          ("session.delete(k)", "지울 객체로 표시하고, <code>commit()</code> 때 <code>DELETE</code>")]), "s7"),
 ]
 practice = [

@@ -595,5 +595,5 @@ window.PAGE = {
    "204, 번호 재사용 안 함"
   ]
  ],
- "env": "Python 3.13.16, FastAPI 0.162.2, Pydantic 2.14.3, TestClient(httpx)"
+ "env": "Python 3.13.5, FastAPI 0.141.1, Pydantic 2.13.4, TestClient(httpx)"
 };

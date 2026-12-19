@@ -155,26 +155,34 @@ whole = f"""
 <p>아래에서 ①부터 ⑥까지, <code>main.py</code> 파일 하나가 자라는 모습을 따라가요. 결과는 모두 FastAPI의 <code>TestClient</code>(서버를 띄우지 않고 요청을 보내 보는 도구)로 실제로 보낸 요청이에요.</p>
 """
 steps = [
-    K.step(1, "앱 만들기", "<code>FastAPI()</code>로 앱을 만들고, 살아 있는지 확인하는 <code>/health</code> 주소 하나를 열어요.",
+    K.step(1, "앱 만들기", "<code>FastAPI()</code>로 앱을 만들고, 살아 있는지 확인하는 <code>/health</code> 주소 하나를 열어요.",K.idea("웹 서버는 주소(경로)마다 \"이 주소로 요청이 오면 이 함수를 실행해\"라고 정해 둔 프로그램이에요. FastAPI에서는 함수 위에 <code>@app.get(\"/주소\")</code>를 붙여서 정해요.", "<code>/health</code>는 \"서버가 살아 있나?\"만 답하는 주소예요. 서버를 띄운 뒤 가장 먼저 확인하는 곳이고, 나중에 감시 도구도 이 주소를 두드려요.")
+           + 
            "<p>함수 위에 <code>@app.get(\"/health\")</code>를 붙이면 \"<code>GET /health</code> 요청이 오면 이 함수를 불러라\"라는 뜻이 돼요. 이렇게 함수를 주소에 연결하는 걸 <b>라우팅</b>이라고 해요.</p>"
+           + K.result("s1")
            + K.code_table([("app = FastAPI(title=...)", "앱 하나. 모든 주소가 여기에 등록돼요. <code>title</code>은 자동 문서에 보이는 이름"),
                            ('@app.get("/health")', "GET 방식의 <code>/health</code> 요청을 아래 함수에 연결"),
                            ('return {"status": "ok"}', "dict를 돌려주면 FastAPI가 JSON 응답으로 바꿔요."),
                            ("uvicorn main:app --reload", "실제로 서버를 띄우는 명령. <code>main.py</code> 안의 <code>app</code>을 실행하고, 코드가 바뀌면 다시 불러요(개발용). 띄운 뒤 <code>/docs</code>에서 모든 주소를 눌러 볼 수 있어요.")]), "s1"),
-    K.step(2, "파일 저장소", "JSON 파일을 통째로 읽고 쓰는 함수 두 개를 만들어요.",
+    K.step(2, "파일 저장소", "JSON 파일을 통째로 읽고 쓰는 함수 두 개를 만들어요.",K.idea("이 쪽은 DB 대신 JSON 파일 하나를 저장소로 써요. DB를 배우기 전에 API의 흐름에만 집중하려고요.", "읽기 함수는 파일 전체를 읽어 파이썬 목록으로, 쓰기 함수는 목록 전체를 파일로 써요. 단순하지만 요청 두 개가 동시에 쓰면 한쪽이 덮어써질 수 있어요. 그래서 실제 서비스는 DB를 써요(<a href='fastapi-postgres.html'>FastAPI와 PostgreSQL</a>).")
+           + 
            "<p>파일 모양은 <code>{\"next_id\": 4, \"entries\": [...]}</code>예요. 항목 목록과 함께 \"다음 번호\"를 저장해 둬요.</p>"
+           + K.result("s2")
            + K.code_table([('Path(__file__).resolve().parent / "data"', "이 파일(<code>main.py</code>)이 있는 폴더 기준 경로. 어디서 실행해도 같은 파일을 가리켜요."),
                            ('read_text(encoding="utf-8")', "한글이 들어 있으니 인코딩을 꼭 적어요."),
                            ("json.dumps(data, ensure_ascii=False, indent=2)", "한글을 그대로, 사람이 읽기 좋게 들여 써서 저장")]), "s2"),
-    K.step(3, "조회하기 (GET)", "목록 주소와 번호 하나 주소를 만들어요. 없는 번호는 404로 알려요.",
+    K.step(3, "조회하기 (GET)", "목록 주소와 번호 하나 주소를 만들어요. 없는 번호는 404로 알려요.",K.idea("<b>GET</b>은 \"보여 줘\"라는 요청이에요. 데이터를 바꾸지 않아서 몇 번을 보내도 결과가 같아요.", "주소에 번호를 넣으면(<code>/knowledge/3</code>) 그 번호 하나를 찾아 줘요. 없는 번호면 빈 결과 대신 <b>404</b>(없음)로 답해요. 그래야 받는 쪽이 \"비어 있다\"와 \"그런 게 없다\"를 구별해요.")
+           + 
            "<p>주소에는 값을 두 가지 방법으로 실을 수 있어요. 주소 안에 넣는 <b>경로 매개변수</b>(<code>/knowledge/2</code>)와, <code>?</code> 뒤에 붙이는 <b>쿼리 매개변수</b>(<code>?category=api</code>)예요. 보통 \"무엇을\"은 경로에, \"어떻게 거를지\"는 쿼리에 둬요.</p>"
+           + K.result("s3")
            + K.code_table([('@app.get("/knowledge/{knowledge_id}")', "중괄호 자리가 경로 매개변수. 같은 이름의 함수 인자로 들어와요."),
                            ("knowledge_id: int", "타입을 적으면 FastAPI가 숫자로 바꾸고, 못 바꾸면 422로 돌려보내요."),
                            ("category: str | None = None", "기본값이 있는 인자는 쿼리 매개변수. 안 보내면 <code>None</code>"),
                            ('raise HTTPException(status_code=404, detail=...)', "함수를 멈추고 404 응답을 보내요. <code>detail</code>이 응답 본문에 들어가요.")])
            + K.try_("<code>GET /knowledge/abc</code>처럼 숫자가 아닌 번호를 보내면?", "t3"), "s3"),
-    K.step(4, "입력 모양 정하고 등록하기 (POST)", "Pydantic으로 \"등록할 때 보내야 하는 모양\"을 정하고, 통과한 것만 저장해요.",
+    K.step(4, "입력 모양 정하고 등록하기 (POST)", "Pydantic으로 \"등록할 때 보내야 하는 모양\"을 정하고, 통과한 것만 저장해요.",K.idea("<b>POST</b>는 \"새로 만들어 줘\"라는 요청이에요. 요청 본문에 만들 내용을 JSON으로 담아 보내요.", "아무 모양이나 받으면 제목 없는 항목, 숫자 자리에 글자가 든 항목이 쌓여요. 그래서 Pydantic 클래스로 \"이 칸들이 이 자료형으로 와야 한다\"를 정해 두면, FastAPI가 검사해서 틀린 요청은 함수에 닿기 전에 <b>422</b>로 돌려보내요.")
+           + 
            "<p><b>Pydantic</b>은 \"이 데이터는 이런 필드와 타입이어야 한다\"를 클래스로 적어 두면 검사해 주는 라이브러리예요. 함수 인자 타입을 이 클래스로 두면, FastAPI가 요청 본문(JSON)을 이 모양으로 검사한 뒤에만 함수를 불러요.</p>"
+           + K.result("s4")
            + K.code_table([("class KnowledgeWrite(BaseModel)", "등록과 수정 때 받을 모양. <code>id</code>는 없어요. 서버가 정하니까요."),
                            ("Field(min_length=1, max_length=80)", "빈 글이나 너무 긴 글을 막아요."),
                            ("payload: KnowledgeWrite", "요청 본문을 이 모양으로 검사해서 객체로 받아요."),
@@ -182,11 +190,15 @@ steps = [
                            ('{"id": data["next_id"], **payload.model_dump()}', "서버가 정한 번호에 받은 필드를 펼쳐 붙여요."),
                            ('@app.post("/knowledge", status_code=201)', "성공하면 200 대신 201(새로 만듦)")])
            + K.try_("<code>title</code>을 빈 글로, <code>category</code>를 빼고, <code>title</code>을 숫자로 보내면?", "t4"), "s4"),
-    K.step(5, "고치기 (PUT)", "번호로 항목을 찾아 받은 내용으로 통째로 바꿔요.",
+    K.step(5, "고치기 (PUT)", "번호로 항목을 찾아 받은 내용으로 통째로 바꿔요.",K.idea("<b>PUT</b>은 \"이 번호의 항목을 이걸로 바꿔 줘\"라는 요청이에요. 일부만이 아니라 받은 내용으로 통째로 바꿔요.", "번호로 찾고, 있으면 바꿔서 저장하고, 없으면 404로 답해요. 같은 PUT을 여러 번 보내도 결과가 같아서 다시 보내기에 안전해요.")
+           + 
            "<p>검사는 ④에서 만든 <code>KnowledgeWrite</code>를 그대로 다시 써요. 입력 규칙이 한 곳에만 있어서, 규칙을 바꿀 때 한 곳만 고치면 돼요.</p>"
+           + K.result("s5")
            + K.code_table([("e.update(payload.model_dump())", "찾은 항목 dict의 값을 받은 값으로 덮어써요. <code>id</code>는 그대로예요.")]), "s5"),
-    K.step(6, "지우기 (DELETE)", "번호가 다른 항목만 남겨서 저장해요. 지운 게 없으면 404예요.",
-           K.code_table([("[e for e in ... if e[\"id\"] != knowledge_id]", "지울 번호만 빼고 새 목록"),
+    K.step(6, "지우기 (DELETE)", "번호가 다른 항목만 남겨서 저장해요. 지운 게 없으면 404예요.",K.idea("<b>DELETE</b>는 \"이 번호의 항목을 지워 줘\"라는 요청이에요.", "파일 저장소에서는 \"번호가 다른 항목만 남겨서\" 다시 저장하는 방식으로 지워요. 남긴 개수가 그대로면 지운 게 없다는 뜻이니 404로 알려요.")
+           + 
+           K.result("s6")
+           + K.code_table([("[e for e in ... if e[\"id\"] != knowledge_id]", "지울 번호만 빼고 새 목록"),
                          ("len(kept) == len(data[\"entries\"])", "길이가 그대로면 지운 게 없다는 뜻 → 404"),
                          ("status_code=204", "성공했지만 돌려줄 본문이 없다는 뜻. 함수가 아무것도 돌려주지 않아요.")]), "s6"),
 ]
