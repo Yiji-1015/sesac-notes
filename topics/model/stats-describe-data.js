@@ -783,5 +783,5 @@ window.PAGE = {
    "z 대 t"
   ]
  ],
- "env": "Python 3.13.16, pandas 2.2.3, SciPy 1.18.1, NumPy 2.3.5 (seed 0)"
+ "env": "Python 3.13.5, pandas 2.3.3, SciPy 1.18.0, NumPy 2.5.2 (seed 0)"
 };

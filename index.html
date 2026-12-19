@@ -262,7 +262,7 @@
           <a class="item" href="topics/backend/chunking.html"><b>Chunking</b><small>글을 검색할 조각으로 나누기. 제목 분할, 토큰 한도, 조각 ID, 검사</small></a>
           <a class="item" href="topics/backend/indexing.html"><b>인덱싱</b><small>조각을 DB에 넣고 검색하기. pgvector, 판 번호, 확인 후 공개</small></a>
           <a class="item" href="topics/backend/rag-service.html"><b>RAG 서비스</b><small>찾은 조각으로 출처가 붙은 답 만들기. LangChain Runnable과 Document, 근거 고르기, Prompt, 답 검사, 정보 부족과 실패 구분</small></a>
-          <a class="item" href="topics/backend/rag-api.html"><b>FastAPI로 RAG 서비스 연결하기</b><small>요청과 응답 계약, LangChain 체인, 앱과 요청의 수명, 출처 검사와 HTTP 오류</small></a>
+          <a class="item" href="topics/backend/rag-api.html"><b>FastAPI로 RAG 서비스 연결하기</b><small>요청과 응답 계약, 검색과 근거, LangChain 체인, 서비스로 묶기, lifespan과 Depends, HTTP 응답</small></a>
           <a class="item" href="topics/backend/rag-rerank.html"><b>RAG 검색 고치기</b><small>실패를 자리별로 나누기, 질문 다시 쓰기, 후보 수와 판 조건, 용어 넓히기와 여러 질문, Cross-Encoder 재정렬, 하나씩 켜서 비교</small></a>
           <a class="item" href="topics/backend/rag-eval.html"><b>RAG 평가</b><small>정답 묶음, Hit@k, Recall@k, Precision@k, MRR, nDCG, 충실성과 정보 부족, 설정 비교와 실패 유형, 품질 기준</small></a>
         </div>
@@ -305,6 +305,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/20</td><td>단계마다 결론을 먼저 쓰도록 바꿨어요. <a href="topics/model/stats-describe.html">요약하고 추정하기</a>와 <a href="topics/model/stats-tests.html">가설 검정과 회귀 분석</a>은 단계 맨 앞에 결론 한 줄(→)을 두고, 회귀는 계수와 p를 먼저, 점검 숫자는 그 뒤로 옮겼어요. <a href="topics/backend/prompt-contract.html">Prompt와 출력 계약</a>은 4단계(검사 둘을 하나로, 다시 묻기와 판 번호는 🛠️로), <a href="topics/backend/rag-api.html">FastAPI로 RAG 서비스 연결하기</a>는 5단계(실행 기록, 객체 수명, 장애 코드는 🛠️로)로 줄였어요. 쓰는 기준에 "깊은 내용은 접어서 가리지 않고 순서로 나눈다"를 더했어요.</td></tr>
         <tr><td class="when">12/20</td><td><a href="topics/backend/agent-tools.html">AI Agent와 도구</a>를 7단계에서 4단계(도구 둘, 한 바퀴, 반복)로 줄였어요. 안전장치, 답 확인, 회귀 시나리오는 🛠️ 실제로 할 때로 옮기고 <a href="topics/backend/agent-tool-control.html">Agent 도구 실행 제어</a>로 연결했어요. 같은 실행 결과 상자가 한 단계에 두 번 보이던 12쪽도 고쳤어요.</td></tr>
         <tr><td class="when">12/20</td><td><a href="topics/backend/api-collection.html">API로 수집하기</a>를 기초 중심으로 다시 짰어요. 원본 저장과 지문, API 키 단계를 빼고 "표로 만들기"를 넣었어요. 예제는 가상 도서관 대신 실제 USGS 지진 API(2024년 1월 첫 주, 저장해 둔 응답)로 바꿨어요. 뺀 내용은 🛠️ 실제로 할 때와 수집 파이프라인으로 옮겼어요. 쓰는 기준(STYLE.md 4.1)에 "기초 먼저"를 더하고, 실제 공개 자료도 쓸 수 있게 했어요(6장).</td></tr>
         <tr><td class="when">12/18</td><td>2부 Day01 데이터 수집으로 새 카테고리 "데이터 수집" 네 쪽: <a href="topics/backend/data-formats.html">데이터 형식</a>, <a href="topics/backend/api-collection.html">API로 수집하기</a>, <a href="topics/backend/web-collection.html">웹 수집</a>, <a href="topics/backend/collection-pipeline.html">수집 파이프라인</a>. API와 웹 쪽은 이 PC 안에 띄운 가상의 가람 도서관 서버로 장애, 요청 제한, 느린 응답을 그대로 재현해요. 통계 두 쪽에 빈 값과 ddof, 같은 비율의 n별 신뢰구간, 단측 이항검정을 덧붙였어요.</td></tr>

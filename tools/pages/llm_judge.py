@@ -173,7 +173,7 @@ steps = [
            "<p>읽을 때마다 저장 시간이 다시 5분으로 늘어나요. 그래서 같은 기준으로 5분 안쪽 간격으로 계속 채점하면 5분짜리로 충분하고, 몇십 분씩 쉬었다 하면 1시간짜리가 나아요.</p>"
            + K.code_table([("fixed * WRITE_5M + (n - 1) * fixed * READ", "첫 건은 저장 값, 나머지 n − 1건은 읽기 값"), ("n * varying", "바뀌는 문항 부분은 매번 보통 단가")]), "s3"),
     K.step(4, "응답 읽기: 잘린 답, 거절, 쓴 토큰 모으기", "stop_reason을 먼저 보고, 잘렸으면 한도를 키워 한 번만 다시 묻고, 모든 호출의 사용량을 더해요.",
-           "<p>답의 모양이 맞는지 검사하고 틀리면 한 번 다시 묻는 건 <a href=\"prompt-contract.html\">Prompt와 출력 계약</a> ④⑥에서 봤어요. <code>format</code>으로 모양을 강제하면 그런 일은 드물어요. 대신 채점에서는 다른 두 경우를 먼저 봐요.</p>"
+           "<p>답의 모양이 맞는지 검사하고 틀리면 한 번 다시 묻는 건 <a href=\"prompt-contract.html\">Prompt와 출력 계약</a> ④와 그 쪽의 🛠️ 실제로 할 때에서 봤어요. <code>format</code>으로 모양을 강제하면 그런 일은 드물어요. 대신 채점에서는 다른 두 경우를 먼저 봐요.</p>"
            "<ul><li><code>stop_reason == \"max_tokens\"</code>: 생각에 토큰을 쓰다 한도에 닿아 JSON이 중간에 끊겼어요. 한도를 키워 다시 물어요.</li>"
            "<li><code>stop_reason == \"refusal\"</code>: 안전 판단으로 답하지 않았어요. 다시 물어도 같기 쉬워서, 점수 없음으로 남기고 사람이 봐요.</li></ul>"
            + K.code_table([("for max_tokens in (2048, 8192)", "처음엔 2,048, 잘리면 8,192로 한 번만 더"), ("r.stop_reason", "왜 멈췄나: end_turn(다 씀), max_tokens(한도), refusal(거절)"),

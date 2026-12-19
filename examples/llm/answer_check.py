@@ -1,10 +1,9 @@
 # Prompt와 출력 계약 전체 코드. 노트의 단계 번호가 이 파일의 번호 주석과 1:1로 맞아요.
-# 모델을 부르는 부분은 ask() 하나예요. 여기서는 모델 대신 samples.json 의 미리 정한 응답을 돌려줘요.
+# 모델은 부르지 않아요. 모델이 보낼 수 있는 응답은 samples.json 에 미리 만들어 뒀어요.
 # 줄 끝의 "#@N" 표시는 노트가 "이 줄은 N단계에서 추가됨"을 알기 위한 표시예요(실행과 무관).
 
 import json                                                        #@1
 from pathlib import Path                                           #@1
-import hashlib                                                     #@2
 from string import Template                                        #@2
 from typing import Annotated, Literal                              #@3
 from pydantic import BaseModel, ConfigDict, Field                  #@3
@@ -38,7 +37,6 @@ TEMPLATE = Template("""[역할] 너는 실습 안내 도우미야.
 [규칙] 자료에 없으면 추측하지 말고 status를 "insufficient_context"로 해.
 [출력] JSON 하나만: {"status", "answer", "source_ids", "missing_information"}""")
 prompt = TEMPLATE.substitute(question=question, context=context)
-prompt_version = hashlib.sha256(TEMPLATE.template.encode("utf-8")).hexdigest()[:8]
 
 # ③ 출력 계약 정하기
 SourceID = Annotated[int, Field(strict=True, gt=0)]
@@ -50,7 +48,7 @@ class KnowledgeAnswer(BaseModel):
     source_ids: list[SourceID] = Field(max_length=3)
     missing_information: str = Field(max_length=200)
 
-# ④ 응답 읽고 모양 검사하기
+# ④ 받은 답 확인하기: 모양, 그다음 내용
 def parse_answer(raw):
     try:
         data = json.loads(raw)
@@ -61,7 +59,6 @@ def parse_answer(raw):
     except ValidationError:
         return None, "schema_error"
 
-# ⑤ 내용 규칙 검사하기
 def check_rules(obj, provided_ids):
     ids = obj.source_ids
     if len(ids) != len(set(ids)):
@@ -78,22 +75,5 @@ def validate(raw):
     obj, error = parse_answer(raw)
     return (obj, error) if error else (obj, check_rules(obj, provided_ids))
 
-# ⑥ 모양이 틀렸을 때만 한 번 다시 묻기
-SAMPLES = json.loads((HERE / "samples.json").read_text(encoding="utf-8"))
-
-def ask(prompt, script=iter(["broken", "good"])):  # 모델 대신: 미리 정한 응답을 순서대로
-    return SAMPLES[next(script)]["raw"]
-
-def run_with_retry(prompt):
-    history = []
-    for attempt in (1, 2):
-        obj, error = validate(ask(prompt))
-        history.append({"attempt": attempt, "error": error})
-        if error is None:
-            return obj, history
-        if error not in {"json_error", "schema_error"}:
-            break  # 내용 규칙 위반은 다시 물어도 같은 근거로 같은 답이 나오기 쉬워요
-        prompt += f"\n\n[다시] 직전 응답이 {error}였어. JSON 형식만 지켜서 다시 답해."
-    return None, history
-
-final, history = run_with_retry(prompt)
+SAMPLES = json.loads((HERE / "samples.json").read_text(encoding="utf-8"))   # 모델이 보낼 수 있는 응답들
+results = {key: validate(s["raw"])[1] for key, s in SAMPLES.items()}       # 응답마다 오류 이름 (None이면 통과)

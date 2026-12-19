@@ -59,7 +59,7 @@ simpson["성공률"] = simpson["성공"] / simpson["전체"]
 overall = simpson.groupby("모델")[["성공", "전체"]].sum()
 overall["성공률"] = overall["성공"] / overall["전체"]
 
-# ⑤ 회귀 분석 직접 계산: 계수, t, p, R², F, VIF, Durbin-Watson
+# ⑤ 회귀 분석 직접 계산: 계수와 p부터, 그다음 표를 믿어도 되는지
 def ols(X, y, names):
     X = np.column_stack([np.ones(len(y)), X])                   # 절편 열
     beta, *_ = np.linalg.lstsq(X, y, rcond=None)

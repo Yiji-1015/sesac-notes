@@ -1,9 +1,7 @@
 """가상 문화센터 안내를 FastAPI와 LangChain으로 연결한다."""
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
-from time import perf_counter
+from dataclasses import dataclass
 from typing import Literal
-from uuid import uuid4
 import json
 
 from fastapi import APIRouter, Depends, FastAPI, Request
@@ -124,7 +122,7 @@ chain_input = {"question": question.question, "context": context}
 messages = PROMPT.invoke(chain_input).to_messages()
 model_reply = make_chain(demo_model).invoke(chain_input)
 
-# ④ 업무 상태와 실패 가르기
+# ④ 서비스로 묶기: 근거가 없으면 모델을 부르지 않기
 class Draft(Contract):
     answer: str | None
     source_ids: list[int]
@@ -135,50 +133,29 @@ class ServiceError(Exception):
 
 
 @dataclass
-class Meter:
-    request_id: str = field(default_factory=lambda: uuid4().hex)
-    stages: dict[str, float] = field(default_factory=dict)
-    model_calls: int = 0
-
-    def measure(self, stage, call, *args):
-        start = perf_counter()
-        try:
-            return call(*args)
-        finally:
-            self.stages[stage] = perf_counter() - start
-
-
-@dataclass
 class RagService:
     repo: Repository
     chain: Runnable
     settings: Settings
+    model_calls: int = 0
 
-    def ask(self, req, meter):
-        try:
-            candidates = meter.measure("search", self.repo.search, req, self.settings.candidate_k)
-        except OSError as exc:
-            raise ServiceError("search_unavailable") from exc
-        context, sources = meter.measure("context", select_context, candidates, self.settings)
+    def ask(self, req):
+        candidates = self.repo.search(req, self.settings.candidate_k)
+        context, sources = select_context(candidates, self.settings)
         empty = Answer(status="insufficient_evidence", answer=None, sources=[])
         if not sources:
-            return empty
-        meter.model_calls += 1
+            return empty                                 # 줄 자료가 없으면 모델을 부르지 않아요
+        self.model_calls += 1
+        message = self.chain.invoke({"question": req.question, "context": context})
         try:
-            message = meter.measure("model", self.chain.invoke, {
-                "question": req.question, "context": context,
-            })
-        except TimeoutError as exc:
-            raise ServiceError("model_timeout") from exc
-        try:
-            reply = meter.measure("validate", Draft.model_validate_json, message.content)
+            reply = Draft.model_validate_json(message.content)
         except ValidationError as exc:
             raise ServiceError("invalid_model_output") from exc
         ids = reply.source_ids
         if reply.answer is None and not ids:
             return empty
-        if not reply.answer or not ids or len(set(ids)) != len(ids) or not set(ids) <= sources.keys():
-            raise ServiceError("invalid_model_output")
+        if not reply.answer or not ids or not set(ids) <= sources.keys():
+            raise ServiceError("invalid_model_output")   # 주지 않은 자료를 출처로 댔다
         return Answer(status="completed", answer=reply.answer, sources=[sources[id_] for id_ in ids])
 
 
@@ -186,79 +163,47 @@ def wrong_source(_):
     return AIMessage(content='{"answer":"신청은 오후 6시에 마감해요.","source_ids":[2]}')
 
 
-def slow_model(_):
-    raise TimeoutError
-
-
-class OfflineRepository(Repository):
-    def search(self, req, limit):
-        raise OSError
-
-
-def check_service(label, repo, model):
-    meter = Meter()
-    req = Question.model_validate(INPUTS[label])
+def check_service(label, model):
+    service = RagService(Repository(), make_chain(model), settings)
     try:
-        outcome = RagService(repo, make_chain(model), settings).ask(req, meter).status
+        outcome = service.ask(Question.model_validate(INPUTS[label])).status
     except ServiceError as exc:
         outcome = str(exc)
-    return outcome, meter.model_calls, list(meter.stages)
+    return outcome, service.model_calls
 
 
 service_cases = {
-    "정상": check_service("정상", Repository(), demo_model),
-    "근거 없음": check_service("근거 없음", Repository(), demo_model),
-    "후보에만 있던 출처": check_service("정상", Repository(), wrong_source),
-    "검색 장애": check_service("정상", OfflineRepository(), demo_model),
-    "모델 시간 초과": check_service("정상", Repository(), slow_model),
+    "정상": check_service("정상", demo_model),
+    "근거 없음": check_service("근거 없음", demo_model),
+    "후보에만 있던 출처": check_service("정상", wrong_source),
 }
 
-# ⑤ 공유 객체와 요청 기록 분리하기
+# ⑤ FastAPI 경로에 연결하고 HTTP로 확인하기
 def get_service(request: Request):
     return request.app.state.rag
 
 
-def create_app(repo=Repository, model=demo_model, settings=Settings(), trace_sink=None):
+def create_app(model=demo_model):
     @asynccontextmanager
     async def lifespan(app):
-        app.state.rag = RagService(repo(), make_chain(model), settings)
-        try:
-            yield
-        finally:
-            del app.state.rag
+        app.state.rag = RagService(Repository(), make_chain(model), Settings())   # 앱이 열릴 때 한 번 조립
+        yield
 
     app = FastAPI(lifespan=lifespan)
     router = APIRouter(prefix="/rag")
-    http_errors = {"search_unavailable": 503, "model_timeout": 504, "invalid_model_output": 500}
 
     @app.exception_handler(ServiceError)
     async def service_error(request: Request, exc: ServiceError):
-        return JSONResponse({"code": str(exc)}, status_code=http_errors[str(exc)])
+        return JSONResponse({"code": str(exc)}, status_code=500)
 
     @router.post("/ask", response_model=Answer)
     def ask(req: Question, service: RagService = Depends(get_service)):
-        meter = Meter()
-        try:
-            return service.ask(req, meter)
-        finally:
-            if trace_sink is not None:
-                trace_sink(meter, service)
+        return service.ask(req)
 
     app.include_router(router)
     return app
 
 
-traces = []
-app = create_app(trace_sink=lambda meter, service: traces.append((meter, service)))
-with TestClient(app) as client:
-    for label in ("정상", "근거 없음"):
-        client.post("/rag/ask", json=INPUTS[label]).raise_for_status()
-scope_checks = (
-    traces[0][1] is traces[1][1], traces[0][0].request_id != traces[1][0].request_id,
-    [meter.model_calls for meter, _ in traces], not hasattr(app.state, "rag"),
-)
-
-# ⑥ HTTP에서 직접 확인하기
 def post(client, label):
     response = client.post("/rag/ask", json=INPUTS[label])
     body = response.json()
@@ -268,14 +213,8 @@ def post(client, label):
 
 with TestClient(create_app()) as client:
     http_cases = {label: post(client, label) for label in INPUTS}
-
-for label, custom_app in (
-    ("후보에만 있던 출처", create_app(model=wrong_source)),
-    ("검색 장애", create_app(repo=OfflineRepository)),
-    ("모델 시간 초과", create_app(model=slow_model)),
-):
-    with TestClient(custom_app) as client:
-        http_cases[label] = post(client, "정상")
+with TestClient(create_app(model=wrong_source)) as client:
+    http_cases["후보에만 있던 출처"] = post(client, "정상")
 
 if __name__ == "__main__":
     print(json.dumps(http_cases, ensure_ascii=False, indent=2))

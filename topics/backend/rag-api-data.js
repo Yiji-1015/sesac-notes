@@ -9,19 +9,11 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "from dataclasses import dataclass, field",
-   "s": 1
-  },
-  {
-   "t": "from time import perf_counter",
+   "t": "from dataclasses import dataclass",
    "s": 1
   },
   {
    "t": "from typing import Literal",
-   "s": 1
-  },
-  {
-   "t": "from uuid import uuid4",
    "s": 1
   },
   {
@@ -505,7 +497,7 @@ window.PAGE = {
    "s": 3
   },
   {
-   "t": "# ④ 업무 상태와 실패 가르기",
+   "t": "# ④ 서비스로 묶기: 근거가 없으면 모델을 부르지 않기",
    "s": 4
   },
   {
@@ -549,62 +541,6 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "class Meter:",
-   "s": 4
-  },
-  {
-   "t": "    request_id: str = field(default_factory=lambda: uuid4().hex)",
-   "s": 4
-  },
-  {
-   "t": "    stages: dict[str, float] = field(default_factory=dict)",
-   "s": 4
-  },
-  {
-   "t": "    model_calls: int = 0",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "    def measure(self, stage, call, *args):",
-   "s": 4
-  },
-  {
-   "t": "        start = perf_counter()",
-   "s": 4
-  },
-  {
-   "t": "        try:",
-   "s": 4
-  },
-  {
-   "t": "            return call(*args)",
-   "s": 4
-  },
-  {
-   "t": "        finally:",
-   "s": 4
-  },
-  {
-   "t": "            self.stages[stage] = perf_counter() - start",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "@dataclass",
-   "s": 4
-  },
-  {
    "t": "class RagService:",
    "s": 4
   },
@@ -621,31 +557,23 @@ window.PAGE = {
    "s": 4
   },
   {
+   "t": "    model_calls: int = 0",
+   "s": 4
+  },
+  {
    "t": "",
    "s": 4
   },
   {
-   "t": "    def ask(self, req, meter):",
+   "t": "    def ask(self, req):",
    "s": 4
   },
   {
-   "t": "        try:",
+   "t": "        candidates = self.repo.search(req, self.settings.candidate_k)",
    "s": 4
   },
   {
-   "t": "            candidates = meter.measure(\"search\", self.repo.search, req, self.settings.candidate_k)",
-   "s": 4
-  },
-  {
-   "t": "        except OSError as exc:",
-   "s": 4
-  },
-  {
-   "t": "            raise ServiceError(\"search_unavailable\") from exc",
-   "s": 4
-  },
-  {
-   "t": "        context, sources = meter.measure(\"context\", select_context, candidates, self.settings)",
+   "t": "        context, sources = select_context(candidates, self.settings)",
    "s": 4
   },
   {
@@ -657,35 +585,15 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "            return empty",
+   "t": "            return empty  # 줄 자료가 없으면 모델을 부르지 않아요",
    "s": 4
   },
   {
-   "t": "        meter.model_calls += 1",
+   "t": "        self.model_calls += 1",
    "s": 4
   },
   {
-   "t": "        try:",
-   "s": 4
-  },
-  {
-   "t": "            message = meter.measure(\"model\", self.chain.invoke, {",
-   "s": 4
-  },
-  {
-   "t": "                \"question\": req.question, \"context\": context,",
-   "s": 4
-  },
-  {
-   "t": "            })",
-   "s": 4
-  },
-  {
-   "t": "        except TimeoutError as exc:",
-   "s": 4
-  },
-  {
-   "t": "            raise ServiceError(\"model_timeout\") from exc",
+   "t": "        message = self.chain.invoke({\"question\": req.question, \"context\": context})",
    "s": 4
   },
   {
@@ -693,7 +601,7 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "            reply = meter.measure(\"validate\", Draft.model_validate_json, message.content)",
+   "t": "            reply = Draft.model_validate_json(message.content)",
    "s": 4
   },
   {
@@ -717,11 +625,11 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "        if not reply.answer or not ids or len(set(ids)) != len(ids) or not set(ids) <= sources.keys():",
+   "t": "        if not reply.answer or not ids or not set(ids) <= sources.keys():",
    "s": 4
   },
   {
-   "t": "            raise ServiceError(\"invalid_model_output\")",
+   "t": "            raise ServiceError(\"invalid_model_output\")  # 주지 않은 자료를 출처로 댔다",
    "s": 4
   },
   {
@@ -753,51 +661,11 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "def slow_model(_):",
+   "t": "def check_service(label, model):",
    "s": 4
   },
   {
-   "t": "    raise TimeoutError",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "class OfflineRepository(Repository):",
-   "s": 4
-  },
-  {
-   "t": "    def search(self, req, limit):",
-   "s": 4
-  },
-  {
-   "t": "        raise OSError",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def check_service(label, repo, model):",
-   "s": 4
-  },
-  {
-   "t": "    meter = Meter()",
-   "s": 4
-  },
-  {
-   "t": "    req = Question.model_validate(INPUTS[label])",
+   "t": "    service = RagService(Repository(), make_chain(model), settings)",
    "s": 4
   },
   {
@@ -805,7 +673,7 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "        outcome = RagService(repo, make_chain(model), settings).ask(req, meter).status",
+   "t": "        outcome = service.ask(Question.model_validate(INPUTS[label])).status",
    "s": 4
   },
   {
@@ -817,7 +685,7 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "    return outcome, meter.model_calls, list(meter.stages)",
+   "t": "    return outcome, service.model_calls",
    "s": 4
   },
   {
@@ -833,23 +701,15 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "    \"정상\": check_service(\"정상\", Repository(), demo_model),",
+   "t": "    \"정상\": check_service(\"정상\", demo_model),",
    "s": 4
   },
   {
-   "t": "    \"근거 없음\": check_service(\"근거 없음\", Repository(), demo_model),",
+   "t": "    \"근거 없음\": check_service(\"근거 없음\", demo_model),",
    "s": 4
   },
   {
-   "t": "    \"후보에만 있던 출처\": check_service(\"정상\", Repository(), wrong_source),",
-   "s": 4
-  },
-  {
-   "t": "    \"검색 장애\": check_service(\"정상\", OfflineRepository(), demo_model),",
-   "s": 4
-  },
-  {
-   "t": "    \"모델 시간 초과\": check_service(\"정상\", Repository(), slow_model),",
+   "t": "    \"후보에만 있던 출처\": check_service(\"정상\", wrong_source),",
    "s": 4
   },
   {
@@ -861,7 +721,7 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "# ⑤ 공유 객체와 요청 기록 분리하기",
+   "t": "# ⑤ FastAPI 경로에 연결하고 HTTP로 확인하기",
    "s": 5
   },
   {
@@ -881,7 +741,7 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "def create_app(repo=Repository, model=demo_model, settings=Settings(), trace_sink=None):",
+   "t": "def create_app(model=demo_model):",
    "s": 5
   },
   {
@@ -893,23 +753,11 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "        app.state.rag = RagService(repo(), make_chain(model), settings)",
+   "t": "        app.state.rag = RagService(Repository(), make_chain(model), Settings())  # 앱이 열릴 때 한 번 조립",
    "s": 5
   },
   {
-   "t": "        try:",
-   "s": 5
-  },
-  {
-   "t": "            yield",
-   "s": 5
-  },
-  {
-   "t": "        finally:",
-   "s": 5
-  },
-  {
-   "t": "            del app.state.rag",
+   "t": "        yield",
    "s": 5
   },
   {
@@ -925,10 +773,6 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "    http_errors = {\"search_unavailable\": 503, \"model_timeout\": 504, \"invalid_model_output\": 500}",
-   "s": 5
-  },
-  {
    "t": "",
    "s": 5
   },
@@ -941,7 +785,7 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "        return JSONResponse({\"code\": str(exc)}, status_code=http_errors[str(exc)])",
+   "t": "        return JSONResponse({\"code\": str(exc)}, status_code=500)",
    "s": 5
   },
   {
@@ -957,27 +801,7 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "        meter = Meter()",
-   "s": 5
-  },
-  {
-   "t": "        try:",
-   "s": 5
-  },
-  {
-   "t": "            return service.ask(req, meter)",
-   "s": 5
-  },
-  {
-   "t": "        finally:",
-   "s": 5
-  },
-  {
-   "t": "            if trace_sink is not None:",
-   "s": 5
-  },
-  {
-   "t": "                trace_sink(meter, service)",
+   "t": "        return service.ask(req)",
    "s": 5
   },
   {
@@ -1001,141 +825,72 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "traces = []",
-   "s": 5
-  },
-  {
-   "t": "app = create_app(trace_sink=lambda meter, service: traces.append((meter, service)))",
-   "s": 5
-  },
-  {
-   "t": "with TestClient(app) as client:",
-   "s": 5
-  },
-  {
-   "t": "    for label in (\"정상\", \"근거 없음\"):",
-   "s": 5
-  },
-  {
-   "t": "        client.post(\"/rag/ask\", json=INPUTS[label]).raise_for_status()",
-   "s": 5
-  },
-  {
-   "t": "scope_checks = (",
-   "s": 5
-  },
-  {
-   "t": "    traces[0][1] is traces[1][1], traces[0][0].request_id != traces[1][0].request_id,",
-   "s": 5
-  },
-  {
-   "t": "    [meter.model_calls for meter, _ in traces], not hasattr(app.state, \"rag\"),",
-   "s": 5
-  },
-  {
-   "t": ")",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "# ⑥ HTTP에서 직접 확인하기",
-   "s": 6
-  },
-  {
    "t": "def post(client, label):",
-   "s": 6
+   "s": 5
   },
   {
    "t": "    response = client.post(\"/rag/ask\", json=INPUTS[label])",
-   "s": 6
+   "s": 5
   },
   {
    "t": "    body = response.json()",
-   "s": 6
+   "s": 5
   },
   {
    "t": "    result = body.get(\"status\") or body.get(\"code\") or body[\"detail\"][0][\"type\"]",
-   "s": 6
+   "s": 5
   },
   {
    "t": "    return response.status_code, result, body.get(\"sources\", [])",
-   "s": 6
+   "s": 5
   },
   {
    "t": "",
-   "s": 6
+   "s": 5
   },
   {
    "t": "",
-   "s": 6
+   "s": 5
   },
   {
    "t": "with TestClient(create_app()) as client:",
-   "s": 6
+   "s": 5
   },
   {
    "t": "    http_cases = {label: post(client, label) for label in INPUTS}",
-   "s": 6
+   "s": 5
+  },
+  {
+   "t": "with TestClient(create_app(model=wrong_source)) as client:",
+   "s": 5
+  },
+  {
+   "t": "    http_cases[\"후보에만 있던 출처\"] = post(client, \"정상\")",
+   "s": 5
   },
   {
    "t": "",
-   "s": 6
-  },
-  {
-   "t": "for label, custom_app in (",
-   "s": 6
-  },
-  {
-   "t": "    (\"후보에만 있던 출처\", create_app(model=wrong_source)),",
-   "s": 6
-  },
-  {
-   "t": "    (\"검색 장애\", create_app(repo=OfflineRepository)),",
-   "s": 6
-  },
-  {
-   "t": "    (\"모델 시간 초과\", create_app(model=slow_model)),",
-   "s": 6
-  },
-  {
-   "t": "):",
-   "s": 6
-  },
-  {
-   "t": "    with TestClient(custom_app) as client:",
-   "s": 6
-  },
-  {
-   "t": "        http_cases[label] = post(client, \"정상\")",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
+   "s": 5
   },
   {
    "t": "if __name__ == \"__main__\":",
-   "s": 6
+   "s": 5
   },
   {
    "t": "    print(json.dumps(http_cases, ensure_ascii=False, indent=2))",
-   "s": 6
+   "s": 5
   }
  ],
  "names": {
   "1": "요청과 응답 계약 세우기",
   "2": "후보와 근거 나누기",
   "3": "LangChain으로 메시지와 답 잇기",
-  "4": "업무 상태와 실패 가르기",
-  "5": "공유 객체와 요청 기록 분리하기",
-  "6": "HTTP에서 직접 확인하기"
+  "4": "서비스로 묶기: 근거가 없으면 모델을 부르지 않기",
+  "5": "FastAPI 경로에 연결하고 HTTP로 확인하기"
  },
  "range": [
   1,
-  6
+  5
  ],
  "outs": {
   "why": {
@@ -1253,75 +1008,31 @@ window.PAGE = {
    "cols": [
     "상황",
     "업무 상태 또는 오류",
-    "모델 호출",
-    "실행 단계"
+    "모델 호출"
    ],
    "rows": [
     [
      "정상",
      "completed",
-     1,
-     "search, context, model, validate"
+     1
     ],
     [
      "근거 없음",
      "insufficient_evidence",
-     0,
-     "search, context"
+     0
     ],
     [
      "후보에만 있던 출처",
      "invalid_model_output",
-     1,
-     "search, context, model, validate"
-    ],
-    [
-     "검색 장애",
-     "search_unavailable",
-     0,
-     "search"
-    ],
-    [
-     "모델 시간 초과",
-     "model_timeout",
-     1,
-     "search, context, model"
+     1
     ]
    ],
    "notes": [
-    "근거가 없으면 모델을 0회 호출해요. 후보에는 있었지만 모델에 준 적 없는 출처는 출력 오류예요."
+    "근거가 없으면 모델을 0번 불러요. 줄 자료가 없는데 모델을 부르면 비용만 들고, 모델이 아는 척 지어낼 수도 있어요.",
+    "2번 자료는 검색 후보에는 있었지만 ②에서 고르지 않아 모델에게 준 적이 없어요. 그 번호를 출처로 대면 출력 오류예요."
    ]
   },
   "s5": {
-   "title": "같은 앱에서 요청을 연달아 보내면",
-   "lines": [
-    [
-     "공유 서비스 객체가 같은가: True",
-     1
-    ],
-    [
-     "요청 ID가 서로 다른가: True",
-     2,
-     "newf"
-    ],
-    [
-     "각 요청의 모델 호출 수: [1, 0]",
-     3,
-     "newf"
-    ],
-    [
-     "종료 후 서비스 상태가 사라졌나: True",
-     4
-    ]
-   ],
-   "notes": [
-    "앱이 한 번 만든 서비스를 두 요청이 받아요.",
-    "요청을 구분할 식별자는 각각 만들어요.",
-    "두 번째 요청에 첫 번째 요청의 호출 횟수가 섞이지 않아요.",
-    "<code>lifespan</code> 종료 구간이 실행됐어요."
-   ]
-  },
-  "s6": {
    "title": "POST /rag/ask 실제 응답",
    "cols": [
     "상황",
@@ -1359,21 +1070,13 @@ window.PAGE = {
      500,
      "invalid_model_output",
      "없음"
-    ],
-    [
-     "검색 장애",
-     503,
-     "search_unavailable",
-     "없음"
-    ],
-    [
-     "모델 시간 초과",
-     504,
-     "model_timeout",
-     "없음"
     ]
    ],
-   "notes": []
+   "notes": [
+    "근거가 없어도 HTTP는 200이에요. 요청은 제대로 처리됐고, 답할 자료가 없었다는 건 업무 상태(<code>insufficient_evidence</code>)로 알려요.",
+    "입력이 계약에 맞지 않으면 FastAPI가 서비스에 넘기기 전에 422로 돌려줘요. 서비스 코드는 실행되지 않아요.",
+    "모델이 약속을 어긴 답은 예외 처리 함수가 500으로 바꿔요. 요청자의 잘못이 아니라 서버 쪽 문제라서요."
+   ]
   }
  },
  "flow": [
@@ -1397,22 +1100,16 @@ window.PAGE = {
   ],
   [
    4,
-   "업무 상태와 실패 가르기",
-   "출처 검증과 상태 결정",
+   "서비스로 묶기: 근거가 없으면 모델을 부르지 않기",
+   "근거 없으면 모델 생략",
    "completed"
   ],
   [
    5,
-   "공유 객체와 요청 기록 분리하기",
-   "앱 서비스 재사용",
-   "요청별 Meter"
-  ],
-  [
-   6,
-   "HTTP에서 직접 확인하기",
-   "실제 응답 읽기",
+   "FastAPI 경로에 연결하고 HTTP로 확인하기",
+   "lifespan, Depends",
    "HTTP 200"
   ]
  ],
- "env": "Python 3.13.16, fastapi 0.141.1, langchain-core 1.8.4, pydantic 2.13.4, httpx 0.28.1"
+ "env": "Python 3.13.5, fastapi 0.141.1, langchain-core 1.5.6, pydantic 2.13.4, httpx 0.28.1"
 };

@@ -9,10 +9,6 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "import hashlib",
-   "s": 2
-  },
-  {
    "t": "from string import Template",
    "s": 2
   },
@@ -145,10 +141,6 @@ window.PAGE = {
    "s": 2
   },
   {
-   "t": "prompt_version = hashlib.sha256(TEMPLATE.template.encode(\"utf-8\")).hexdigest()[:8]",
-   "s": 2
-  },
-  {
    "t": "",
    "s": 2
   },
@@ -193,7 +185,7 @@ window.PAGE = {
    "s": 3
   },
   {
-   "t": "# ④ 응답 읽고 모양 검사하기",
+   "t": "# ④ 받은 답 확인하기: 모양, 그다음 내용",
    "s": 4
   },
   {
@@ -237,161 +229,87 @@ window.PAGE = {
    "s": 4
   },
   {
-   "t": "# ⑤ 내용 규칙 검사하기",
-   "s": 5
-  },
-  {
    "t": "def check_rules(obj, provided_ids):",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    ids = obj.source_ids",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    if len(ids) != len(set(ids)):",
-   "s": 5
+   "s": 4
   },
   {
    "t": "        return \"duplicate_source\"",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    if not set(ids) <= set(provided_ids):",
-   "s": 5
+   "s": 4
   },
   {
    "t": "        return \"unknown_source\"  # 주지 않은 자료를 근거로 댔다",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    if obj.status == \"answered\" and (not ids or obj.missing_information):",
-   "s": 5
+   "s": 4
   },
   {
    "t": "        return \"status_rule\"",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    if obj.status == \"insufficient_context\" and (ids or not obj.missing_information.strip()):",
-   "s": 5
+   "s": 4
   },
   {
    "t": "        return \"status_rule\"",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    return None",
-   "s": 5
+   "s": 4
   },
   {
    "t": "",
-   "s": 5
+   "s": 4
   },
   {
    "t": "def validate(raw):",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    obj, error = parse_answer(raw)",
-   "s": 5
+   "s": 4
   },
   {
    "t": "    return (obj, error) if error else (obj, check_rules(obj, provided_ids))",
-   "s": 5
+   "s": 4
   },
   {
    "t": "",
-   "s": 5
+   "s": 4
   },
   {
-   "t": "# ⑥ 모양이 틀렸을 때만 한 번 다시 묻기",
-   "s": 6
+   "t": "SAMPLES = json.loads((HERE / \"samples.json\").read_text(encoding=\"utf-8\"))  # 모델이 보낼 수 있는 응답들",
+   "s": 4
   },
   {
-   "t": "SAMPLES = json.loads((HERE / \"samples.json\").read_text(encoding=\"utf-8\"))",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "def ask(prompt, script=iter([\"broken\", \"good\"])):  # 모델 대신: 미리 정한 응답을 순서대로",
-   "s": 6
-  },
-  {
-   "t": "    return SAMPLES[next(script)][\"raw\"]",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "def run_with_retry(prompt):",
-   "s": 6
-  },
-  {
-   "t": "    history = []",
-   "s": 6
-  },
-  {
-   "t": "    for attempt in (1, 2):",
-   "s": 6
-  },
-  {
-   "t": "        obj, error = validate(ask(prompt))",
-   "s": 6
-  },
-  {
-   "t": "        history.append({\"attempt\": attempt, \"error\": error})",
-   "s": 6
-  },
-  {
-   "t": "        if error is None:",
-   "s": 6
-  },
-  {
-   "t": "            return obj, history",
-   "s": 6
-  },
-  {
-   "t": "        if error not in {\"json_error\", \"schema_error\"}:",
-   "s": 6
-  },
-  {
-   "t": "            break  # 내용 규칙 위반은 다시 물어도 같은 근거로 같은 답이 나오기 쉬워요",
-   "s": 6
-  },
-  {
-   "t": "        prompt += f\"\\n\\n[다시] 직전 응답이 {error}였어. JSON 형식만 지켜서 다시 답해.\"",
-   "s": 6
-  },
-  {
-   "t": "    return None, history",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "final, history = run_with_retry(prompt)",
-   "s": 6
+   "t": "results = {key: validate(s[\"raw\"])[1] for key, s in SAMPLES.items()}  # 응답마다 오류 이름 (None이면 통과)",
+   "s": 4
   }
  ],
  "names": {
   "1": "근거 자료 고르기",
   "2": "Prompt 틀 채우기",
   "3": "출력 계약 정하기",
-  "4": "응답 읽고 모양 검사하기",
-  "5": "내용 규칙 검사하기",
-  "6": "모양이 틀렸을 때만 한 번 다시 묻기"
+  "4": "받은 답 확인하기: 모양, 그다음 내용"
  },
  "range": [
   1,
-  6
+  4
  ],
  "outs": {
   "why": {
@@ -437,19 +355,19 @@ window.PAGE = {
      "주지 않은 자료 999를 출처로",
      "<code>{&quot;status&quot;: &quot;answered&quot;, &quot;answer&quot;: &quot;개인 폴더에 보관합니다.&quot;, &quot;source_ids&quot;: [999],…</code>",
      "<span class=\"bad\">unknown_source</span>",
-     "⑤ 내용 규칙"
+     "④ 내용 규칙"
     ],
     [
      "출처 번호 중복",
      "<code>{&quot;status&quot;: &quot;answered&quot;, &quot;answer&quot;: &quot;개인 폴더에 보관합니다.&quot;, &quot;source_ids&quot;: [101, …</code>",
      "<span class=\"bad\">duplicate_source</span>",
-     "⑤ 내용 규칙"
+     "④ 내용 규칙"
     ],
     [
      "정보 부족이라면서 출처를 댐",
      "<code>{&quot;status&quot;: &quot;insufficient_context&quot;, &quot;answer&quot;: &quot;제공된 자료로는 답할 수 없습니다.&quot;, &quot;s…</code>",
      "<span class=\"bad\">status_rule</span>",
-     "⑤ 내용 규칙"
+     "④ 내용 규칙"
     ]
    ],
    "notes": [
@@ -490,29 +408,18 @@ window.PAGE = {
     "[작업] 아래 자료만 근거로 질문에 답해.",
     "[질문] 파일은 어디에 보관하나요?",
     "[자료] [{\"id\": 101, \"content\": \"실습 파일은 개인 폴더에 보관합니다.\"}]",
-    "[규칙] 자료에 없으면 추측하지 말고 status를 \"insufficient_context\"로 해.",
-    "[출력] JSON 하나만: {\"status\", \"answer\", \"source_ids\", \"missing_information\"}",
-    "",
     [
-     "prompt_version → f72107e9",
+     "[규칙] 자료에 없으면 추측하지 말고 status를 \"insufficient_context\"로 해.",
      1
+    ],
+    [
+     "[출력] JSON 하나만: {\"status\", \"answer\", \"source_ids\", \"missing_information\"}",
+     2
     ]
    ],
    "notes": [
-    "틀(<code>TEMPLATE</code>)의 지문 앞 8자리. 틀을 한 글자라도 고치면 바뀌어서, 나중에 \"이 답은 어느 판의 Prompt로 받았나\"를 기록할 수 있어요."
-   ]
-  },
-  "t2": {
-   "title": "틀에 \"친절한\" 한 단어를 넣으면",
-   "lines": [
-    "고치기 전 → f72107e9",
-    [
-     "고친 뒤   → 01c129b7",
-     1
-    ]
-   ],
-   "notes": [
-    "완전히 다른 값이에요. Prompt를 바꿔 결과가 좋아졌는지 비교할 때(A/B), 판 번호로 어느 쪽 결과인지 구분해요."
+    "<b>모르면 어떻게 하라</b>를 적었어요. 이 줄이 없으면 모델은 자료에 없는 것도 그럴듯하게 지어내기 쉬워요.",
+    "<b>어떤 모양으로 답하라</b>를 적었어요. ③에서 이 모양을 계약으로 정하고, ④에서 지켰는지 검사해요."
    ]
   },
   "s3": {
@@ -569,7 +476,7 @@ window.PAGE = {
    ],
    "notes": [
     "\"101\"(글자)과 101(숫자)은 다른 값이에요. <code>strict=True</code>라서 글자를 숫자로 몰래 바꿔 주지 않고 거부해요.",
-    "오류를 <code>json_error</code>, <code>schema_error</code>처럼 <b>종류별 이름</b>으로 돌려줘서, ⑥에서 다시 물을지 정할 수 있어요."
+    "오류를 <code>json_error</code>, <code>schema_error</code>처럼 <b>종류별 이름</b>으로 돌려줘서, 부르는 쪽이 종류마다 어떻게 할지 정할 수 있어요."
    ]
   },
   "s5": {
@@ -613,38 +520,8 @@ window.PAGE = {
     ]
    ],
    "notes": [
-    "모두 모양은 맞아서 ④는 통과했어요. 하지만 \"주지 않은 999번을 근거로 댄\" 답은 그럴듯해 보여도 출처를 지어낸 거예요. 이런 건 <b>내용 규칙</b>으로만 잡혀요.",
+    "모두 모양은 맞아서 모양 검사는 통과했어요. 하지만 \"주지 않은 999번을 근거로 댄\" 답은 그럴듯해 보여도 출처를 지어낸 거예요. 이런 건 <b>내용 규칙</b>으로만 잡혀요.",
     "규칙의 기준은 ①에서 실제로 넣은 번호(<code>provided_ids</code>)예요."
-   ]
-  },
-  "s6": {
-   "title": "run_with_retry(prompt)  (첫 응답: 괄호 빠짐, 두 번째: 정상)",
-   "lines": [
-    [
-     "history → [{'attempt': 1, 'error': 'json_error'}, {'attempt': 2, 'error': None}]",
-     1
-    ],
-    [
-     "final → KnowledgeAnswer(status='answered', answer='개인 폴더에 보관합니다.', source_ids=[101], missing_information='')",
-     2
-    ]
-   ],
-   "notes": [
-    "첫 응답은 JSON이 깨져서(<code>json_error</code>) 무엇이 틀렸는지 덧붙여 한 번 더 물었어요.",
-    "두 번째 응답은 모든 검사를 통과했어요."
-   ]
-  },
-  "t6": {
-   "title": "첫 응답이 '주지 않은 자료 999를 출처로'였다면",
-   "lines": [
-    [
-     "history → [{'attempt': 1, 'error': 'unknown_source'}]",
-     1
-    ],
-    "final → None"
-   ],
-   "notes": [
-    "내용 규칙 위반은 다시 묻지 않고 바로 멈췄어요. 같은 자료로 다시 물으면 같은 착각을 하기 쉬워서, 이런 건 사람이 보거나 자료를 바꿔야 해요. 몇 번이고 다시 물으면 비용만 늘어요."
    ]
   }
  },
@@ -659,7 +536,7 @@ window.PAGE = {
    2,
    "Prompt",
    "틀 채우기",
-   "판 번호"
+   "모르면, 어떤 모양으로"
   ],
   [
    3,
@@ -669,22 +546,10 @@ window.PAGE = {
   ],
   [
    4,
-   "모양 검사",
-   "JSON, 스키마",
-   "json_error, schema_error"
-  ],
-  [
-   5,
-   "내용 검사",
-   "출처, 상태",
-   "unknown_source 등"
-  ],
-  [
-   6,
-   "다시 묻기",
-   "모양만 1번",
-   "내용 위반은 멈춤"
+   "확인",
+   "모양, 그다음 내용",
+   "출처를 지어냈나"
   ]
  ],
- "env": "Python 3.13.16, Pydantic 2.14.3. 모델은 부르지 않고 samples.json 의 미리 정한 응답 사용"
+ "env": "Python 3.13.5, Pydantic 2.13.4. 모델은 부르지 않고 samples.json 의 미리 정한 응답 사용"
 };
