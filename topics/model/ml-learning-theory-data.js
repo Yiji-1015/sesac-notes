@@ -1087,5 +1087,5 @@ window.PAGE = {
    "교차검증"
   ]
  ],
- "env": "Python 3.13.16, scikit-learn 1.8.0, SciPy 1.18.1, NumPy 2.3.5 (seed 0)"
+ "env": "Python 3.13.5, scikit-learn 1.9.0, SciPy 1.18.0, NumPy 2.5.2 (seed 0)"
 };
