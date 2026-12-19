@@ -882,5 +882,5 @@ window.PAGE = {
    "데이터가 이김"
   ]
  ],
- "env": "Python 3.13.16, PyTorch 2.14.0+cu130, CPU 학습 (GPU: NVIDIA GeForce RTX 5080 Laptop GPU)"
+ "env": "Python 3.13.5, PyTorch 2.13.0+cpu, CPU 학습 (GPU: 없음)"
 };
