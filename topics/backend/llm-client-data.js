@@ -278,7 +278,7 @@ window.PAGE = {
     ],
     "Authorization: Bearer sk-…",
     [
-     "본문 → {\"model\": \"gpt-5.4-mini\", \"input\": \"API를 한 문장으로 설명해 줘.\", \"instructions\": \"초보자에게 한국어로 짧게 설명해.\"}",
+     "본문 → {\"input\": \"API를 한 문장으로 설명해 줘.\", \"instructions\": \"초보자에게 한국어로 짧게 설명해.\", \"model\": \"gpt-5.4-mini\"}",
      2
     ],
     "",
@@ -428,5 +428,5 @@ window.PAGE = {
    "토큰 × 단가"
   ]
  ],
- "env": "Python 3.13.16, openai 3.52.0, httpx 0.28.1. 실제 OpenAI 서버 대신 httpx.MockTransport 가짜 서버"
+ "env": "Python 3.13.5, openai 3.0.0, httpx 0.28.1. 실제 OpenAI 서버 대신 httpx.MockTransport 가짜 서버"
 };

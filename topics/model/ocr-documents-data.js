@@ -606,5 +606,5 @@ window.PAGE = {
    "통과 / 사람 확인"
   ]
  ],
- "env": "Python 3.13.16, Tesseract 5.4.0.20240606 (eng), pytesseract, OpenCV 4.13.0"
+ "env": "Python 3.13.5, Tesseract 5.5.0.20241111 (eng), pytesseract, OpenCV 5.1.0"
 };

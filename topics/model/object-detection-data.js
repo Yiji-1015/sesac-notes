@@ -605,5 +605,5 @@ window.PAGE = {
    "ID 바뀜"
   ]
  ],
- "env": "Python 3.13.16, torchvision 0.29.0+cu130 (nms), OpenCV 4.13.0"
+ "env": "Python 3.13.5, torchvision 0.28.0+cpu (nms), OpenCV 5.1.0"
 };

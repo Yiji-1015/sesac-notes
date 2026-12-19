@@ -161,24 +161,36 @@ whole = """
 <p><b>이 페이지는 실제 OpenAI 서버에 요청을 보내지 않아요</b> (키와 비용 없음). SDK에 가짜 서버를 붙여서, SDK가 <b>실제로 만드는 요청</b>, <b>실제로 던지는 예외</b>, <b>실제로 보내는 횟수</b>를 관찰했어요. 응답 글과 토큰 수(입력 31, 출력 36)는 실제 호출 기록에서 가져온 값이에요.</p>
 """
 steps = [
-    K.step(1, "클라이언트 만들기", "키와 모델 이름은 환경 변수에서 읽고, 시간 제한과 재시도 횟수를 정해요.",
-           K.code_table([("os.environ[\"OPENAI_MODEL\"]", "모델 이름도 환경 변수로. 코드를 안 고치고 모델을 바꿀 수 있어요."),
+    K.step(1, "클라이언트 만들기", "키와 모델 이름은 환경 변수에서 읽고, 시간 제한과 재시도 횟수를 정해요.",K.idea("LLM API를 부르려면 키(누구인지 증명)와 모델 이름이 필요해요. 키를 코드에 직접 쓰면 Git에 올라가 새어 나가기 쉬우니, 환경 변수에서 읽어요.", "네트워크 너머의 서버는 느리거나 잠깐 안 될 수 있어요. 그래서 처음부터 \"몇 초까지 기다릴지(시간 제한)\"와 \"몇 번까지 다시 해 볼지(재시도)\"를 정해 둬요.")
+           + 
+           K.result("s1")
+           + K.code_table([("os.environ[\"OPENAI_MODEL\"]", "모델 이름도 환경 변수로. 코드를 안 고치고 모델을 바꿀 수 있어요."),
                          ("OpenAI(timeout=30.0, max_retries=2)", "키는 인자로 주지 않으면 환경 변수 <code>OPENAI_API_KEY</code>에서 읽어요. 30초 안에 답이 없으면 실패로 보고, 실패하면 2번까지 다시 보내요.")]), "s1"),
-    K.step(2, "질문 보내고 답 읽기", "<code>responses.create()</code>로 보내고 <code>output_text</code>로 답 글을 읽어요.",
-           K.code_table([("model=MODEL", "어느 모델에게 물을지"), ("instructions=...", "모델이 지킬 지시 (역할, 말투 등)"), ("input=question", "사용자 질문"),
+    K.step(2, "질문 보내고 답 읽기", "<code>responses.create()</code>로 보내고 <code>output_text</code>로 답 글을 읽어요.",K.idea("API 호출은 편지를 보내고 답장을 받는 것과 같아요. 질문(입력)을 담아 보내면, 답 글과 함께 \"토큰을 몇 개 썼는지\" 같은 정보가 든 응답 객체가 돌아와요.", "응답 객체는 정보가 많아서, 답 글만 필요하면 <code>output_text</code>로 꺼내요.")
+           + 
+           K.result("s2")
+           + K.code_table([("model=MODEL", "어느 모델에게 물을지"), ("instructions=...", "모델이 지킬 지시 (역할, 말투 등)"), ("input=question", "사용자 질문"),
                          ("response.output_text", "응답 안의 글 조각을 모은 것"), ("response.usage", "이번 호출에 쓴 토큰 수. 비용 계산에 써요 (⑥).")]), "s2"),
-    K.step(3, "정해진 모양으로 받기 (구조화 출력)", "Pydantic 클래스를 주면, 모델이 그 JSON 모양으로만 답하고 SDK가 객체로 바꿔 줘요.",
-           K.code_table([("class Explain(BaseModel)", "받고 싶은 모양"), ("client.responses.parse(..., text_format=Explain)", "SDK가 클래스를 JSON 스키마로 바꿔 요청에 싣고, 답을 다시 객체로 바꿔요."),
+    K.step(3, "정해진 모양으로 받기 (구조화 출력)", "Pydantic 클래스를 주면, 모델이 그 JSON 모양으로만 답하고 SDK가 객체로 바꿔 줘요.",K.idea("모델의 답이 자유로운 글이면 프로그램이 다루기 어려워요. \"점수는 4점이고요…\"에서 숫자를 꺼내려면 매번 글을 해석해야 해요.", "<b>구조화 출력</b>은 \"이 모양의 JSON으로만 답해\"라고 정해 주는 거예요. Pydantic 클래스로 칸 이름과 자료형을 적어 주면, 모델이 그 모양으로 답하고 SDK가 파이썬 객체로 바꿔 줘요. 이제 <code>answer.score</code>처럼 바로 쓸 수 있어요.")
+           + 
+           K.result("s3")
+           + K.code_table([("class Explain(BaseModel)", "받고 싶은 모양"), ("client.responses.parse(..., text_format=Explain)", "SDK가 클래스를 JSON 스키마로 바꿔 요청에 싣고, 답을 다시 객체로 바꿔요."),
                          (".output_parsed", "바뀐 <code>Explain</code> 객체")]), "s3"),
-    K.step(4, "실패를 종류별로 다루기", "SDK가 던지는 예외 종류로 \"멈출지, 나중에 다시 할지\"를 정해요.",
-           K.code_table([("openai.AuthenticationError", "401. 키가 틀렸거나 없음. 다시 보내도 같아요."), ("openai.RateLimitError", "429. 너무 자주 보냈거나(<code>rate_limit_exceeded</code>) 할당량을 다 썼거나(<code>insufficient_quota</code>)"),
+    K.step(4, "실패를 종류별로 다루기", "SDK가 던지는 예외 종류로 \"멈출지, 나중에 다시 할지\"를 정해요.",K.idea("실패에도 종류가 있어요. 키가 틀렸으면(인증 오류) 몇 번을 다시 해도 실패해요. 반면 서버가 잠깐 바쁘거나(요청 한도, 서버 오류) 연결이 끊겼으면 조금 뒤 다시 하면 될 수 있어요.", "그래서 SDK가 던지는 예외 종류를 보고 \"바로 멈추고 알릴지\", \"잠시 기다렸다 다시 할지\"를 나눠요. 다시 해도 안 될 일을 반복하면 시간과 비용만 써요.")
+           + 
+           K.result("s4")
+           + K.code_table([("openai.AuthenticationError", "401. 키가 틀렸거나 없음. 다시 보내도 같아요."), ("openai.RateLimitError", "429. 너무 자주 보냈거나(<code>rate_limit_exceeded</code>) 할당량을 다 썼거나(<code>insufficient_quota</code>)"),
                          ("e.code", "같은 예외 안에서 원인을 가르는 값"), ("openai.APITimeoutError", "정한 시간 안에 답이 없음"), ("openai.APIStatusError", "그 밖의 HTTP 오류. 위의 예외들도 이걸 물려받아서, 맨 마지막에 둬요.")]), "s4"),
-    K.step(5, "나오는 대로 받기 (스트리밍)", "답이 다 만들어지길 기다리지 않고, 만들어지는 조각을 바로바로 받아요.",
+    K.step(5, "나오는 대로 받기 (스트리밍)", "답이 다 만들어지길 기다리지 않고, 만들어지는 조각을 바로바로 받아요.",K.idea("긴 답은 다 만들어지기까지 몇 초가 걸려요. 그동안 화면이 멈춰 있으면 사용자는 고장 난 줄 알아요.", "<b>스트리밍</b>은 답이 만들어지는 대로 조각(토큰 몇 개)씩 바로 받는 방식이에요. 채팅 앱에서 글자가 타자 치듯 나오는 게 이거예요. 전체 시간은 같아도 첫 글자가 빨리 보여서 훨씬 빠르게 느껴져요.")
+           + 
            "<p>긴 답은 다 만들어지는 데 몇 초가 걸려요. 스트리밍은 서버가 조각을 보내는 대로 받아서, 사용자가 글이 써지는 걸 바로 볼 수 있게 해요.</p>"
+           + K.result("s5")
            + K.code_table([("with client.responses.stream(...) as stream", "스트리밍 연결을 열고, 블록이 끝나면 닫아요."), ("event.type == \"response.output_text.delta\"", "글 조각이 왔다는 이벤트. 다른 이벤트(시작, 끝 등)도 와요."),
                            ("event.delta", "새로 온 글 조각"), ("stream.get_final_response()", "다 받은 뒤의 전체 응답")]), "s5"),
-    K.step(6, "사용량과 비용 기록하기", "응답의 토큰 수에 단가를 곱해 이번 호출의 비용을 계산해요.",
-           K.code_table([("usage.input_tokens, usage.output_tokens", "보낸 토큰과 받은 토큰. 보통 받는 쪽이 더 비싸요."), ("Decimal(\"0.75\")", "정확한 소수. <code>0.1 + 0.2</code> 같은 실수 오차가 없어요.")]), "s6"),
+    K.step(6, "사용량과 비용 기록하기", "응답의 토큰 수에 단가를 곱해 이번 호출의 비용을 계산해요.",K.idea("LLM API는 쓴 만큼 돈을 내요. 기준은 토큰 수예요. 보낸 글(입력 토큰)과 받은 글(출력 토큰)에 각각 단가가 있고, 보통 출력이 더 비싸요.", "응답에는 이번 호출의 토큰 수가 들어 있어요. 여기에 단가를 곱해 호출마다 비용을 남겨 두면, 어떤 기능이 돈을 많이 쓰는지 나중에 알 수 있어요.")
+           + 
+           K.result("s6")
+           + K.code_table([("usage.input_tokens, usage.output_tokens", "보낸 토큰과 받은 토큰. 보통 받는 쪽이 더 비싸요."), ("Decimal(\"0.75\")", "정확한 소수. <code>0.1 + 0.2</code> 같은 실수 오차가 없어요.")]), "s6"),
 ]
 practice = [
     ("키를 저장한다", "<code>.env</code> 파일에 두고 <code>python-dotenv</code>로 읽거나, 운영 환경의 비밀 저장소를 써요. <code>.env</code>는 꼭 <code>.gitignore</code>에 넣어요."),

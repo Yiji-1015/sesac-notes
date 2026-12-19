@@ -456,5 +456,5 @@ window.PAGE = {
    "데이터 늘리기"
   ]
  ],
- "env": "Python 3.13.16, OpenCV 4.13.0"
+ "env": "Python 3.13.5, OpenCV 5.1.0"
 };

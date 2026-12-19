@@ -81,21 +81,37 @@ why = f"""<p>세 가지 도형(원, 네모, 세모)을 구분하려고 해요. �
 <p>CNN은 보통 두 부분이에요. 그림에서 특징을 뽑는 <b>Backbone</b>(합성곱 층들)과, 특징으로 종류를 정하는 <b>Head</b>(마지막 Linear)예요. 전이학습은 Backbone을 빌려 오고 Head는 우리 종류에 맞게 새로 만들어요.</p>"""
 whole = """<p>데이터 보기 → 처음부터 학습(기준선) → Backbone 빌려 오기 → Head만 학습 → 전체 미세조정 → 종류별로 보기 → 적은 종류에 무게 → test. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>"""
 steps = [
-    K.step(1, "데이터 읽고 개수 세기", "그림을 빌려 올 모델과 같은 32×32로 맞춰 읽고, 종류마다 몇 장인지 세요.",
-           K.code_table([("transforms.Resize((32, 32))", "크기 맞추기"), ("ds.targets", "그림마다 정답 번호 (폴더 순서대로 0, 1, 2)"), ("Counter(y_train.tolist())", "번호별 개수")]), "s1"),
-    K.step(2, "처음부터 학습하기", "같은 구조를 무작위 가중치에서 시작해 5번 학습해요. 기준선이에요.",
-           K.code_table([("make_backbone()", "합성곱 두 번 + 평균 풀링으로 특징 256개를 뽑는 부분"), ("nn.Sequential(make_backbone(), nn.Linear(256, 3))", "[0] Backbone, [1] Head"), ("fit(model, epochs, lr)", "32장씩 섞어 학습. <code>requires_grad</code>가 켜진 가중치만 고쳐요."), ("f1_score(..., average=\"macro\")", "종류별 F1의 평균")]), "s2"),
-    K.step(3, "미리 배운 Backbone 빌려 오기", "저장된 가중치 배열을 읽어 같은 구조의 Backbone에 끼워요.",
-           K.code_table([("np.load(\"source_backbone.npz\")", "이름별 가중치 배열 묶음"), ("load_state_dict({이름: Tensor})", "이름과 모양이 모두 맞아야 끼워져요. 하나라도 다르면 오류")]), "s3"),
-    K.step(4, "Backbone 고정하고 Head만 학습하기", "빌려 온 가중치는 그대로 두고, 우리 종류를 고르는 Head만 배워요 (특징 추출).",
-           K.code_table([("frozen[0].load_state_dict(pretrained.state_dict())", "새 모델의 Backbone 자리에 빌려 온 가중치"), ("p.requires_grad = False", "이 가중치는 학습하지 않음"), ("if p.requires_grad", "학습할 가중치만 세기")]), "s4"),
-    K.step(5, "전체를 조금씩 고치기 (미세조정)", "고정을 풀고, 작은 학습률로 Backbone까지 우리 데이터에 맞게 살짝 고쳐요.",
-           K.code_table([("p.requires_grad = True", "다시 학습 대상으로"), ("lr=0.001", "이미 좋은 가중치를 크게 망가뜨리지 않게 작게")]), "s5"),
-    K.step(6, "종류별로 보기", "정확도 하나 대신 종류마다 precision, recall을 보고, 틀린 그림을 직접 봐요.",
-           K.code_table([("classification_report(..., output_dict=True)", "종류별 precision, recall, F1, 장수를 dict로"), ("confusion_matrix(y, pred)", "실제 × 예측 표")]) + K.out("s6img"), "s6"),
-    K.step(7, "적은 종류에 무게 주기", "개수가 적은 종류를 틀리면 손실을 더 크게 쳐서, 많은 종류 쪽으로 기우는 걸 줄여요.",
-           K.code_table([("len(y_train) / (3 * n)", "종류 수가 고르면 모두 1, 적은 종류일수록 커요."), ("F.cross_entropy(..., weight=weight)", "정답 종류의 무게만큼 손실을 곱해요.")]), "s7"),
-    K.step(8, "마지막 한 번: test", "아껴 둔 test 30장으로 세 방법을 한 번 채점해요.", K.code_table([("load(\"test\")", "①의 함수로 test 읽기")]), "s8"),
+    K.step(1, "데이터 읽고 개수 세기", "그림을 빌려 올 모델과 같은 32×32로 맞춰 읽고, 종류마다 몇 장인지 세요.",K.idea("다른 사람이 큰 그림 묶음으로 미리 학습해 둔 모델을 빌려 오려면, 그림을 그 모델이 배울 때와 같은 모양(32×32)으로 맞춰야 해요. 입력 크기가 다르면 빌려 온 가중치가 맞지 않아요.", "종류마다 개수도 먼저 세요. 어떤 종류가 적은지 알아야 ⑥⑦에서 그 종류를 따로 챙길 수 있어요.")
+           + 
+           K.result("s1")
+           + K.code_table([("transforms.Resize((32, 32))", "크기 맞추기"), ("ds.targets", "그림마다 정답 번호 (폴더 순서대로 0, 1, 2)"), ("Counter(y_train.tolist())", "번호별 개수")]), "s1"),
+    K.step(2, "처음부터 학습하기", "같은 구조를 무작위 가중치에서 시작해 5번 학습해요. 기준선이에요.",K.idea("빌려 오는 게 얼마나 이득인지 알려면 비교할 기준이 필요해요. 같은 구조를 아무것도 모르는 상태(무작위 가중치)에서 우리 그림만으로 가르쳐 봐요.", "그림이 적으면 모델이 선, 모서리, 무늬 같은 기본기부터 배워야 해서, 몇 번 학습해서는 잘 못 맞혀요.")
+           + 
+           K.result("s2")
+           + K.code_table([("make_backbone()", "합성곱 두 번 + 평균 풀링으로 특징 256개를 뽑는 부분"), ("nn.Sequential(make_backbone(), nn.Linear(256, 3))", "[0] Backbone, [1] Head"), ("fit(model, epochs, lr)", "32장씩 섞어 학습. <code>requires_grad</code>가 켜진 가중치만 고쳐요."), ("f1_score(..., average=\"macro\")", "종류별 F1의 평균")]), "s2"),
+    K.step(3, "미리 배운 Backbone 빌려 오기", "저장된 가중치 배열을 읽어 같은 구조의 Backbone에 끼워요.",K.idea("CNN의 앞쪽 층(<b>Backbone</b>)은 선, 모서리, 질감처럼 어떤 그림에나 쓰이는 기본 무늬를 찾는 법을 배워요. 이건 다른 그림 묶음에서 배운 것도 그대로 쓸 수 있어요.", "그래서 큰 그림 묶음으로 미리 학습한 Backbone의 가중치를 저장된 파일에서 읽어, 같은 구조의 우리 모델에 끼워요. 요리사로 치면 칼질과 불 조절은 이미 배운 사람을 데려오는 셈이에요.")
+           + 
+           K.result("s3")
+           + K.code_table([("np.load(\"source_backbone.npz\")", "이름별 가중치 배열 묶음"), ("load_state_dict({이름: Tensor})", "이름과 모양이 모두 맞아야 끼워져요. 하나라도 다르면 오류")]), "s3"),
+    K.step(4, "Backbone 고정하고 Head만 학습하기", "빌려 온 가중치는 그대로 두고, 우리 종류를 고르는 Head만 배워요 (특징 추출).",K.idea("빌려 온 Backbone은 그대로 얼려 두고(가중치를 바꾸지 않고), 맨 끝에서 \"그래서 어떤 종류인가\"를 고르는 작은 층(<b>Head</b>)만 새로 배워요.", "배울 가중치가 적어서 그림이 적어도 빨리, 안정적으로 배워요. Backbone은 그림을 좋은 특징 벡터로 바꿔 주는 도구로만 쓰는 거라 <b>특징 추출</b>이라고 불러요.")
+           + 
+           K.result("s4")
+           + K.code_table([("frozen[0].load_state_dict(pretrained.state_dict())", "새 모델의 Backbone 자리에 빌려 온 가중치"), ("p.requires_grad = False", "이 가중치는 학습하지 않음"), ("if p.requires_grad", "학습할 가중치만 세기")]), "s4"),
+    K.step(5, "전체를 조금씩 고치기 (미세조정)", "고정을 풀고, 작은 학습률로 Backbone까지 우리 데이터에 맞게 살짝 고쳐요.",K.idea("④에서는 Backbone을 얼려 뒀어요. 그런데 빌려 온 무늬가 우리 그림과 꼭 맞지는 않을 수 있어요.", "<b>미세조정</b>은 얼림을 풀고 Backbone까지 같이 배우되, 아주 작은 학습률로 살짝만 고쳐요. 학습률이 크면 미리 배운 기본기를 지워 버리기 때문이에요. 데려온 요리사에게 우리 가게 메뉴에 맞게 손맛만 조금 바꾸게 하는 셈이에요.")
+           + 
+           K.result("s5")
+           + K.code_table([("p.requires_grad = True", "다시 학습 대상으로"), ("lr=0.001", "이미 좋은 가중치를 크게 망가뜨리지 않게 작게")]), "s5"),
+    K.step(6, "종류별로 보기", "정확도 하나 대신 종류마다 precision, recall을 보고, 틀린 그림을 직접 봐요.",K.idea("정확도 하나는 \"전체에서 몇 개 맞혔나\"라서, 많은 종류를 잘 맞히면 적은 종류를 다 틀려도 높게 나올 수 있어요.", "그래서 종류마다 따로 봐요. <b>precision</b>은 \"이 종류라고 한 것 중 진짜 이 종류인 비율\", <b>recall</b>은 \"진짜 이 종류 중 찾아낸 비율\"이에요. 틀린 그림을 직접 보면 왜 헷갈렸는지도 보여요.")
+           + 
+           K.result("s6")
+           + K.code_table([("classification_report(..., output_dict=True)", "종류별 precision, recall, F1, 장수를 dict로"), ("confusion_matrix(y, pred)", "실제 × 예측 표")]) + K.out("s6img"), "s6"),
+    K.step(7, "적은 종류에 무게 주기", "개수가 적은 종류를 틀리면 손실을 더 크게 쳐서, 많은 종류 쪽으로 기우는 걸 줄여요.",K.idea("학습은 틀린 만큼(손실) 고쳐요. 많은 종류가 손실의 대부분을 차지하니, 모델은 자연히 많은 종류를 맞히는 쪽으로 기울어요.", "그래서 적은 종류를 틀렸을 때 손실에 더 큰 무게를 곱해요. 적은 종류 하나를 틀리면 많은 종류 여러 개를 틀린 만큼 아프게 하는 거예요. 대신 많은 종류의 정확도가 조금 내려갈 수 있어요.")
+           + 
+           K.result("s7")
+           + K.code_table([("len(y_train) / (3 * n)", "종류 수가 고르면 모두 1, 적은 종류일수록 커요."), ("F.cross_entropy(..., weight=weight)", "정답 종류의 무게만큼 손실을 곱해요.")]), "s7"),
+    K.step(8, "마지막 한 번: test", "아껴 둔 test 30장으로 세 방법을 한 번 채점해요.", K.idea("지금까지 방법을 고를 때는 valid 그림만 봤어요. 고르는 데 쓴 그림으로 채점하면 점수가 실제보다 좋게 나와요.", "그래서 한 번도 보지 않은 test 그림으로 마지막에 딱 한 번 채점해요. 이 점수가 새 그림에서 기대할 수 있는 실력이에요.")
+           + K.result("s8")
+           + K.code_table([("load(\"test\")", "①의 함수로 test 읽기")]), "s8"),
 ]
 practice = [("진짜 사진", "ImageNet 같은 큰 사진 데이터로 배운 ResNet, EfficientNet 등을 <code>torchvision.models</code>에서 불러와요 (처음 한 번 가중치를 내려받아요). 그 모델이 배운 크기와 정규화(평균, 표준편차)를 그대로 맞춰요."),
             ("얼마나 풀어서 고칠까", "데이터가 적고 원래 데이터와 비슷하면 Head만, 데이터가 많거나 많이 다르면 뒤쪽 층부터 조금씩 풀어서 고쳐요."),

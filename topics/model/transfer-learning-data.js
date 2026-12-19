@@ -430,8 +430,8 @@ window.PAGE = {
    "rows": [
     [
      "처음부터 학습 (②)",
-     "0.656",
-     "<span class=\"bad\">0.649</span>"
+     "0.700",
+     "<span class=\"bad\">0.686</span>"
     ],
     [
      "미리 배운 Backbone + Head만 학습 (④)",
@@ -466,7 +466,7 @@ window.PAGE = {
    "lines": [
     "가중치 수 → 2,187개",
     [
-     "valid → 정확도 0.656, macro F1 0.649",
+     "valid → 정확도 0.700, macro F1 0.686",
      1
     ]
    ],
@@ -666,5 +666,5 @@ window.PAGE = {
    "비교"
   ]
  ],
- "env": "Python 3.13.16, PyTorch 2.14.0+cu130, CPU (seed 0)"
+ "env": "Python 3.13.5, PyTorch 2.13.0+cpu, CPU (seed 0)"
 };

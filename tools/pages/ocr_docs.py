@@ -63,20 +63,32 @@ why = f"""<p><b>OCR</b>(광학 문자 인식)은 그림 속 글자를 읽어 글
 <p>그래서 문서 OCR은 \"읽기\" 하나가 아니라 <b>다듬기 → 읽기 → 값 꺼내기 → 검산 → 애매하면 사람 확인</b>의 흐름이에요. 여기서는 무료 OCR 엔진 <b>Tesseract</b>로 합성 영어 청구서 다섯 장을 처리해요.</p>"""
 whole = """<p>그대로 읽기 → 얼마나 틀렸나 재기 → 나쁜 사진 다듬기 → 단어별 확신 보기 → 값으로 꺼내기 → 검산. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>"""
 steps = [
-    K.step(1, "그대로 읽기", "청구서 그림을 Tesseract로 읽어 글로 받아요.",
-           K.code_table([("pytesseract.image_to_string(img, lang=\"eng\", config=\"--psm 6\")", "그림 → 글. <code>lang</code>은 언어 데이터, <code>--psm 6</code>은 그림 전체를 글 한 덩어리로 보기"), ("lesson[\"documents\"][k][\"reference_text\"]", "문서마다 사람이 적어 둔 정답 글")]), "s1"),
-    K.step(2, "얼마나 틀렸나 재기 (CER)", "OCR 글을 정답 글로 바꾸려면 몇 글자를 고쳐야 하는지(편집 거리) 세고, 정답 길이로 나눠요.",
-           K.code_table([("\" \".join(pred.split())", "줄바꿈과 공백 차이는 오류로 세지 않게 정리"), ("min(삭제, 추가, 바꾸기)", "앞 글자까지의 최소 고칠 수에 한 글자씩 더해 가는 계산 (동적 계획법)")]), "s2"),
-    K.step(3, "나쁜 사진을 다듬고 읽기", "작은 사진은 키우고, 기운 사진은 바로 세우고, 그림자는 배경 밝기로 나눠 없앤 뒤 다시 읽어요.",
-           K.code_table([("cv2.resize(img, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)", "3배로 부드럽게 키우기. Tesseract는 글자 높이가 20~30픽셀 이상일 때 잘 읽어요."),
+    K.step(1, "그대로 읽기", "청구서 그림을 Tesseract로 읽어 글로 받아요.",K.idea("<b>OCR</b>(광학 문자 인식)은 그림 속 글자를 컴퓨터가 다룰 수 있는 글로 바꾸는 일이에요. 여기서는 무료 OCR 엔진인 Tesseract를 써요.", "먼저 아무것도 손대지 않고 읽어 봐요. 깨끗한 문서는 이것만으로 거의 맞지만, 사진이 작거나 기울거나 그림자가 지면 틀리기 시작해요. 얼마나 틀리는지 재는 게 ②예요.")
+           + 
+           K.result("s1")
+           + K.code_table([("pytesseract.image_to_string(img, lang=\"eng\", config=\"--psm 6\")", "그림 → 글. <code>lang</code>은 언어 데이터, <code>--psm 6</code>은 그림 전체를 글 한 덩어리로 보기"), ("lesson[\"documents\"][k][\"reference_text\"]", "문서마다 사람이 적어 둔 정답 글")]), "s1"),
+    K.step(2, "얼마나 틀렸나 재기 (CER)", "OCR 글을 정답 글로 바꾸려면 몇 글자를 고쳐야 하는지(편집 거리) 세고, 정답 길이로 나눠요.",K.idea("\"꽤 잘 읽었다\"는 느낌 대신 숫자로 재야 고친 효과를 비교할 수 있어요.", "<b>CER</b>(글자 오류율)은 \"OCR 글을 정답으로 고치려면 글자를 몇 번 바꾸고, 넣고, 지워야 하나\"(편집 거리)를 정답 글자 수로 나눈 값이에요. 0이면 완벽하고, 0.1이면 열 글자에 하나꼴로 틀린 거예요.")
+           + 
+           K.result("s2")
+           + K.code_table([("\" \".join(pred.split())", "줄바꿈과 공백 차이는 오류로 세지 않게 정리"), ("min(삭제, 추가, 바꾸기)", "앞 글자까지의 최소 고칠 수에 한 글자씩 더해 가는 계산 (동적 계획법)")]), "s2"),
+    K.step(3, "나쁜 사진을 다듬고 읽기", "작은 사진은 키우고, 기운 사진은 바로 세우고, 그림자는 배경 밝기로 나눠 없앤 뒤 다시 읽어요.",K.idea("OCR 엔진은 \"검은 글자가 흰 바탕에 반듯하게, 적당한 크기로\" 있을 때 가장 잘 읽어요. 사진은 대부분 그렇지 않아요.", "그래서 읽기 전에 사진을 엔진이 좋아하는 모양으로 다듬어요. 작으면 키우고, 기울었으면 바로 세우고, 그림자는 배경 밝기로 나눠서 고르게 만들어요. 다듬기 전과 후의 CER을 비교해요.")
+           + 
+           K.result("s3")
+           + K.code_table([("cv2.resize(img, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)", "3배로 부드럽게 키우기. Tesseract는 글자 높이가 20~30픽셀 이상일 때 잘 읽어요."),
                          ("cv2.minAreaRect(ink)[2]", "글자 픽셀을 감싸는 가장 작은 기운 네모의 각도"), ("cv2.warpAffine(..., borderValue=흰색)", "그 각도만큼 반대로 돌리기"),
                          ("cv2.dilate → cv2.medianBlur(..., 31)", "글자를 지워 배경 밝기만 남긴 그림"), ("cv2.divide(gray, background, scale=255)", "원본을 배경으로 나누면 그림자가 평평해지고 글자만 어둡게 남아요.")]) + K.out("s3img"), "s3"),
-    K.step(4, "단어마다 위치와 확신 받기", "글 덩어리 대신 단어마다 글자, 확신, 박스를 받아요.",
-           K.code_table([("pytesseract.image_to_data(..., output_type=Output.DICT)", "단어마다 text, conf, left, top, width, height 목록"), ("if t.strip()", "빈 칸(줄, 문단 표시)은 빼요."), ("conf < 90", "확신이 낮은 단어만 골라 확인")]), "s4"),
-    K.step(5, "필드 뽑기 (구조화)", "표시 글자(DATE:, TOTAL:) 옆의 값과 항목 줄을 정규식으로 꺼내 dict로 만들어요.",
-           K.code_table([("re.search(r\"DATE:\\s*(\\d{4}-\\d{2}-\\d{2})\", text)", "DATE: 뒤에 오는 날짜 모양만"), ("re.findall(r\"^([A-Z]+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*$\", text, re.M)", "줄 전체가 \"영어 단어 숫자 숫자 숫자\"인 줄 = 항목"), ("m.group(1) if m else None", "못 찾으면 None으로 남겨 검산에서 걸리게")]), "s5"),
-    K.step(6, "규칙으로 검산하기", "문서 번호 모양, 수량 × 단가 = 금액, 금액 합 = 합계를 확인해요. 하나라도 어긋나면 사람 확인으로 보내요.",
-           K.code_table([("re.fullmatch(r\"DOC\\d{2}\", doc_id)", "\"DOC + 숫자 두 자리\"와 정확히 같은지"), ("sum(it[\"amount\"] for it in items) != total", "항목 합과 합계 비교"), ("problems or [\"통과\"]", "문제가 없으면 통과")]), "s6"),
+    K.step(4, "단어마다 위치와 확신 받기", "글 덩어리 대신 단어마다 글자, 확신, 박스를 받아요.",K.idea("글 덩어리 하나로만 받으면 어느 글자가 어디 있었는지, 엔진이 얼마나 확신했는지 알 수 없어요.", "단어마다 글자, 확신(0~100), 박스 위치를 받으면 두 가지를 할 수 있어요. 확신이 낮은 단어만 골라 사람이 확인하게 하고, 위치로 \"TOTAL 오른쪽에 있는 숫자\"처럼 자리로 값을 찾을 수 있어요.")
+           + 
+           K.result("s4")
+           + K.code_table([("pytesseract.image_to_data(..., output_type=Output.DICT)", "단어마다 text, conf, left, top, width, height 목록"), ("if t.strip()", "빈 칸(줄, 문단 표시)은 빼요."), ("conf < 90", "확신이 낮은 단어만 골라 확인")]), "s4"),
+    K.step(5, "필드 뽑기 (구조화)", "표시 글자(DATE:, TOTAL:) 옆의 값과 항목 줄을 정규식으로 꺼내 dict로 만들어요.",K.idea("OCR 결과는 그냥 긴 글이에요. 업무에서 필요한 건 \"날짜가 언제, 합계가 얼마\" 같은 칸(필드)이에요.", "청구서에는 <code>DATE:</code>, <code>TOTAL:</code> 같은 표시 글자가 있어서, 그 옆의 값을 정규식으로 꺼내면 돼요. 결과를 dict로 만들면 DB나 다음 프로그램에 바로 넘길 수 있어요(<b>구조화</b>).")
+           + 
+           K.result("s5")
+           + K.code_table([("re.search(r\"DATE:\\s*(\\d{4}-\\d{2}-\\d{2})\", text)", "DATE: 뒤에 오는 날짜 모양만"), ("re.findall(r\"^([A-Z]+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*$\", text, re.M)", "줄 전체가 \"영어 단어 숫자 숫자 숫자\"인 줄 = 항목"), ("m.group(1) if m else None", "못 찾으면 None으로 남겨 검산에서 걸리게")]), "s5"),
+    K.step(6, "규칙으로 검산하기", "문서 번호 모양, 수량 × 단가 = 금액, 금액 합 = 합계를 확인해요. 하나라도 어긋나면 사람 확인으로 보내요.",K.idea("OCR은 틀릴 수 있어요. 8을 3으로, 0을 O로 읽으면 금액이 틀린 채로 저장돼요.", "다행히 청구서에는 서로 맞아야 하는 숫자가 있어요. 수량 × 단가 = 금액, 금액의 합 = 합계. 이게 어긋나면 어딘가 잘못 읽은 거예요. 맞으면 자동으로 넘기고, 어긋나면 사람에게 보내요.")
+           + 
+           K.result("s6")
+           + K.code_table([("re.fullmatch(r\"DOC\\d{2}\", doc_id)", "\"DOC + 숫자 두 자리\"와 정확히 같은지"), ("sum(it[\"amount\"] for it in items) != total", "항목 합과 합계 비교"), ("problems or [\"통과\"]", "문제가 없으면 통과")]), "s6"),
 ]
 practice = [("한국어 문서", "Tesseract는 <code>kor</code> 언어 데이터를 따로 받아야 해요. 한국어는 띄어쓰기 설정(<code>preserve_interword_spaces=1</code>)도 중요해요 (<a href=\"../backend/document-reading.html\">문서 읽기</a> ⑤)."),
             ("VLM으로 읽기", "그림을 보고 답하는 모델(VLM)에게 \"합계가 얼마야?\"라고 물을 수도 있어요. 편하지만 그럴듯하게 지어낼 수 있어서, OCR 글과 박스로 <b>근거가 있는지</b> 확인하고, 안 맞으면 사람에게 보내요 (<a href=\"../../notes/day16.html\">옛 Day16 노트</a>)."),
