@@ -312,7 +312,7 @@ Copy-Item .env.example .env
 .\\.venv\\Scripts\\python.exe service.py prepare
 .\\.venv\\Scripts\\python.exe service.py serve</code></pre>
 <p>브라우저에서 <code>http://127.0.0.1:8015/docs</code>를 열어요. 마지막 명령은 서버를 계속 실행하므로, 다른 명령은 두 번째 터미널에서 보내요. 서버 종료는 <code>Ctrl+C</code>예요.</p></details>
-""" + K.out("health")
+"""
 
     steps = [
         K.step(1, "실행 설정을 한곳에서 읽기", "서버가 사용할 설정을 읽고, DB 파일의 위치를 한곳에서 결정해요.", """

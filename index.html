@@ -269,7 +269,7 @@
         <div class="cat">
           <h3>Agent</h3>
           <p>모델이 상황을 보고 도구를 골라 부르게 하기. 앞에서 만든 RAG와 DB를 도구로</p>
-          <a class="item" href="topics/backend/agent-tools.html"><b>AI Agent와 도구</b><small>@tool과 입력 모양, 읽기 전용 DB 도구와 숨긴 인수, tool_calls 한 바퀴, 반복 상한, 안전장치, 출처 확인, 회귀 시나리오</small></a>
+          <a class="item" href="topics/backend/agent-tools.html"><b>AI Agent와 도구</b><small>@tool과 입력 모양, 모델이 채울 인수와 앱이 채울 인수, tool_calls 한 바퀴, 답이 나올 때까지 반복</small></a>
           <a class="item" href="topics/backend/agent-tool-control.html"><b>Agent 도구 실행 제어</b><small>읽기 전용 보고서 도구, 독립 호출과 순차 호출, 호출 상한, 실행 기록으로 업무 완료 판단</small></a>
         </div>
         <div class="cat">
@@ -305,6 +305,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/20</td><td><a href="topics/backend/agent-tools.html">AI Agent와 도구</a>를 7단계에서 4단계(도구 둘, 한 바퀴, 반복)로 줄였어요. 안전장치, 답 확인, 회귀 시나리오는 🛠️ 실제로 할 때로 옮기고 <a href="topics/backend/agent-tool-control.html">Agent 도구 실행 제어</a>로 연결했어요. 같은 실행 결과 상자가 한 단계에 두 번 보이던 12쪽도 고쳤어요.</td></tr>
         <tr><td class="when">12/20</td><td><a href="topics/backend/api-collection.html">API로 수집하기</a>를 기초 중심으로 다시 짰어요. 원본 저장과 지문, API 키 단계를 빼고 "표로 만들기"를 넣었어요. 예제는 가상 도서관 대신 실제 USGS 지진 API(2024년 1월 첫 주, 저장해 둔 응답)로 바꿨어요. 뺀 내용은 🛠️ 실제로 할 때와 수집 파이프라인으로 옮겼어요. 쓰는 기준(STYLE.md 4.1)에 "기초 먼저"를 더하고, 실제 공개 자료도 쓸 수 있게 했어요(6장).</td></tr>
         <tr><td class="when">12/18</td><td>2부 Day01 데이터 수집으로 새 카테고리 "데이터 수집" 네 쪽: <a href="topics/backend/data-formats.html">데이터 형식</a>, <a href="topics/backend/api-collection.html">API로 수집하기</a>, <a href="topics/backend/web-collection.html">웹 수집</a>, <a href="topics/backend/collection-pipeline.html">수집 파이프라인</a>. API와 웹 쪽은 이 PC 안에 띄운 가상의 가람 도서관 서버로 장애, 요청 제한, 느린 응답을 그대로 재현해요. 통계 두 쪽에 빈 값과 ddof, 같은 비율의 n별 신뢰구간, 단측 이항검정을 덧붙였어요.</td></tr>
         <tr><td class="when">12/01</td><td>Day31 <a href="topics/backend/rag-api.html">FastAPI로 RAG 서비스 연결하기</a>와 Day32 <a href="topics/backend/agent-tool-control.html">Agent 도구 실행 제어</a>를 추가했어요. RAG API의 정상 응답과 오류를 실제 HTTP 형식으로 확인하고, 보고서 Agent가 요청한 도구를 어떤 순서로 실행했는지 기록으로 대조해요.</td></tr>

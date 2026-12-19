@@ -96,7 +96,7 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 - [RAG 평가](https://yiji-1015.github.io/sesac-notes/topics/backend/rag-eval.html): RAG 평가: 정답 묶음으로 검색과 답을 따로 재기
 
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > Agent
-- [AI Agent와 도구](https://yiji-1015.github.io/sesac-notes/topics/backend/agent-tools.html): AI Agent와 도구: 모델은 고르고, 앱이 확인하고 실행한다
+- [AI Agent와 도구](https://yiji-1015.github.io/sesac-notes/topics/backend/agent-tools.html): AI Agent와 도구: 모델은 고르고, 앱이 실행한다
 - [Agent 도구 실행 제어](https://yiji-1015.github.io/sesac-notes/topics/backend/agent-tool-control.html): Agent 도구 실행 제어
 
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > 외전: 서비스를 완성하는 흐름
