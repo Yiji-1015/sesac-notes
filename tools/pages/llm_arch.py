@@ -189,57 +189,67 @@ why = f"""<p><a href="llm-principles.html">Transformer 구조</a>에서 GPT 같�
 """
 whole = """<p>GPT-2와 Llama를 같은 크기로 만들어 나란히 두고(①), 부품을 하나씩 바꿔 봐요(②~⑤). 그다음 생성할 때의 메모리와 시간을 다뤄요(⑥~⑧). 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>"""
 steps = [
-    K.step(1, "같은 크기의 GPT-2와 Llama", "벡터 256칸, 4층, head 8개로 두 모델을 설정만으로 만들고, 가중치가 어느 부품에 있는지 세요.",
-           "<p><code>GPT2Config</code>, <code>LlamaConfig</code>에 크기만 적어 모델 클래스에 넣으면, 아무것도 받지 않고 무작위 가중치 모델이 생겨요. 실제 Llama, Mistral, Mixtral도 같은 클래스에 큰 설정과 학습된 가중치를 넣은 거예요. 크기를 같게 맞추면 부품의 차이만 남아요.</p>"
-           + K.out("s1")
+    K.step(1, "같은 크기의 GPT-2와 Llama", "두 모델을 같은 크기로 맞춰 놓으면, 남는 차이는 부품의 모양뿐이에요. 이 쪽은 그 부품을 하나씩 바꿔 보는 쪽이에요.",
+           K.idea("GPT-2(2019)와 Llama(2023 이후)는 뼈대가 같아요. 토큰을 벡터로 바꾸고, Attention과 작은 신경망으로 된 블록을 여러 층 쌓고, 다음 토큰을 고르는 구조예요(<a href=\"llm-principles.html\">Transformer 구조</a>).",
+                  "다른 건 블록 안 부품 네 가지예요: 정규화(②), 작은 신경망(③), 위치 넣는 법(④), K와 V를 나눠 쓰는 법(⑤). 크기를 똑같이 맞춰 두면 \"Llama가 왜 다른가\"를 부품 하나씩 비교할 수 있어요.",
+                  "설정(<code>Config</code>)에 크기만 적어 모델 클래스에 넣으면 무작위 가중치 모델이 생겨요. 실제 Llama, Mistral, Mixtral도 같은 클래스에 큰 설정과 학습된 가중치를 넣은 거예요.")
+           + K.result("s1")
            + K.code_table([("GPT2Config(n_embd, n_layer, n_head, ...)", "GPT-2 모양의 설정. 이름이 옛 방식(n_embd = 벡터 칸 수)"), ("LlamaConfig(hidden_size, num_hidden_layers, ...)", "Llama 모양의 설정. Mistral, Mixtral, Qwen 설정도 이름이 거의 같아요"),
                            ("LlamaForCausalLM(config)", "설정으로 무작위 가중치 모델 만들기 (다음 토큰 맞히기용 출력 층 포함)"), ("model.model.layers[0]", "첫 번째 블록. GPT-2는 model.transformer.h[0]")]), "s1"),
-    K.step(2, "정규화: LayerNorm → RMSNorm", "LayerNorm은 평균을 빼고 표준편차로 나누고, RMSNorm은 평균은 두고 크기(RMS)로만 나눠요.",
-           "<p>층을 깊이 쌓으면 벡터 크기가 층마다 커지거나 작아져서 학습이 흔들려요. 그래서 블록마다 벡터 크기를 맞춰요(<a href=\"llm-principles.html\">Transformer 구조</a> ⑤의 LayerNorm).</p>"
+    K.step(2, "정규화: LayerNorm → RMSNorm", "RMSNorm은 LayerNorm에서 \"평균 빼기\"를 생략한 거예요. 학습된 모델 안에서는 평균이 원래 0 근처라 결과가 거의 같고, 계산만 가벼워져요.",
+           K.idea("층을 깊이 쌓으면 벡터 크기가 층마다 커지거나 작아져서 학습이 흔들려요. 그래서 블록마다 벡터 크기를 일정하게 맞춰요(<a href=\"llm-principles.html\">Transformer 구조</a> ⑤).",
+                  "LayerNorm은 \"평균을 빼서 가운데를 0으로 옮기고, 퍼진 정도로 나눠서 크기를 맞추는\" 두 가지를 해요. RMSNorm은 두 번째만 해요. 아래 결과에서, 평균이 0에서 먼 입력에는 둘이 많이 다르지만 평균을 먼저 빼 주면 거의 같아지는 걸 확인해요.")
            + K.table(["", "식", "배우는 값"], [["LayerNorm", "(x − 평균) ÷ √(분산 + ε) × γ + β", "γ, β (칸마다)"], ["RMSNorm", "x ÷ √(평균(x²) + ε) × γ", "γ (칸마다)"]])
-           + "<p>RMSNorm은 평균을 구하고 빼는 계산과 β를 없앴어요. 계산이 가벼운데 성능은 거의 같아서 Llama 1 이후 기본이 됐어요.</p>"
-           + K.out("s2")
-           + "<p><b>어디에 두나</b>: 원조 Transformer와 BERT, e5는 블록 출력 쪽에서 정규화해요(post-norm, <code>norm(x + layer(x))</code>). GPT-2와 Llama는 입력 쪽에 둬요(pre-norm, <code>x + layer(norm(x))</code>). 잔차 길이 정규화를 거치지 않아서, 깊게 쌓아도 학습이 안정적이에요. 아주 깊은 MoE 모델에서는 post-norm 계열을 다시 섞기도 해요.</p>"
-           "<p><b>QK Norm</b>: Attention 점수를 내기 전에 Query와 Key에도 RMSNorm을 걸어요. 점수가 너무 커져서 softmax가 한 토큰에 쏠리는 걸 막아요. 2024~25년 새 모델(Qwen 3, OLMo 2, Gemma 3)에 빠르게 퍼졌어요.</p>"
-           + K.code_table([("block.input_layernorm(x)", "Llama 블록의 Attention 앞 RMSNorm"), ("block.ln_1(x)", "GPT-2 블록의 Attention 앞 LayerNorm"), ("config.rms_norm_eps", "RMSNorm의 ε")]), "s2"),
-    K.step(3, "작은 신경망: GELU → SwiGLU", "한 갈래가 다른 갈래의 '문'이 되는 작은 신경망이에요. 행렬이 셋이라 안쪽을 좁혀 크기를 맞춰요.",
-           "<p>블록마다 Attention 뒤에 토큰마다 따로 계산하는 작은 신경망이 있어요. GPT-2는 <code>down(GELU(up(x)))</code>예요. SwiGLU는 갈래를 둘로 나눠, 한 갈래(gate)를 SiLU에 넣은 값을 다른 갈래(up)에 칸마다 곱해요.</p>"
-           "<p><code>down(SiLU(gate(x)) × up(x))</code>, SiLU(z) = z × sigmoid(z)</p>"
-           "<p>gate 갈래가 칸마다 \"얼마나 통과시킬지\"를 입력에 따라 정하는 셈이에요. 같은 가중치 수로 더 빨리, 더 잘 배운다는 결과가 많아서 2023년 이후 표준이 됐어요. 최근에는 값이 폭주하지 않게 범위를 자르는(clamp) 변형도 써요.</p>"
-           + K.out("s3")
-           + K.code_table([("mlp.gate_proj, mlp.up_proj, mlp.down_proj", "SwiGLU의 행렬 셋"), ("F.silu(z)", "z × sigmoid(z)")]), "s3"),
-    K.step(4, "위치: 위치 표 → RoPE", "자리마다 배운 벡터를 더하는 대신, Query와 Key를 자리만큼 돌려요. 그러면 점수가 두 토큰의 거리에만 달려요.",
-           "<p>GPT-2는 자리마다 배운 벡터(위치 표의 한 줄)를 토큰 벡터에 더해요(<a href=\"llm-principles.html\">Transformer 구조</a> ②). 표의 줄 수가 곧 넣을 수 있는 가장 긴 길이예요.</p>"
-           "<p><b>RoPE</b>(Rotary Position Embedding)는 Query와 Key 벡터를 두 칸씩 짝지어, 짝마다 <b>자리 × 정해진 각도</b>만큼 돌려요. 짝마다 도는 속도가 달라서 가까운 거리와 먼 거리를 함께 구별해요. Query를 i만큼, Key를 j만큼 돌린 뒤 내적하면 두 회전이 상쇄되고 <b>i − j만큼의 회전</b>만 남아요. 그래서 점수가 절대 자리가 아니라 거리에 달려요.</p>"
-           + K.out("s4")
-           + "<p>위치를 Value가 아니라 Query와 Key에만 넣고, 한 번 돌린 Key는 뒤 토큰이 와도 그대로라 KV 캐시(⑥)와도 잘 맞아요. 일부 칸만 돌리고 나머지는 뜻을 담게 두는 Partial RoPE, 층이나 Attention 종류마다 각도를 달리 하는 변형도 있어요.</p>"
-           + K.code_table([("model.model.rotary_emb(x, position_ids)", "자리마다 cos, sin 값"), ("apply_rotary_pos_emb(q, k, cos, sin)", "Query와 Key를 돌리기 (transformers의 Llama 코드 안 함수)")]), "s4"),
-    K.step(5, "Attention: K, V head를 나눠 쓰기 (MHA → GQA → MQA)", "head마다 따로 갖던 K, V를 여러 head가 같이 써요. 점수 계산 방식은 같고, 저장할 K, V가 줄어요.",
-           "<p>다음 토큰을 하나 만들 때마다 앞 토큰 전체의 K, V가 필요해서, 생성할 때는 이걸 쌓아 둬요(KV 캐시, ⑥). 그래서 K, V의 양이 곧 메모리예요.</p>"
+           + K.result("s2")
+           + K.code_table([("block.input_layernorm(x)", "Llama 블록의 Attention 앞 RMSNorm"), ("block.ln_1(x)", "GPT-2 블록의 Attention 앞 LayerNorm"), ("config.rms_norm_eps", "RMSNorm의 ε")])
+           + K.more("정규화를 어디에 두나", "원조 Transformer와 BERT, e5는 블록 출력 쪽에서 정규화해요(post-norm, <code>norm(x + layer(x))</code>). GPT-2와 Llama는 입력 쪽에 둬요(pre-norm, <code>x + layer(norm(x))</code>). 잔차 길이 정규화를 거치지 않아서, 깊게 쌓아도 학습이 안정적이에요. 아주 깊은 MoE 모델에서는 post-norm 계열을 다시 섞기도 해요.",
+                    "<b>QK Norm</b>: Attention 점수를 내기 전에 Query와 Key에도 RMSNorm을 걸어요. 점수가 너무 커져서 softmax가 한 토큰에 쏠리는 걸 막아요. 2024~25년 새 모델(Qwen 3, OLMo 2, Gemma 3)에 빠르게 퍼졌어요."), "s2"),
+    K.step(3, "작은 신경망: GELU → SwiGLU", "SwiGLU는 갈래 하나가 다른 갈래의 \"문\"이 되어, 칸마다 얼마나 통과시킬지 입력에 따라 정해요. 행렬이 셋이라 안쪽 폭을 줄여 전체 크기를 맞춰요.",
+           K.idea("블록마다 Attention 뒤에, 토큰마다 따로 계산하는 작은 신경망이 있어요. Attention이 \"다른 토큰에서 정보를 모으는\" 곳이라면, 여기는 \"모은 정보를 토큰 안에서 가공하는\" 곳이에요.",
+                  "GPT-2는 넓혔다가(up) 활성화 함수(GELU)를 거쳐 좁혀요(down). SwiGLU는 넓히는 갈래를 둘로 나눠요. 한 갈래(gate)는 SiLU를 거쳐 0 근처~큰 값이 되고, 그 값을 다른 갈래(up)에 칸마다 곱해요. 수도꼭지처럼 gate가 칸마다 얼마나 열지를 정하는 셈이에요.",
+                  "<code>down(SiLU(gate(x)) × up(x))</code>, SiLU(z) = z × sigmoid(z). 행렬이 둘에서 셋으로 늘어서, 안쪽 폭을 4배 대신 약 8/3배로 줄여 가중치 수를 맞춰요.")
+           + K.result("s3")
+           + K.code_table([("mlp.gate_proj, mlp.up_proj, mlp.down_proj", "SwiGLU의 행렬 셋"), ("F.silu(z)", "z × sigmoid(z)")])
+           + K.more("왜 표준이 됐나", "같은 가중치 수로 더 빨리, 더 잘 배운다는 결과가 많아서 2023년 이후 표준이 됐어요. 최근에는 값이 폭주하지 않게 범위를 자르는(clamp) 변형도 써요."), "s3"),
+    K.step(4, "위치: 위치 표 → RoPE", "RoPE는 Query와 Key를 자리만큼 돌려요. 그러면 두 토큰의 점수가 절대 자리가 아니라 둘 사이의 거리에만 달려요.",
+           K.idea("Attention은 그대로 두면 토큰의 순서를 몰라요. GPT-2는 자리마다 배운 벡터(위치 표의 한 줄)를 토큰 벡터에 더해서 순서를 알려 줘요(<a href=\"llm-principles.html\">Transformer 구조</a> ②). 표의 줄 수가 곧 넣을 수 있는 가장 긴 길이예요.",
+                  "RoPE는 더하지 않고 <b>돌려요</b>. 시계 바늘을 생각해 보세요. 3시 바늘과 5시 바늘 사이의 각도는, 둘을 똑같이 한 시간씩 더 돌려도 그대로예요. Query를 자리 i만큼, Key를 자리 j만큼 돌리고 내적하면 i − j만큼의 회전만 남아서, 점수가 \"몇 칸 떨어져 있나\"에만 달려요.",
+                  "벡터를 두 칸씩 짝지어 짝마다 다른 속도로 돌려요. 빨리 도는 짝은 가까운 거리를, 천천히 도는 짝은 먼 거리를 구별해요.")
+           + K.result("s4")
+           + K.code_table([("model.model.rotary_emb(x, position_ids)", "자리마다 cos, sin 값"), ("apply_rotary_pos_emb(q, k, cos, sin)", "Query와 Key를 돌리기 (transformers의 Llama 코드 안 함수)")])
+           + K.more("KV 캐시와 잘 맞는 이유와 변형", "위치를 Value가 아니라 Query와 Key에만 넣고, 한 번 돌린 Key는 뒤 토큰이 와도 그대로라 KV 캐시(⑥)와도 잘 맞아요. 일부 칸만 돌리고 나머지는 뜻을 담게 두는 Partial RoPE, 층이나 Attention 종류마다 각도를 달리 하는 변형도 있어요."), "s4"),
+    K.step(5, "Attention: K, V head를 나눠 쓰기 (MHA → GQA → MQA)", "여러 Query head가 K, V head 하나를 같이 쓰면, 생성할 때 쌓아 둘 K, V가 그만큼 줄어요. 점수 계산 방식은 그대로예요.",
+           K.idea("다음 토큰을 하나 만들 때마다 앞 토큰 전체의 K, V가 필요해요. 그래서 생성할 때는 이걸 쌓아 두는데(KV 캐시, ⑥), 그 양이 곧 GPU 메모리예요.",
+                  "head는 \"다른 관점으로 보는 눈\"이에요. 원래(MHA)는 head마다 자기 K, V를 가졌어요. GQA는 질문(Query)은 head마다 따로 하되, 참고 자료(K, V)는 몇 head가 한 벌을 같이 봐요. 8개 head가 2벌을 나눠 쓰면 저장할 K, V가 1/4이 돼요.")
            + K.table(["방식", "Query head", "K, V head", "예"], [["MHA", "8", "8 (head마다)", "GPT-2, Llama 1"], ["<b>GQA</b>", "8", "2 (4개 head가 하나씩 같이)", "Llama 2 70B, Llama 3, Mistral, 요즘 대부분"], ["MQA", "8", "1 (모두 하나)", "PaLM, Falcon"]])
-           + K.out("s5") + K.out("t5")
-           + "<p>더 줄이는 방법도 있어요. DeepSeek V2의 <b>MLA</b>는 K, V를 작은 잠재 벡터로 압축해 저장했다가 쓸 때 펼쳐요. 슬라이딩 윈도우(⑦)는 오래된 토큰을 지워요.</p>"
+           + K.result("s5") + K.out("t5")
            + K.code_table([("LlamaConfig(..., num_key_value_heads=2)", "K, V head 수. Query head 수와 같으면 MHA, 1이면 MQA"), ("model(ids, use_cache=True).past_key_values", "넣은 토큰들의 KV 캐시"),
-                           ("cache.layers[0].keys.shape", "(문장 수, K, V head 수, 토큰 수, head 크기)")]), "s5"),
-    K.step(6, "KV 캐시: prefill과 decode, 앞부분 다시 쓰기", "입력을 한 번에 계산해 캐시를 만드는 prefill과, 캐시를 읽으며 한 토큰씩 만드는 decode로 나뉘어요. 같은 앞부분의 캐시는 다시 쓸 수 있어요.",
-           "<p>디코더는 뒤를 못 보니까(<a href=\"llm-principles.html\">Transformer 구조</a> ⑦), 앞 토큰의 K, V는 뒤에 무엇이 붙어도 변하지 않아요. 그래서 한 번 계산한 K, V를 쌓아 두면, 다음 토큰은 새 토큰 하나만 계산하면 돼요. 생성은 두 단계로 나뉘어요.</p>"
+                           ("cache.layers[0].keys.shape", "(문장 수, K, V head 수, 토큰 수, head 크기)")])
+           + K.more("더 줄이는 방법", "DeepSeek V2의 <b>MLA</b>는 K, V를 작은 잠재 벡터로 압축해 저장했다가 쓸 때 펼쳐요. 슬라이딩 윈도우(⑦)는 오래된 토큰을 지워요."), "s5"),
+    K.step(6, "KV 캐시: prefill과 decode, 앞부분 다시 쓰기", "앞 토큰의 K, V는 뒤에 뭐가 붙어도 변하지 않으니 한 번만 계산해 쌓아 둬요. 그래서 생성은 입력을 한꺼번에 계산하는 prefill과, 한 토큰씩 잇는 decode로 나뉘어요.",
+           K.idea("디코더는 뒤를 못 봐요(<a href=\"llm-principles.html\">Transformer 구조</a> ⑦). 그래서 \"오늘 날씨\"의 K, V는 뒤에 \"가 좋다\"가 붙든 \"는 어때\"가 붙든 똑같아요.",
+                  "그러면 다음 토큰을 만들 때 앞을 전부 다시 계산할 필요가 없어요. 앞의 K, V를 쌓아 둔 캐시를 읽고, 새 토큰 하나만 계산하면 돼요. 아래 결과에서 캐시 없이 생성하면 몇 배 느려지는지 확인해요.",
+                  "같은 앞부분(예: 매번 같은 시스템 Prompt)이면 캐시를 복사해 다시 쓸 수도 있어요.")
            + K.table(["단계", "하는 일", "시간을 정하는 것", "사용자가 느끼는 것"], [["<b>prefill</b>", "입력 전체를 한꺼번에 계산해 캐시 만들기", "계산량", "첫 토큰까지 걸리는 시간 (TTFT)"],
                                                                          ["<b>decode</b>", "캐시를 읽으며 한 토큰씩 만들기", "메모리 읽기 (가중치와 캐시)", "토큰이 나오는 속도"]])
-           + K.out("s6")
-           + "<p><b>서빙 엔진이 하는 일</b>: vLLM 같은 서빙 엔진은 캐시를 고정 크기 블록(예: 16토큰, 128토큰)으로 나눠 메모리에 흩어 담아요(PagedAttention). 블록 내용의 해시로 같은 앞부분을 찾아, 다른 요청이 계산한 캐시를 그대로 다시 써요(prefix caching). 시스템 Prompt, 긴 문서, 여러 턴 대화처럼 앞부분이 되풀이될수록 첫 토큰까지 시간이 크게 줄어요.</p>"
-           "<p><b>캐시를 밖으로 옮기기(offloading)</b>: GPU 메모리가 모자라면 캐시를 CPU 메모리, 디스크, 네트워크 저장소로 옮겨 뒀다가 필요할 때 가져와요. 다시 계산하는 것보다 읽어 오는 게 빠를 때만 이득이라, 짧은 Prompt는 그냥 다시 계산하는 게 나아요. 사용자가 많고 같은 앞부분을 많이 공유할수록 효과가 커요.</p>"
+           + K.result("s6")
            + K.code_table([("model(ids, use_cache=True)", "prefill: 캐시를 만들어 past_key_values로 돌려줘요"), ("model(next_ids, past_key_values=cache, use_cache=True)", "decode: 캐시 뒤에 이어서 계산 (캐시에 새 토큰이 붙어요)"),
-                           ("cache.crop(-1)", "캐시 끝에서 1토큰 지우기"), ("copy.deepcopy(cache)", "같은 앞부분 캐시를 요청마다 복사해 쓰기"), ("model.generate(..., use_cache=False)", "캐시 없이 생성 (비교용)")]), "s6"),
-    K.step(7, "슬라이딩 윈도우: 앞의 W개만 보기", "토큰마다 바로 앞 W개만 봐요. 캐시는 W개에서 더 늘지 않고, 먼 토큰은 층을 거쳐 간접적으로만 닿아요.",
-           "<p>전체 Attention은 점수 계산이 길이의 제곱으로, KV 캐시가 길이에 비례해서 늘어요. <b>슬라이딩 윈도우</b>는 토큰마다 바로 앞 W개만 보게 해서 둘 다 W에 묶어요(Mistral 7B가 퍼뜨렸어요).</p>"
-           + K.out("s7") + K.out("s7b") + K.out("f7")
+                           ("cache.crop(-1)", "캐시 끝에서 1토큰 지우기"), ("copy.deepcopy(cache)", "같은 앞부분 캐시를 요청마다 복사해 쓰기"), ("model.generate(..., use_cache=False)", "캐시 없이 생성 (비교용)")])
+           + K.more("서빙 엔진이 캐시를 다루는 법", "vLLM 같은 서빙 엔진은 캐시를 고정 크기 블록(예: 16토큰, 128토큰)으로 나눠 메모리에 흩어 담아요(PagedAttention). 블록 내용의 해시로 같은 앞부분을 찾아, 다른 요청이 계산한 캐시를 그대로 다시 써요(prefix caching). 시스템 Prompt, 긴 문서, 여러 턴 대화처럼 앞부분이 되풀이될수록 첫 토큰까지 시간이 크게 줄어요.",
+                    "<b>캐시를 밖으로 옮기기(offloading)</b>: GPU 메모리가 모자라면 캐시를 CPU 메모리, 디스크, 네트워크 저장소로 옮겨 뒀다가 필요할 때 가져와요. 다시 계산하는 것보다 읽어 오는 게 빠를 때만 이득이라, 짧은 Prompt는 그냥 다시 계산하는 게 나아요."), "s6"),
+    K.step(7, "슬라이딩 윈도우: 앞의 W개만 보기", "토큰마다 바로 앞 W개만 보면 캐시가 W개에서 더 늘지 않아요. 먼 토큰은 층을 거치며 간접적으로만 닿아요.",
+           K.idea("전체 Attention은 길이가 두 배가 되면 점수 계산이 네 배, KV 캐시가 두 배로 늘어요. 긴 문서에서는 이게 감당이 안 돼요.",
+                  "<b>슬라이딩 윈도우</b>는 토큰마다 바로 앞 W개만 보게 해요. 창문을 밀면서 보는 것처럼요. 그러면 계산과 캐시가 W에 묶여요(Mistral 7B가 퍼뜨렸어요).",
+                  "대신 W보다 먼 토큰은 직접 못 봐요. 층을 쌓으면 1층에서 W개 앞을, 2층에서 그 토큰이 본 W개 앞을 보는 식으로 간접적으로 닿아요. 전화 연결처럼 한 번 건너 전해지는 셈이에요.")
+           + K.result("s7") + K.out("s7b") + K.out("f7")
            + K.code_table([("MistralConfig(..., sliding_window=64)", "앞 64개만 보는 Attention"), ("cache.layers[0]", "윈도우 모델에서는 오래된 토큰을 지우는 캐시 층")]), "s7"),
-    K.step(8, "MoE: 전문가 8개 중 2개만", "작은 신경망을 여러 벌(전문가) 두고, 토큰마다 라우터가 고른 몇 개만 계산해요. 가중치는 많아도 토큰 하나의 계산은 작아요.",
-           "<p>모델을 키우면 더 잘하지만 토큰마다 계산도 커져요. <b>MoE</b>(Mixture of Experts)는 블록의 작은 신경망(③의 SwiGLU)을 전문가 N벌로 늘리고, 작은 Linear 하나(라우터)가 토큰마다 전문가 점수를 매겨 <b>상위 k개만</b> 계산해서 가중 합해요. Mixtral은 8벌 중 2개예요.</p>"
-           + K.out("s8")
-           + "<p>요즘은 모든 토큰이 늘 거치는 <b>공유 전문가</b>를 하나 두고 나머지를 잘게 많이 나누기도 해요(Qwen MoE, DeepSeek, Solar Open). 라우터 점수도 softmax 대신 전문가마다 따로 매기는 sigmoid로 바뀌는 추세예요. 학습이 까다로운 대신, 전체 크기에 비해 계산이 작아서 큰 모델일수록 MoE가 많아요.</p>"
+    K.step(8, "MoE: 전문가 8개 중 2개만", "작은 신경망을 여러 벌(전문가) 두고 토큰마다 몇 벌만 계산해요. 가중치 전체는 크지만 토큰 하나에 드는 계산은 작아요.",
+           K.idea("모델을 키우면 더 잘하지만 토큰마다 계산도 커져요. 큰 병원에 과가 여럿 있어도 환자 한 명은 접수처가 고른 한두 과만 가는 것처럼, 모델도 그렇게 할 수 있어요.",
+                  "<b>MoE</b>(Mixture of Experts)는 블록의 작은 신경망(③의 SwiGLU)을 전문가 N벌로 늘려요. 작은 Linear 하나(<b>라우터</b>)가 토큰마다 전문가 점수를 매겨 <b>상위 k개만</b> 계산하고, 점수대로 가중 합해요. Mixtral은 8벌 중 2개예요.")
+           + K.result("s8")
            + K.code_table([("MixtralConfig(..., num_local_experts=8, num_experts_per_tok=2)", "전문가 수와 토큰마다 고르는 수"), ("model(ids, output_router_logits=True).router_logits", "층마다 라우터 점수 (토큰 수 × 전문가 수)"),
-                           ("router.topk(2, dim=-1).indices", "토큰마다 고른 전문가 번호"), ("torch.bincount(x, minlength=8)", "번호마다 개수 세기")]), "s8"),
+                           ("router.topk(2, dim=-1).indices", "토큰마다 고른 전문가 번호"), ("torch.bincount(x, minlength=8)", "번호마다 개수 세기")])
+           + K.more("요즘 MoE의 변형", "모든 토큰이 늘 거치는 <b>공유 전문가</b>를 하나 두고 나머지를 잘게 많이 나누기도 해요(Qwen MoE, DeepSeek, Solar Open). 라우터 점수도 softmax 대신 전문가마다 따로 매기는 sigmoid로 바뀌는 추세예요. 학습이 까다로운 대신, 전체 크기에 비해 계산이 작아서 큰 모델일수록 MoE가 많아요."), "s8"),
 ]
 practice = [("새 모델의 설정 읽기", "<code>config.json</code>에서 <code>num_key_value_heads</code>(GQA), <code>sliding_window</code>, <code>num_local_experts</code>와 <code>num_experts_per_tok</code>(MoE), <code>rope_scaling</code>(긴 문맥), <code>tie_word_embeddings</code>를 보면 이 쪽의 부품 중 무엇을 썼는지 알 수 있어요."),
             ("서빙 메모리 어림하기", "KV 캐시 = 2 × 층 수 × K, V head 수 × head 크기 × 토큰 수 × 바이트(16비트면 2)예요. 여기에 동시 요청 수를 곱하고 가중치 크기를 더해요(⑤)."),

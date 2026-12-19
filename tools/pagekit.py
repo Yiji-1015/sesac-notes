@@ -44,6 +44,21 @@ def try_(question, key, hint="먼저 예상해 보고 펼쳐 보세요.", after=
             f'<p class="hint">{hint}</p>{out(key)}{after}</details>')
 
 
+def idea(*paras):
+    """코드보다 먼저 읽는 그림: 이 단계가 하는 일을 비유나 작은 예로 2~4문장."""
+    return f'{kicker("먼저 그림으로")}<div class="idea">' + "".join(f"<p>{x}</p>" for x in paras) + "</div>"
+
+
+def result(key):
+    """실행 결과 상자. 코드 읽기 표보다 앞에 둘 때 써요."""
+    return f'{kicker("이 단계까지 실행하면")}{out(key)}'
+
+
+def more(title, *paras):
+    """핵심 뒤에 펼친 채로 두는 깊은 내용 (역사, 예외, 도구별 차이). 접지 않아요."""
+    return f'<div class="more"><p class="kicker">더 알아 두기: {title}</p>' + "".join(f"<p>{x}</p>" for x in paras) + "</div>"
+
+
 def step(n, name, does, body, run_key=None):
     """한 단계. run_key 가 있으면 끝에 '이 단계까지 실행하면' 상자를 붙인다."""
     circ = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟"[n - 1]

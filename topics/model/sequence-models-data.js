@@ -676,5 +676,5 @@ window.PAGE = {
    "오차 = 이상"
   ]
  ],
- "env": "Python 3.13.16, PyTorch 2.14.0+cu130, CPU (seed 0)"
+ "env": "Python 3.13.5, PyTorch 2.13.0+cpu, CPU (seed 0)"
 };

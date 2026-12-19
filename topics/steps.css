@@ -103,3 +103,7 @@ details.try .out th, details.try .out td:first-child { white-space: nowrap; }
 .imgrow.chart figure { flex: 1 1 100%; }
 .imgrow.chart img { max-width: 100%; width: 100%; image-rendering: auto; cursor: zoom-in; }
 .imgrow.chart figcaption { max-width: none; }
+
+.idea { border-left: 4px solid var(--accent2); padding: 2px 0 2px 14px; margin: 4px 0 12px; }
+.idea p { margin: 6px 0; }
+.more { border-top: 1px dashed var(--line, #ccc); margin-top: 16px; padding-top: 4px; font-size: .95rem; }
