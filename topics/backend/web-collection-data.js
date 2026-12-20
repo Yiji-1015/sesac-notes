@@ -709,5 +709,5 @@ window.PAGE = {
    "데이터 주소"
   ]
  ],
- "env": "Python 3.13.16, requests 2.34.2, beautifulsoup4 4.15.0"
+ "env": "Python 3.13.5, requests 2.34.2, beautifulsoup4 4.15.0"
 };

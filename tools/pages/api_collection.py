@@ -148,36 +148,46 @@ why = f"""<p><b>API</b>(Application Programming Interface)는 프로그램이 �
 <p>바로 표가 되지는 않아요. 데이터는 <code>features</code> 안에, 값은 그 안의 <code>properties</code> 안에 들어 있고, 한 번에 일부만 오고, 시각은 숫자예요. 그리고 서버가 늘 이렇게 답해 주지도 않아요. 그래서 요청을 보내고, 데이터가 왔는지 확인하고, 여러 번에 나눠 받고, 표로 바꾸고, 오류가 나면 다시 할지 정해요.</p>"""
 whole = f"""<p>상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>{K.out("final")}"""
 steps = [
-    K.step(1, names[1], "주소(Base URL + Endpoint)와 조건(Query Parameter)으로 GET 요청을 보내고, 답으로 온 JSON을 dict로 읽어요.",
+    K.step(1, names[1], "주소(Base URL + Endpoint)와 조건(Query Parameter)으로 GET 요청을 보내고, 답으로 온 JSON을 dict로 읽어요.",K.idea("<b>API</b>는 \"이 주소로 이런 조건을 보내면 데이터를 이 모양으로 돌려줄게\"라는 약속이에요. 웹페이지처럼 사람 눈에 맞춘 화면이 아니라 프로그램이 읽기 좋은 데이터를 줘요.", "주소는 기본 주소(<b>Base URL</b>)와 기능별 경로(<b>Endpoint</b>)로 되고, 조건은 주소 뒤 <code>?</code> 다음에 붙여요(<b>Query Parameter</b>). 답은 보통 <b>JSON</b>이라 파이썬에서는 dict로 바로 읽혀요.")
+           + 
            "<p>요청 주소는 세 부분이에요. <b>Base URL</b>(어느 서버인지: <code>https://earthquake.usgs.gov</code>), <b>Endpoint</b>(어떤 데이터인지: <code>/fdsnws/event/1/query</code>), <b>Query Parameter</b>(어떤 조건으로: <code>starttime=2024-01-01&amp;minmagnitude=4.5</code>)예요. 조건 이름과 뜻은 <a href=\"https://earthquake.usgs.gov/fdsnws/event/1/\" target=\"_blank\">API 문서</a>에 있고, API마다 달라요. 이 API는 <code>format=geojson</code>을 줘야 JSON으로 답해요.</p>"
            "<p>답은 JSON 글자예요. <code>r.json()</code>으로 dict로 바꾸면, 문서에 적힌 데이터 자리(여기서는 <code>features</code>)에서 목록을 꺼낼 수 있어요.</p>"
+           + K.result("s1")
            + K.code_table([("requests.get(url, params=..., timeout=(3, 30))", "<code>params</code> 사전을 <code>?키=값</code>으로 붙여 GET 요청. 연결은 3초, 응답 읽기는 30초까지만 기다려요"),
                            ("{**WEEK, \"limit\": 3}", "<code>WEEK</code> 사전을 펼치고 키를 더한 새 사전. 같은 기간 조건을 여러 요청에서 다시 써요"),
                            ("r.json()", "본문(JSON 글자)을 dict로"), ("body[\"features\"]", "이 API의 데이터 자리")])
            + "<p><code>timeout</code>을 주지 않으면 requests는 응답이 올 때까지 <b>끝없이</b> 기다려요. 서버가 답하지 않으면 프로그램도 멈춘 채로 남아서, 항상 줘요.</p>", "s1"),
-    K.step(2, names[2], "상태 코드와 Content-Type을 보고, 받은 것이 정말 데이터인지 판단해요.",
+    K.step(2, names[2], "상태 코드와 Content-Type을 보고, 받은 것이 정말 데이터인지 판단해요.",K.idea("요청이 실패해도 답은 와요. \"없는 주소예요\" 같은 안내문이 데이터처럼 보일 수 있어요.", "그래서 내용을 읽기 전에 겉봉투부터 봐요. <b>상태 코드</b>(200이면 성공, 4xx면 내 요청이 잘못됨, 5xx면 서버 문제)와 <b>Content-Type</b>(JSON인지 HTML인지)이에요.")
+           + 
            "<p>응답은 세 부분이에요. <b>상태 코드</b>(서버가 요청을 어떻게 처리했나: 200 성공, 400 잘못된 요청, 404 없음…), <b>헤더</b>(부가 정보, 그중 <code>Content-Type</code>은 본문의 형식), <b>본문</b>이에요. 상태 코드는 처리 결과일 뿐, 본문이 원하던 데이터인지는 알려 주지 않아요. 점검 화면이나 로그인 페이지도 200으로 올 수 있어요.</p>"
            "<p>연습 서버(<code>fake_server.py</code>)는 실제 API로는 마음대로 일으킬 수 없는 실패를 일부러 내는 작은 서버예요. 이 PC 안에서만 열려요.</p>"
+           + K.result("s2")
            + K.code_table([("r.headers.get(\"Content-Type\", \"\")", "본문의 형식. JSON이면 <code>application/json</code>으로 시작해요"),
                            ("startswith(\"application/json\")", "<code>application/json; charset=utf-8</code>처럼 뒤에 붙는 것이 있어서 앞부분만 봐요"),
                            ("fake_server.start()", "연습 서버를 띄우고 주소를 받아요")]), "s2"),
-    K.step(3, names[3], "전체 건수를 먼저 알아낸 뒤, limit과 offset을 바꿔 가며 끝까지 받아요.",
+    K.step(3, names[3], "전체 건수를 먼저 알아낸 뒤, limit과 offset을 바꿔 가며 끝까지 받아요.",K.idea("API는 한 번에 다 주지 않아요. 결과가 많으면 정해진 개수씩 나눠서 줘요(<b>페이지네이션</b>).", "책을 쪽마다 넘기듯, \"몇 개씩(<b>limit</b>)\", \"몇 번째부터(<b>offset</b>)\"를 바꿔 가며 끝까지 받아요. 전체가 몇 건인지 먼저 알면 언제 멈출지 정확히 알 수 있어요.")
+           + 
            "<p>API는 보통 한 응답의 건수를 제한해요. <b>Pagination</b>은 이걸 여러 쪽으로 나눠 받는 방법이에요. <code>limit</code>은 한 쪽의 건수, <code>offset</code>은 몇 번째부터 줄지예요. USGS는 응답에 전체 건수가 없어서, 같은 조건으로 <code>/count</code>를 불러 먼저 알아내요.</p>"
            "<p>쪽마다 조건과 <b>정렬 기준</b>(<code>orderby=time-asc</code>, 오래된 것부터)이 같아야 빠짐과 겹침이 없어요. 정렬이 쪽마다 다르면 앞 쪽에 있던 기록이 뒤 쪽에 또 나오거나 아예 안 나올 수 있어요.</p>"
+           + K.result("s3")
            + K.code_table([("requests.get(USGS + \"/count\", params=WEEK)", "같은 조건의 전체 건수 <code>{\"count\": …}</code>"), ("range(1, total + 1, limit)", "1, 51, 101, … USGS는 <code>offset</code>이 1부터예요"),
                            ("\"orderby\": \"time-asc\"", "오래된 것부터 같은 순서로")])
            + "<p>API마다 방식이 달라요. USGS는 <code>offset</code>이 1부터, Socrata(SODA 2)는 0부터 시작해요. 쪽 번호(<code>page</code>)나 다음 쪽 표시(<code>cursor</code>)를 주는 API도 있어요. 문서를 보고 맞춰요.</p>", "s3"),
-    K.step(4, names[4], "중첩된 JSON을 json_normalize로 펼치고, 필요한 열만 골라 다듬은 뒤 지역별로 묶어요.",
+    K.step(4, names[4], "중첩된 JSON을 json_normalize로 펼치고, 필요한 열만 골라 다듬은 뒤 지역별로 묶어요.",K.idea("JSON은 안에 또 dict와 목록이 들어 있는 모양이 흔해요. 표로 분석하려면 이걸 한 줄에 한 건인 평평한 표로 펴야 해요.", "<code>json_normalize</code>는 안쪽 키를 <code>properties.mag</code>처럼 점으로 이은 열 이름으로 펴 줘요. 편 다음에 필요한 열만 남기고, 이름과 단위를 다듬어서 묶어 봐요.")
+           + 
            "<p>지진 하나가 <code>{\"properties\": {\"mag\": …}, \"geometry\": {…}}</code>처럼 사전 안에 사전이 든 모양이에요. <code>pd.json_normalize</code>는 이런 목록을 받아 <code>properties.mag</code>처럼 경로를 이름으로 한 열로 펼쳐 줘요. 펼친 뒤에는 필요한 열만 골라 이름을 짧게 붙이고, 밀리초 숫자는 시각으로, 좌표 목록에서는 깊이만 꺼내요.</p>"
            + K.out("s4rows")
            + f"<p>지역은 <code>place</code>의 쉼표 뒤 부분이에요. 그런데 그대로 자르면 같은 일본이 여러 이름으로 갈라져서, 이름을 정리하는 줄을 하나 더 넣었어요.</p>"
            + K.try_("지역 이름을 쉼표 뒤로만 자르면?", "try_region", hint="정리하는 줄을 빼면 일본 줄이 어떻게 보일지 먼저 생각해 보고 펼쳐 보세요.")
+           + K.result("s4")
            + K.code_table([("pd.json_normalize(all_quakes)", "중첩된 dict의 list → 경로 이름 열로 펼친 표"), ("pd.to_datetime(..., unit=\"ms\", utc=True)", "1970-01-01부터 센 밀리초 → UTC 시각"),
                            (".str[2]", "각 칸의 목록에서 세 번째 값 (깊이)"), (".str.split(\", \").str[-1]", "쉼표로 나눈 마지막 조각"),
                            (".str.replace(r\" (Earthquake|region)$\", \"\", regex=True)", "끝에 붙은 \" Earthquake\", \" region\"을 지워요 (정규식, <code>$</code>는 끝)"),
                            ("groupby(\"region\").agg(이름=(열, 함수))", "지역마다 묶어서, 열마다 함수를 적용한 결과를 이름 붙여 모아요")]), "s4"),
-    K.step(5, names[5], "다시 보내면 나아질 오류만 몇 번까지 다시 보내고, 고쳐야 하는 오류는 바로 멈춰요.",
+    K.step(5, names[5], "다시 보내면 나아질 오류만 몇 번까지 다시 보내고, 고쳐야 하는 오류는 바로 멈춰요.",K.idea("오류에도 종류가 있어요. 서버가 잠깐 바쁘거나 너무 자주 요청했다는 오류는 조금 기다렸다 다시 보내면 돼요.", "반대로 주소나 조건이 틀린 오류는 백 번 다시 보내도 똑같아요. 그래서 \"다시 보내면 나아질 오류\"만 횟수를 정해 다시 보내고, 나머지는 바로 멈춰서 고쳐야 할 곳을 알려 줘요.")
+           + 
            "<p>오류는 두 가지예요. <b>잠시 뒤 나아질 수 있는 것</b>(429 요청이 너무 많음, 5xx 서버 오류, Timeout)과 <b>고쳐야 하는 것</b>(400 잘못된 요청, 401, 403 권한 없음, 404 없는 주소)이에요. 앞의 것은 조금 쉬고 다시 보내고, 뒤의 것은 다시 보내도 같은 답이라 바로 멈춰요. 다시 보내는 횟수에는 상한을 둬요. 상한이 없으면 느린 서버 앞에서 수집이 끝나지 않아요.</p>"
+           + K.result("s5")
            + K.code_table([("except requests.Timeout", "정한 시간 안에 연결되지 않거나 응답이 오지 않음"), ("RETRY = {429, 500, …}", "다시 보낼 상태 코드"),
                            ("time.sleep(1)", "1초 쉬기 (예시 설정)"), ("tries=3", "최대 3번 (예시 설정)")]), "s5"),
 ]

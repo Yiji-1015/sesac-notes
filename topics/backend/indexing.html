@@ -64,10 +64,13 @@
             <span class="label">코드의 ① 부분</span>
             <h3>① 벡터 만들기</h3>
             <p class="does">Embedding 모델로 조각마다 384칸짜리 벡터를 만들어요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>뜻으로 찾으려면 글을 숫자로 바꿔야 해요. <b>Embedding</b> 모델은 글을 정해진 길이의 숫자 목록(벡터)으로 바꾸는데, 뜻이 비슷한 글일수록 벡터가 가까이 놓여요.</p><p>지도 위의 점을 떠올리면 쉬워요. 비슷한 내용은 가까운 동네에 모여 있어서, 질문이 놓인 자리 근처를 보면 관련된 조각이 있어요.</p></div>
             <p>모델은 <code>intfloat/multilingual-e5-small</code>이에요. 조각의 길이 한도를 잴 때 쓴 Tokenizer와 <b>같은 모델</b>이어야 한도가 맞아요. 한국어를 포함한 여러 언어를 같은 공간의 벡터로 바꿔 줘서, 글자가 겹치지 않아도 <b>뜻이 비슷하면 가까운 벡터</b>가 나와요.</p>
             <p>이 모델은 입력 앞에 무엇인지 표시를 붙여 쓰도록 학습됐어요. 저장할 조각에는 <code>passage: </code>, 검색할 질문에는 <code>query: </code>를 붙여요. 실제로 모델에 들어가는 글은 이래요.</p>
             <div class="out" id="o1a"></div>
             <p><code>normalize_embeddings=True</code>로 벡터 길이를 1로 맞추면, 두 벡터를 곱해서 더한 값(내적)이 바로 <b>코사인 유사도</b>예요. 같은 방향이면 1에 가까워요. DB에서는 이걸 거리로 써요: <b>코사인 거리 = 1 − 코사인 유사도</b>. 작을수록 가까워요.</p>
+            <p class="kicker">이 단계까지 실행하면</p>
+            <div class="out" id="o1"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -77,8 +80,6 @@
               <tr><td><code>f"{kind}: {t}"</code></td><td>조각이면 <code>passage: </code>, 질문이면 <code>query: </code>를 앞에 붙여요.</td></tr>
               <tr><td><code>embed_text(c)</code></td><td>조각의 섹션 제목(<code>heading</code>)을 본문 앞에 붙여요. "열람실" 같은 제목이 본문에 없어도 문맥이 들어가게요.</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o1"></div>
           </section>
 
           <!-- ② -->
@@ -86,7 +87,10 @@
             <span class="label">코드의 ② 부분</span>
             <h3>② 테이블 만들기</h3>
             <p class="does">DB에 접속해서 테이블 두 개를 만들어요. 문서마다 공개된 판을 적는 <code>documents</code>, 조각과 벡터를 담는 <code>chunks</code>예요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>벡터를 파일에만 두면 조각이 많아질수록 찾기 느리고 관리도 어려워요. 그래서 DB에 넣어요. PostgreSQL에 <b>pgvector</b>를 붙이면 벡터를 칸에 담고 가까운 순서로 찾을 수 있어요.</p><p>테이블은 둘이에요. 조각과 벡터를 담는 테이블, 그리고 문서마다 지금 어느 판을 보여 줄지 적는 테이블이에요. 둘을 나눠야 새 판을 넣는 동안에도 옛 판으로 검색할 수 있어요.</p></div>
             <p><code>chunks</code>의 기본 키는 <b>(파일, 판, 조각 ID)</b> 세 개를 합친 거예요. 그래서 같은 조각이 판 1에도, 판 2에도 있을 수 있어요. 대신 같은 판에 같은 조각이 두 번 들어갈 수는 없어요.</p>
+            <p class="kicker">이 단계까지 실행하면</p>
+            <div class="out" id="o2"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -99,8 +103,6 @@
               <tr><td><code>location</code></td><td>조각의 <code>where</code>(쪽 정보)예요. <code>WHERE</code>는 SQL 문법 단어라 열 이름을 바꿨어요.</td></tr>
               <tr><td><code>embedding vector({DIM})</code></td><td>①의 모델 칸 수(384)만큼의 벡터를 담는 열</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o2"></div>
           </section>
 
           <!-- ③ -->
@@ -108,6 +110,9 @@
             <span class="label">코드의 ③ 부분</span>
             <h3>③ 새 판 적재하기</h3>
             <p class="does">이번 판 번호(<code>VERSION = 1</code>)를 붙여 조각을 모두 넣어요. 아직 <b>공개는 하지 않아요</b>.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>문서가 바뀌면 조각도 다시 넣어야 해요. 그런데 넣는 도중에 검색이 오면 반쯤 바뀐 결과가 나갈 수 있어요.</p><p>그래서 새 조각에 판 번호를 붙여 넣기만 하고, 아직 공개하지 않아요. 가게가 새 진열대를 커튼 뒤에서 채우는 것과 같아요.</p></div>
+            <p class="kicker">이 단계까지 실행하면</p>
+            <div class="out" id="o3"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -115,8 +120,6 @@
               <tr><td><code>ON CONFLICT DO NOTHING</code></td><td>기본 키가 같은 행이 이미 있으면 오류 대신 그냥 넘어가요. 같은 입력으로 다시 돌려도 늘지 않아요.</td></tr>
               <tr><td><code>%s</code></td><td>값이 들어갈 자리. 값은 따로 넘겨서 psycopg가 안전하게 채워요. SQL 문자열에 값을 직접 이어 붙이지 않아요.</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o3"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: 같은 코드를 한 번 더 실행하면 조각은 몇 개가 될까? <code>ON CONFLICT DO NOTHING</code>을 빼고 다시 실행하면?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요.</p>
@@ -129,7 +132,10 @@
             <span class="label">코드의 ④ 부분</span>
             <h3>④ 확인하고 공개하기</h3>
             <p class="does">파일마다 "넣으려던 조각 수"와 "DB에 실제로 들어간 수"를 비교해요. 모두 맞으면 공개 판을 바꾸고, 하나라도 틀리면 전부 취소해요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>다 넣었으면 확인해요. 넣으려던 조각 수와 실제로 들어간 수가 파일마다 같은지요.</p><p>모두 맞으면 "지금 보여 줄 판"을 새 판으로 바꿔요. 커튼을 걷는 순간이에요. 하나라도 틀리면 전부 취소해서, 사용자는 늘 완전한 판 하나만 보게 해요.</p></div>
             <p>확인과 공개를 <b>한 트랜잭션</b>에 넣은 게 핵심이에요. 중간에 <code>RuntimeError</code>가 나면 그때까지 바꾼 <code>published</code>도 모두 취소돼서, 문서마다 옛 판이 그대로 보여요.</p>
+            <p class="kicker">이 단계까지 실행하면</p>
+            <div class="out" id="o4"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -137,8 +143,6 @@
               <tr><td><code>.fetchone()[0]</code></td><td>결과 첫 줄의 첫 값. 여기서는 <code>count(*)</code></td></tr>
               <tr><td><code>raise RuntimeError(...)</code></td><td>트랜잭션 블록 안에서 오류를 내면 블록 전체가 취소돼요.</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o4"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: 21일로 고친 판 2를 넣다가 guide.md 조각 하나가 빠지면?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요. 판 1은 이미 공개된 상태예요.</p>
@@ -151,6 +155,9 @@
             <span class="label">코드의 ⑤ 부분</span>
             <h3>⑤ 검색하기</h3>
             <p class="does">질문을 벡터로 바꾸고, <b>공개된 판의 조각 중에서</b> 가장 가까운 것 3개를 가져와요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>질문도 같은 Embedding 모델로 벡터로 바꾸고, 공개된 판의 조각 중에서 가장 가까운 것을 가져와요.</p><p>같은 모델을 써야 해요. 다른 모델의 벡터는 다른 지도 위의 좌표라서 거리를 재는 의미가 없어요.</p></div>
+            <p class="kicker">이 단계까지 실행하면</p>
+            <div class="out" id="o5"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -158,8 +165,6 @@
               <tr><td><code>c.embedding &lt;=&gt; %s</code></td><td>pgvector의 <b>코사인 거리</b> 연산자. ①에서 본 "1 − 코사인 유사도"예요.</td></tr>
               <tr><td><code>ORDER BY distance LIMIT %s</code></td><td>거리가 작은 순으로 <code>k</code>개만</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o5"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: 21일로 고친 판 2를 <b>넣기만</b> 하면? 공개까지 하면?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요.</p>

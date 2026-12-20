@@ -105,30 +105,42 @@ why = f"""<p>공개 API가 없으면 웹페이지에서 직접 값을 모아요.
 <p>값이 화면 구조 사이에 섞여 있어요. 그래서 웹 수집은 <b>어디까지 가져가도 되는지</b> 확인하고, 구조에서 값을 정확히 <b>골라내고</b>, 링크를 <b>따라가는 범위</b>를 정하는 일이에요. 사이트가 화면을 바꾸면 고르는 방법도 다시 맞춰야 해서, 같은 데이터를 주는 API가 있으면 그쪽을 먼저 써요.</p>"""
 whole = f"""<p>상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>{K.out("final")}"""
 steps = [
-    K.step(1, names[1], "사이트의 robots.txt로 자동 수집이 허용된 경로와 요청 간격을 확인해요.",
+    K.step(1, names[1], "사이트의 robots.txt로 자동 수집이 허용된 경로와 요청 간격을 확인해요.",K.idea("웹 수집은 사람이 브라우저로 하던 \"쪽 열기 → 읽기 → 링크 따라가기\"를 프로그램이 대신하는 일이에요. 다만 프로그램은 사람보다 훨씬 빠르게, 많이 요청할 수 있어요.", "그래서 먼저 사이트 주인의 안내문을 읽어요. <b>robots.txt</b>는 \"이 경로는 자동으로 가져가지 마세요\", \"이만큼 간격을 두세요\"를 적어 둔 파일이에요. 법적인 잠금장치는 아니지만 지키는 것이 기본 예의예요.")
+           + 
            "<p><b>robots.txt</b>는 사이트 맨 위(<code>/robots.txt</code>)에 두는 자동 방문 규칙이에요(RFC 9309). 어떤 프로그램(<code>User-agent</code>)이 어떤 경로를 가면 안 되는지(<code>Disallow</code>) 적어요. 다만 이건 <b>자동 접근 지침</b>이지 저작권 허락이 아니에요. 이용약관, 저작권, 개인정보는 따로 확인해요.</p>"
+           + K.result("s1")
            + K.code_table([("RobotFileParser(url).read()", "robots.txt를 받아 해석 (표준 라이브러리)"), ("robots.can_fetch(AGENT, url)", "이 이름의 프로그램이 이 주소를 받아도 되는지"),
                            ("robots.crawl_delay(AGENT)", "요청 간격(초). 규칙에 없으면 None"), ("AGENT = \"GaramNoteBot/1.0\"", "요청에 붙일 내 프로그램 이름. 누가 보냈는지 사이트가 알 수 있게")]), "s1"),
-    K.step(2, names[2], "쪽을 받아 HTML 원본을 파일로 남겨요.",
-           K.code_table([("requests.get(url, headers={\"User-Agent\": AGENT}, timeout=(3, 5))", "내 프로그램 이름을 밝히고, 제한 시간을 둬요"), ("r.raise_for_status()", "4xx, 5xx면 예외"),
+    K.step(2, names[2], "쪽을 받아 HTML 원본을 파일로 남겨요.",K.idea("브라우저가 보여 주는 화면은 사실 <b>HTML</b>이라는 글을 그려 놓은 거예요. 프로그램은 그림 대신 그 글을 받아요.", "받은 HTML은 파일로 남겨 둬요. 꺼내는 코드를 고칠 때마다 사이트에 다시 요청하지 않아도 되고, 나중에 사이트가 바뀌어도 그때 무엇을 받았는지 알 수 있어요.")
+           + 
+           K.result("s2")
+           + K.code_table([("requests.get(url, headers={\"User-Agent\": AGENT}, timeout=(3, 5))", "내 프로그램 이름을 밝히고, 제한 시간을 둬요"), ("r.raise_for_status()", "4xx, 5xx면 예외"),
                          ("raw.write_bytes(resp.content)", "받은 바이트 그대로 저장")]), "s2"),
-    K.step(3, names[3], "HTML을 태그 나무(DOM)로 해석하고, CSS Selector로 필요한 요소를 골라 글자를 꺼내요.",
+    K.step(3, names[3], "HTML을 태그 나무(DOM)로 해석하고, CSS Selector로 필요한 요소를 골라 글자를 꺼내요.",K.idea("HTML은 태그 안에 태그가 들어 있는 나무 모양이에요. 이 나무를 <b>DOM</b>이라고 불러요. 원하는 글자는 나무의 어느 가지 끝에 매달려 있어요.", "그 가지를 가리키는 주소가 <b>CSS Selector</b>예요. \"class가 title인 h2 안의 a\"처럼 적으면 해당하는 요소만 골라 줘요. 웹페이지 꾸밀 때 쓰는 그 문법이라, 브라우저 개발자 도구에서 바로 확인해 볼 수 있어요.")
+           + 
            "<p>HTML은 태그 안에 태그가 들어간 구조예요. 해석기(parser)는 이걸 나무 모양의 객체(<b>DOM</b>, Document Object Model)로 만들어요. <b>CSS Selector</b>는 그 나무에서 원하는 요소를 가리키는 짧은 패턴이에요. 원래 화면을 꾸밀 때 쓰는 문법이라, 브라우저 개발자 도구(F12)의 Elements 탭에서 본 태그와 class를 그대로 옮기면 돼요.</p>"
            + K.table(["Selector", "고르는 것"], [[c("li"), "모든 <code>&lt;li&gt;</code>"], [c("li.notice"), "class가 <code>notice</code>인 <code>&lt;li&gt;</code>"], [c("#posts"), "id가 <code>posts</code>인 요소"],
                                                  [c("ul.notice-list li"), "<code>ul.notice-list</code> 안에 있는 <code>&lt;li&gt;</code> (띄어쓰기 = 안쪽)"], [c("a[href]"), "<code>href</code> 속성이 있는 <code>&lt;a&gt;</code>"]])
+           + K.result("s3")
            + K.code_table([("BeautifulSoup(html, \"html.parser\")", "HTML을 DOM으로 (파이썬 내장 해석기 사용)"), ("soup.select(sel)", "맞는 요소 목록. 없으면 빈 목록"),
                            ("li.select_one(sel)", "맞는 첫 요소. 없으면 None"), ("a.get_text(strip=True)", "태그를 뺀 글자, 앞뒤 공백 제거"), ("a[\"href\"]", "속성 값")])
            + K.try_("선택자를 한 글자 틀리면?", "try_sel"), "s3"),
-    K.step(4, names[4], "HTML 속 상대 주소를 지금 쪽 주소에 붙여 완전한 주소로 만들어요.",
+    K.step(4, names[4], "HTML 속 상대 주소를 지금 쪽 주소에 붙여 완전한 주소로 만들어요.",K.idea("HTML 속 링크는 종종 <code>/notice/3</code>처럼 앞부분이 빠져 있어요. 사람은 지금 보는 사이트 기준이라는 걸 알지만, 프로그램은 알려 줘야 해요.", "지금 쪽의 주소를 기준으로 빠진 앞부분을 채우면 완전한 주소가 돼요. 집 주소에서 \"같은 동 3호\"를 \"OO시 OO동 3호\"로 풀어 쓰는 것과 같아요.")
+           + 
            "<p>HTML의 링크는 <code>/notices/101</code>, <code>?page=2</code>, <code>../notices</code>처럼 <b>지금 쪽을 기준으로 한 상대 주소</b>가 많아요. 그대로 요청하면 실패해요. 브라우저가 하는 것처럼 기준 주소와 합쳐야 해요.</p>"
+           + K.result("s4")
            + K.code_table([("urljoin(base, href)", "기준 주소 <code>base</code>에서 <code>href</code>로 가면 어디인지 (표준 라이브러리 urllib.parse)")]), "s4"),
-    K.step(5, names[5], "시작 쪽에서 링크를 찾아 대기열에 넣고, 같은 사이트 안에서 규칙을 지키며 차례로 방문해요.",
+    K.step(5, names[5], "시작 쪽에서 링크를 찾아 대기열에 넣고, 같은 사이트 안에서 규칙을 지키며 차례로 방문해요.",K.idea("쪽 하나에서 끝나지 않고, 링크를 따라 여러 쪽을 돌아야 할 때가 많아요. 이렇게 도는 프로그램을 <b>크롤러</b>라고 해요.", "갈 곳을 줄 세워 두고(<b>대기열</b>) 하나씩 꺼내 방문해요. 방문한 쪽에서 새 링크를 찾으면 줄 뒤에 붙여요. 같은 쪽을 두 번 가지 않게, 사이트 밖으로 나가지 않게, ①의 간격을 지키게 막아 두는 것이 핵심이에요.")
+           + 
            "<p>Crawling은 \"방문할 주소 대기열\"과 \"이미 본 주소 목록\"으로 돌아요. 꺼내서 받고, 그 쪽의 링크를 대기열에 넣고, 다시 꺼내고. 범위(같은 사이트), 규칙(robots.txt), 간격, 최대 쪽 수를 정하지 않으면 끝없이 퍼져 나가요.</p>"
+           + K.result("s5")
            + K.code_table([("deque([seed])", "앞에서 꺼내고 뒤에 넣는 대기열. 가까운 쪽부터 방문해요"), ("seen", "한 번 넣은 주소는 다시 넣지 않아요 (같은 쪽 반복 방지)"),
                            ("urlparse(nxt).netloc != urlparse(seed).netloc", "주소의 사이트 부분이 다르면 바깥 사이트"), ("max_pages=12", "최대 쪽 수 (예시 설정)"),
                            ("when[\"datetime\"] if when else None", "날짜 요소가 없는 쪽도 멈추지 않게")]), "s5"),
-    K.step(6, names[6], "브라우저에서는 보이는데 받은 HTML에는 없는 값의 출처를 찾아요.",
+    K.step(6, names[6], "브라우저에서는 보이는데 받은 HTML에는 없는 값의 출처를 찾아요.",K.idea("브라우저에는 분명히 보이는데 받은 HTML에는 없는 값이 있어요. 쪽이 열린 뒤 JavaScript가 서버에 따로 물어서 채워 넣은 값이에요.", "그 값의 진짜 출처는 브라우저 개발자 도구의 네트워크 탭에서 찾을 수 있어요. 대개 JSON을 주는 주소라서, HTML을 뒤지는 것보다 그 주소를 직접 부르는 편이 쉽고 정확해요. 이게 다음 쪽 API 수집으로 이어져요.")
+           + 
            "<p>요즘 사이트는 처음에 빈 틀만 보내고, 브라우저가 JavaScript로 데이터를 받아 화면을 채우는 경우가 많아요(Client-side Rendering). requests는 JavaScript를 실행하지 않아서 빈 틀만 받아요. 방법은 둘이에요. 화면을 채우는 <b>데이터 주소를 찾아 직접 받거나</b>, 진짜 브라우저를 프로그램으로 움직이는 도구(Selenium, Playwright)를 써요. 앞의 것이 가볍고 결과도 깔끔해요.</p>"
+           + K.result("s6")
            + K.code_table([("re.search(r'fetch\\(\"([^\"]+)\"\\)', board_html)", "script 안에서 <code>fetch(\"…\")</code>의 주소 부분만. 실제로는 F12 Network 탭에서 찾아요")]), "s6"),
 ]
 practice = [

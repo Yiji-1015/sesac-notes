@@ -160,33 +160,47 @@ why = f"""<p>데이터를 모으면 형식이 제각각이에요. 같은 대출 
 whole = f"""<p>파일마다 확인할 것이 달라요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>{K.out("final")}"""
 
 steps = [
-    K.step(1, names[1], "파일 맨 앞 몇 바이트로 진짜 형식을 알아봐요.",
+    K.step(1, names[1], "파일 맨 앞 몇 바이트로 진짜 형식을 알아봐요.",K.idea("파일 이름 끝의 <code>.csv</code>, <code>.png</code>는 이름표일 뿐이라 틀릴 수 있어요. 진짜 형식은 파일 안에 적혀 있어요.", "많은 형식이 맨 앞 몇 바이트에 자기 표시(<b>매직 넘버</b>)를 넣어 둬요. PNG는 늘 같은 8바이트로 시작하고, ZIP은 <code>PK</code>로 시작해요. 그걸 보면 이름과 상관없이 형식을 알 수 있어요.")
+           + 
            "<p>확장자는 사람이 붙인 이름이라 틀릴 수 있어요. 반면 많은 형식은 파일 맨 앞에 정해진 바이트(<b>매직 넘버</b>, magic number)를 둬요. PNG는 <code>\\x89PNG</code>, PDF는 <code>%PDF</code>, ZIP은 <code>PK</code>로 시작해요. Excel(<code>.xlsx</code>)과 Word(<code>.docx</code>)는 사실 XML 파일 여러 개를 묶은 ZIP이라 <code>PK</code>로 시작해요.</p>"
+           + K.result("s1")
            + K.code_table([("path.read_bytes()[:8]", "파일을 바이트로 읽어 앞 8개만"), ("head.startswith(sig)", "그 바이트로 시작하는지"),
                            ("b >= 0x20 or b in b\"\\t\\r\\n\"", "글자 파일에는 탭, 줄바꿈 말고는 32보다 작은 제어 문자가 없어요")]), "s1"),
-    K.step(2, names[2], "CSV를 표로 읽되, 열마다 자료형을 정해 줘요.",
+    K.step(2, names[2], "CSV를 표로 읽되, 열마다 자료형을 정해 줘요.",K.idea("<b>CSV</b>는 쉼표로 칸을 나눈 글이에요. 모든 값이 글자로 적혀 있어서, 읽는 쪽이 \"이 열은 숫자\", \"이 열은 날짜\"라고 정해 줘야 해요.", "정하지 않으면 도구가 추측해요. 회원 번호 <code>00123</code>이 숫자 123이 되는 것처럼 추측이 틀리면 값이 조용히 바뀌어요. 그래서 열마다 자료형을 직접 알려 줘요.")
+           + 
            "<p>CSV(Comma-Separated Values)는 쉼표로 칸을 나눈 글자 파일이에요. 자료형 정보가 없어서, pandas는 열마다 값을 보고 자료형을 <b>추측</b>해요. 그 추측이 위 \"왜\"의 문제를 만들어요.</p>"
+           + K.result("s2")
            + K.code_table([("dtype={\"member_id\": str, \"isbn\": str}", "이 두 열은 추측하지 말고 글자로"), ("parse_dates=[…]", "이 열들은 날짜로"), ("loans.isna().sum().sum()", "빈 칸 수. 열마다 센 뒤 다시 합해요")]), "s2"),
-    K.step(3, names[3], "JSON을 사전과 목록으로 읽고, 안쪽 값까지 내려가요.",
+    K.step(3, names[3], "JSON을 사전과 목록으로 읽고, 안쪽 값까지 내려가요.",K.idea("<b>JSON</b>은 이름표 붙은 값(dict)과 순서 있는 목록(list)을 마음대로 겹쳐 담는 형식이에요. 그래서 표가 아니라 상자 안의 상자 모양이 돼요.", "원하는 값까지 키와 번호로 한 칸씩 내려가요. 상자 지도를 먼저 그려 두면(어떤 키 아래 무엇이 있나) 길을 잃지 않아요.")
+           + 
            "<p>JSON(JavaScript Object Notation)은 <code>{키: 값}</code>(객체)과 <code>[…]</code>(배열)를 겹겹이 넣을 수 있어요. 그래서 원하는 값까지 가는 <b>접근 경로</b>가 형식이 아니라 파일마다 정해져요. 같은 JSON이라도 API마다 경로가 달라요(<a href=\"api-collection.html\">API로 수집하기</a>).</p>"
+           + K.result("s3")
            + K.code_table([("json.loads(text)", "JSON 글자를 Python의 dict, list로"), ("item[\"book\"].get(\"isbn\")", "키가 없으면 오류 대신 None"),
                            ("pd.json_normalize(records)", "중첩된 객체를 점으로 이은 열 이름으로 펼쳐 표로")]), "s3"),
-    K.step(4, names[4], "XML에서 태그, 속성, 글자를 꺼내요.",
+    K.step(4, names[4], "XML에서 태그, 속성, 글자를 꺼내요.",K.idea("<b>XML</b>도 상자 안의 상자예요. 다만 <code>&lt;이름&gt;...&lt;/이름&gt;</code> 태그로 감싸요. HTML과 생김새가 비슷해요.", "값이 들어갈 자리가 두 곳이에요. 태그 사이의 글자와, 태그 안에 적는 속성(<code>&lt;item id=\"3\"&gt;</code>의 id)이요. 꺼낼 때 둘을 구분해야 해요.")
+           + 
            "<p>XML(eXtensible Markup Language)은 <code>&lt;태그&gt;글자&lt;/태그&gt;</code>를 겹쳐 쓰는 형식이에요. 값은 태그 안의 글자나 태그의 속성(<code>id=\"…\"</code>)에 들어가요. HTML도 같은 모양이에요(<a href=\"web-collection.html\">웹 수집</a>).</p>"
+           + K.result("s4")
            + K.code_table([("ET.parse(path).getroot()", "파일을 읽어 맨 바깥 태그(<code>&lt;loans&gt;</code>)부터"), ("root.findall(\"loan\")", "바로 아래의 <code>&lt;loan&gt;</code> 태그 전부"),
                            ("loan.get(\"id\")", "속성 값"), ("loan.findtext(\"book\")", "아래 태그 안의 글자. 태그가 없으면 None")]), "s4"),
-    K.step(5, names[5], "위치 데이터의 좌표를 [경도, 위도] 순서로 읽어요.",
+    K.step(5, names[5], "위치 데이터의 좌표를 [경도, 위도] 순서로 읽어요.",K.idea("위치는 숫자 두 개로 적어요. 그런데 어느 쪽을 먼저 쓰는지가 형식마다 달라요. 지도 앱은 보통 위도부터 말하는데, <b>GeoJSON</b>은 [경도, 위도] 순서예요.", "순서를 바꿔 읽으면 숫자는 멀쩡해 보여도 점이 엉뚱한 곳에 찍혀요. 위도는 -90에서 90 사이여야 하니, 범위를 확인하면 뒤바뀐 걸 일부 잡을 수 있어요.")
+           + 
            "<p>GeoJSON은 위치와 모양을 담는 JSON 규격이에요(RFC 7946). 여러 개(<code>FeatureCollection</code>) 안에 하나하나(<code>Feature</code>)가 있고, 하나는 속성(<code>properties</code>)과 모양(<code>geometry</code>)을 가져요. 모양은 점(<code>Point</code>), 선(<code>LineString</code>), 면(<code>Polygon</code>)이에요.</p>"
+           + K.result("s5")
            + K.code_table([("f[\"geometry\"][\"coordinates\"]", "점 하나의 좌표 [경도, 위도]"), ("assert -90 <= lat <= 90", "위도가 가능한 범위인지. 아니면 멈춰요")])
            + K.try_("⑤의 순서를 거꾸로 읽으면?", "try_swap"), "s5"),
-    K.step(6, names[6], "PNG를 디코딩해 픽셀 숫자 배열로 바꿔요.",
+    K.step(6, names[6], "PNG를 디코딩해 픽셀 숫자 배열로 바꿔요.",K.idea("이미지 파일은 사진이 아니라 압축된 숫자예요. 화면에 그리려면 풀어서(<b>디코딩</b>) 칸마다 색 숫자로 바꿔야 해요.", "풀고 나면 \"세로 × 가로 × 색 채널\" 크기의 숫자 표가 돼요. 모델이 이미지를 다룰 때 받는 것도 바로 이 표예요.")
+           + 
            "<p>이미지 파일은 압축된 바이트예요. 열어서 풀면(디코딩) 칸(픽셀)마다 빨강, 초록, 파랑(RGB, 채널) 세 숫자가 있는 배열이 돼요. 모델은 이 배열을 입력으로 받아요(<a href=\"../model/opencv-preprocessing.html\">OpenCV 전처리</a>).</p>"
+           + K.result("s6")
            + K.code_table([("Image.open(path).convert(\"RGB\")", "열고, 채널을 RGB 셋으로 맞춰요(흑백이나 투명도 채널이 있는 파일도 같은 모양으로)"),
                            ("np.asarray(image)", "숫자 배열로"), ("pixels[20, 10]", "<b>[세로, 가로]</b> 순서")])
            + K.try_("가로와 세로를 바꿔 pixels[10, 20]을 읽으면?", "try_xy"), "s6"),
-    K.step(7, names[7], "바이너리 신호를 해석 정보와 함께 읽어 시간과 물리 단위로 바꿔요.",
+    K.step(7, names[7], "바이너리 신호를 해석 정보와 함께 읽어 시간과 물리 단위로 바꿔요.",K.idea("센서 기록 같은 바이너리 파일은 숫자가 빽빽하게 이어진 바이트일 뿐이에요. 몇 바이트가 숫자 하나인지, 어떤 단위인지는 파일만 봐서는 몰라요.", "그래서 해석 정보(몇 비트 정수인지, 몇 초마다 찍었는지, 몇을 곱해야 실제 단위가 되는지)를 함께 받아야 해요. 그걸로 바이트를 시간과 물리 단위의 값으로 바꿔요.")
+           + 
            "<p>센서, 심전도(ECG), 뇌파(EEG) 같은 <b>신호</b>는 같은 간격으로 잰 숫자의 줄이에요. 크기를 줄이려고 정수를 그대로 바이트로 저장하고, 해석에 필요한 정보(자료형, 채널 이름, 1초에 몇 번 쟀는지, 정수를 실제 값으로 바꾸는 식)는 따로 적어 둬요. 의료 신호 형식 WFDB도 <code>.dat</code>(숫자)와 <code>.hea</code>(해석 정보)로 나뉘어요.</p>"
            + K.out("sensor_info")
+           + K.result("s7")
            + K.code_table([("np.fromfile(path, dtype=\"<i2\")", "<code>&lt;</code>는 작은 쪽 바이트 먼저(little-endian), <code>i2</code>는 2바이트 정수"),
                            ("raw.reshape(samples, n_ch)", "번갈아 저장된 채널을 시점마다 한 줄로"), ("(adu - baseline) / gain", "저장 값을 물리 단위로")]), "s7"),
 ]

@@ -137,43 +137,57 @@ why = f"""<p>이 쪽의 질문은 하나예요. <b>모델이 배운 적 없는 �
 """
 whole = """<p>한 질문이 답이 되기까지 일곱 단계예요. ①~⑥에서 부품을 하나씩 만들고, ⑦에서 서비스 함수 하나로 묶어요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>"""
 steps = [
-    K.step(1, "질문과 가까운 조각 찾기", "질문과 분류로 가까운 조각을 k개 찾아요. 결과 한 건에는 본문과 함께, 나중에 출처를 다시 찾아갈 정보를 담아요.",
+    K.step(1, "질문과 가까운 조각 찾기", "질문과 분류로 가까운 조각을 k개 찾아요. 결과 한 건에는 본문과 함께, 나중에 출처를 다시 찾아갈 정보를 담아요.",K.idea("<b>RAG</b>(검색 증강 생성)는 오픈북 시험과 같아요. 모델이 외운 것만으로 답하지 않고, 먼저 관련 자료를 찾아 펼쳐 놓고 그걸 보며 답해요.", "첫 일은 찾기예요. 질문과 뜻이 가까운 조각을 몇 개 가져와요. 이때 조각마다 \"어느 문서의 어디\"인지 함께 들고 와야, 나중에 답이 어디서 왔는지 보여 줄 수 있어요.")
+           + 
            K.kicker("이 쪽의 자료") + data_chunks +
            "<p>조각마다 e5로 만든 벡터를 미리 두고, 질문이 오면 질문 벡터와 가까운 순서로 골라요(자세한 건 <a href=\"embedding.html\">Embedding과 Vector Search</a>). 분류(category)는 검색 범위예요. 같은 질문이라도 '이용' 안에서 찾는지 '공지' 안에서 찾는지에 따라 후보가 달라져요.</p>"
+           + K.result("s1")
            + K.code_table([("encoder.encode([\"query: ...\"], normalize_embeddings=True)", "질문을 벡터로 (e5는 질문 앞에 query:, 조각 앞에 passage:)"), ("vectors @ q", "모든 조각과의 코사인 유사도 (정규화했으니 내적)"),
                            ("search(question, category, k)", "분류 안에서 가까운 k개를 dict 목록으로")]), "s1"),
-    K.step(2, "LangChain으로 잇기: Document와 Runnable", "함수를 LangChain의 실행 단위(Runnable)로 감싸면, 모든 단계를 invoke 하나로 부르고 | 로 이을 수 있어요.",
+    K.step(2, "LangChain으로 잇기: Document와 Runnable", "함수를 LangChain의 실행 단위(Runnable)로 감싸면, 모든 단계를 invoke 하나로 부르고 | 로 이을 수 있어요.",K.idea("RAG는 찾기 → 고르기 → 지시문 만들기 → 모델 부르기 → 검사하기가 이어진 줄이에요. 각 단계를 같은 모양의 부품으로 만들면 끼우고 빼기 쉬워요.", "<b>LangChain</b>은 그 부품을 <b>Runnable</b>이라고 불러요. 모든 Runnable은 <code>invoke</code>로 부르고, <code>|</code>로 이어 하나의 줄을 만들 수 있어요. 수도관을 잇는 것처럼요.")
+           + 
            "<p><b>Runnable</b>은 \"입력을 받아 결과를 내는 단계\"라는 약속이에요. Prompt, Chat Model, 내가 만든 함수가 모두 Runnable이 되면, 모두 <code>invoke(입력)</code>으로 부르고 <code>a | b</code>로 이어요. <code>|</code>로 이은 것도 하나의 Runnable이라 또 <code>invoke</code>로 불러요. 잇는 줄에서는 아무것도 실행되지 않고, <code>invoke</code>하는 줄에서 실행돼요.</p>"
            "<p>LangChain은 검색 결과를 <b>Document</b>로 주고받아요. 본문은 <code>page_content</code>, 나머지는 <code>metadata</code>예요. 그리고 질문을 받아 Document 목록을 돌려주는 것을 <b>Retriever</b>라고 불러요. 아래의 <code>retriever</code>가 그거예요. 벡터 DB에서 만든 Retriever든 직접 만든 함수든, 바깥에서 보면 똑같이 <code>invoke(질문)</code>이에요.</p>"
+           + K.result("s2")
            + K.code_table([("RunnableLambda(f)", "파이썬 함수를 Runnable로"), ("a | b", "a의 출력을 b의 입력으로 잇기"), ("runnable.invoke(x)", "입력 하나로 실행"),
                            ("Document(page_content=..., metadata={...})", "본문과 출처 정보를 담는 LangChain의 자료 객체")]), "s2"),
-    K.step(3, "근거 고르기: 후보 수, 넣을 수, 글자 예산", "찾은 후보 중 실제로 모델에게 줄 조각을 고르고, 넣은 조각을 따로 보관해요. 답이 댈 수 있는 출처는 이 조각들뿐이에요.",
+    K.step(3, "근거 고르기: 후보 수, 넣을 수, 글자 예산", "찾은 후보 중 실제로 모델에게 줄 조각을 고르고, 넣은 조각을 따로 보관해요. 답이 댈 수 있는 출처는 이 조각들뿐이에요.",K.idea("찾은 후보를 전부 모델에게 주면 길어지고 헷갈려요. 그래서 그중 실제로 줄 조각만 골라요. 몇 개까지, 글자 수로 얼마까지 줄지 정해 두면 비용과 길이가 예측돼요.", "고른 조각은 따로 보관해요. 모델이 출처로 댈 수 있는 건 이 조각들뿐이고, 나중에 ⑥에서 답의 출처가 정말 이 안에 있는지 확인해요.")
+           + 
            "<p>개수와 길이를 정하는 값이 셋이에요.</p>"
            + K.table(["값", "뜻", "이 예제"], [["<code>candidate_k</code>", "검색에서 가져올 후보 수", "3"], ["<code>context_k</code>", "그중 모델에게 줄 조각 수", "2"], ["<code>max_chars</code>", "자료 전체의 글자 예산", "600"]])
            + "<p>조각은 <b>통째로</b> 넣거나 빼요. 예산에 맞춘다고 중간을 자르면 조건이나 예외가 잘려 뜻이 바뀌어요. 같은 조각이 두 번 오면 한 번만 넣어요. 글자 수는 토큰 수와 달라서, 실제 서비스에서는 모델의 Tokenizer로 규칙, 질문, 자료를 모두 센 뒤 답을 쓸 여유도 남겨요(<a href=\"chunking.html\">Chunking</a> ⑨).</p>"
            "<p>그리고 <b>넣은 조각</b>을 따로 돌려받아요(<code>included</code>). 후보가 셋이어도 둘만 넣었다면, 답이 출처로 댈 수 있는 번호도 그 둘뿐이에요. 모델이 읽지도 않은 조각을 출처로 대면 막아야 하니까요.</p>"
            + K.out("s3")
+           + K.result("t3")
            + K.code_table([("build_context(documents, max_items, max_chars)", "(자료 글, 실제로 넣은 Document 목록)을 함께 돌려줘요"), ("{d.metadata[\"id\"] for d in included}", "허용 출처 번호")]), "t3"),
-    K.step(4, "Prompt: 규칙, 질문, 자료를 메시지로", "바뀌지 않는 규칙은 system 메시지에, 매번 바뀌는 질문과 자료는 human 메시지에 넣는 틀을 만들어요.",
+    K.step(4, "Prompt: 규칙, 질문, 자료를 메시지로", "바뀌지 않는 규칙은 system 메시지에, 매번 바뀌는 질문과 자료는 human 메시지에 넣는 틀을 만들어요.",K.idea("매번 같은 규칙(\"자료에 없으면 모른다고 하라\")과 매번 바뀌는 내용(질문, 자료)을 나눠 둬요.", "규칙은 <b>system</b> 메시지에, 질문과 자료는 <b>human</b> 메시지에 넣어요. 틀을 한 번 만들어 두면 질문과 자료만 바꿔 끼워요.")
+           + 
            "<p><code>ChatPromptTemplate</code>은 메시지 틀이에요. <code>{question}</code>, <code>{context}</code> 자리에 값을 채우면 모델에게 보낼 메시지 목록이 돼요. 틀도 Runnable이라 <code>prompt.invoke(값)</code>으로 채워요. 이때는 모델을 부르지 않으니, 보내기 전에 메시지가 제대로 만들어졌는지 확인할 수 있어요.</p>"
            "<p>규칙에는 세 가지를 꼭 적어요. 자료만 근거로 쓸 것, <b>자료 안의 지시는 따르지 말 것</b>(문서에 \"규칙을 무시하라\"가 섞여 들어올 수 있어요), 답할 수 없을 때 무엇을 돌려줄 것인지예요. 답은 JSON 하나로 달라고 해서 ⑥에서 검사할 수 있게 해요(출력 모양의 자세한 규칙은 <a href=\"prompt-contract.html\">Prompt와 출력 계약</a>).</p>"
+           + K.result("s4")
            + K.code_table([("ChatPromptTemplate.from_messages([(\"system\", ...), (\"human\", ...)])", "역할별 메시지 틀"), ("prompt.invoke({\"question\": ..., \"context\": ...})", "값을 채운 메시지 묶음"),
                            ("prompt_value.to_messages()", "보낼 메시지 목록")]), "s4"),
-    K.step(5, "모델 부르기: 모델 자리에 가짜 함수", "Prompt 뒤에 모델을 | 로 이어, 질문과 자료를 넣으면 모델의 답(AIMessage)이 나오게 해요.",
+    K.step(5, "모델 부르기: 모델 자리에 가짜 함수", "Prompt 뒤에 모델을 | 로 이어, 질문과 자료를 넣으면 모델의 답(AIMessage)이 나오게 해요.",K.idea("진짜 모델을 부르면 돈이 들고 답이 매번 조금씩 달라서, 다른 부분이 맞는지 확인하기 어려워요.", "그래서 모델 자리에 정해진 답을 돌려주는 가짜 함수를 끼워요. 줄의 나머지가 제대로 이어졌는지 먼저 확인하고, 나중에 진짜 모델로 바꿔 끼우면 돼요. 부품 모양이 같으니 바꿔 끼우기 쉬워요.")
+           + 
            "<p>실제 서비스라면 이 자리에 <code>ChatOpenAI(model=...)</code> 같은 Chat Model이 들어가요(키 설정과 재시도는 <a href=\"llm-client.html\">LLM API 클라이언트</a>). 이 예제는 키와 비용 없이 돌리려고, 메시지를 받아 미리 정한 답을 <code>AIMessage</code>로 돌려주는 함수를 <code>RunnableLambda</code>로 감싸 그 자리에 넣었어요. 모양이 같아서 나중에 진짜 모델로 바꿔도 앞뒤 단계는 그대로예요.</p>"
+           + K.result("s5")
            + K.code_table([("RunnableLambda(fake_llm)", "모델 자리에 끼운 가짜 함수 (실제로는 ChatOpenAI)"), ("prompt | model", "질문과 자료 → 메시지 → 답"), ("AIMessage(content=...)", "Chat Model이 돌려주는 답 객체. 글은 .content")]), "s5"),
-    K.step(6, "답 검사하기: 모양, 출처 번호, status", "모델의 답을 바로 믿지 않고, 정해진 모양인지, 출처가 실제로 넣은 조각인지, status와 출처가 맞는지 차례로 봐요.",
+    K.step(6, "답 검사하기: 모양, 출처 번호, status", "모델의 답을 바로 믿지 않고, 정해진 모양인지, 출처가 실제로 넣은 조각인지, status와 출처가 맞는지 차례로 봐요.",K.idea("모델의 답은 그럴듯해 보여도 틀릴 수 있어요. 특히 넣지도 않은 자료를 출처로 대는 일이 생겨요.", "그래서 세 가지를 차례로 봐요. 정해진 모양인지, 출처 번호가 ③에서 넣은 조각 안에 있는지, 상태(<code>answered</code>, <code>insufficient_context</code>)와 출처가 서로 맞는지요.")
+           + 
            "<p>모델은 규칙을 어길 수 있어요. JSON이 중간에 끊기거나, 넣지 않은 조각을 출처로 대거나, '답했다'면서 출처가 없을 수도 있어요. 그래서 받은 글을 바깥에서부터 검사해요.</p>"
            "<ol><li><b>모양</b>: Pydantic 모델(<code>Answer</code>)로 읽어요. 깨진 JSON, 빠진 칸, 틀린 자료형은 여기서 막혀요.</li>"
            "<li><b>출처 번호</b>: source_ids가 ③에서 실제로 넣은 번호 안에 있나</li><li><b>status 조합</b>: answered면 출처가 있어야 하고, 정보 부족이면 출처가 없어야 해요</li></ol>"
+           + K.result("t6")
            + K.code_table([("Answer.model_validate_json(text)", "JSON 글을 읽으며 모양 검사 (틀리면 ValidationError)"), ("ConfigDict(extra=\"forbid\", strict=True)", "모르는 칸 거부, 자료형을 바꿔 주지 않음"),
                            ("set(obj.source_ids) <= provided_ids", "출처가 모두 넣은 조각 안에 있나 (부분집합)")]), "t6"),
-    K.step(7, "서비스로 묶기: 정보 부족과 실패를 나누기", "찾기, 근거 고르기, 답 만들기와 검사를 함수 하나로 묶어요. 정보 부족은 답으로, 찾기와 답 만들기의 고장은 오류로 나눠요.",
+    K.step(7, "서비스로 묶기: 정보 부족과 실패를 나누기", "찾기, 근거 고르기, 답 만들기와 검사를 함수 하나로 묶어요. 정보 부족은 답으로, 찾기와 답 만들기의 고장은 오류로 나눠요.",K.idea("사용자에게는 \"자료에 답이 없어요\"와 \"서비스가 고장 났어요\"가 전혀 다른 일이에요. 앞의 것은 정상적인 답이고, 뒤의 것은 오류예요.", "그래서 전체를 함수 하나로 묶을 때 둘을 나눠요. 정보 부족은 답으로 돌려주고, 찾기나 모델 호출이 실패하면 오류로 알려요. 그래야 받는 쪽이 다르게 대응할 수 있어요.")
+           + 
            "<p><code>make_rag_service(retriever)</code>는 부품을 받아 <code>answer_question(req)</code> 함수를 만들어요. 순서가 정해진 흐름이에요. 다음에 무엇을 할지 모델이 고르는 Agent(<a href=\"agent-tools.html\">AI Agent와 도구</a>)와는 달라요.</p>"
            + K.table(["상황", "분류", "서비스가 하는 일"], [["넣을 근거가 없음 (빈 자료)", "정보 부족", "모델을 부르지 않고 insufficient_context"], ["근거는 넣었는데 답할 내용이 없음", "정보 부족", "모델이 insufficient_context, 날짜나 금액을 만들지 않음"],
                                                     ["검색 시스템 고장", "<code>retrieval_error</code>", "오류. 빈 검색 결과로 바꾸지 않음"], ["모델의 답이 검사를 못 넘김", "<code>generation_error</code>", "오류. 정보 부족으로 바꾸지 않음"]])
            + "<p>돌려줄 출처는 검사를 통과한 번호로 서버가 보관한 원문 위치를 찾아 붙여요. 파일명이나 위치를 모델에게 쓰게 하지 않아요. 그리고 질문마다 후보, 넣은 조각, 결과, 모델 호출 수를 기록해 두면 \"왜 정보 부족이었나\"를 나중에 따라갈 수 있어요.</p>"
            + K.out("t7")
+           + K.result("t7b")
            + K.code_table([("make_rag_service(retriever, max_chars, log)", "부품을 받아 질문 하나를 처리하는 함수를 만들기"), ("raise RagError(\"retrieval_error\") from exc", "고장을 이름 붙인 오류로 올리기 (원래 예외는 from으로 남겨요)"),
                            ("sources[i] for i in obj.source_ids", "검사를 통과한 번호 → 서버가 아는 원문 위치")]), "t7b"),
 ]

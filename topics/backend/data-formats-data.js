@@ -450,7 +450,7 @@ window.PAGE = {
     [
      "<code>branches.geojson</code>",
      "<code>.geojson</code>",
-     "<code>b&#x27;{\\n  &quot;typ&#x27;</code>",
+     "<code>b&#x27;{\\r\\n  &quot;ty&#x27;</code>",
      "글자 (텍스트)"
     ],
     [
@@ -468,7 +468,7 @@ window.PAGE = {
     [
      "<code>door_sensor.json</code>",
      "<code>.json</code>",
-     "<code>b&#x27;{\\n  &quot;fil&#x27;</code>",
+     "<code>b&#x27;{\\r\\n  &quot;fi&#x27;</code>",
      "글자 (텍스트)"
     ],
     [
@@ -480,7 +480,7 @@ window.PAGE = {
     [
      "<code>loans.json</code>",
      "<code>.json</code>",
-     "<code>b&#x27;{\\n  &quot;lib&#x27;</code>",
+     "<code>b&#x27;{\\r\\n  &quot;li&#x27;</code>",
      "글자 (텍스트)"
     ],
     [
@@ -835,5 +835,5 @@ window.PAGE = {
    "해석 정보 필요"
   ]
  ],
- "env": "Python 3.13.16, pandas 2.2.3, numpy 2.3.5, pillow 12.3.0"
+ "env": "Python 3.13.5, pandas 2.3.3, numpy 2.5.2, pillow 12.3.0"
 };

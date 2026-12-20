@@ -315,10 +315,12 @@ Copy-Item .env.example .env
 """
 
     steps = [
-        K.step(1, "실행 설정을 한곳에서 읽기", "서버가 사용할 설정을 읽고, DB 파일의 위치를 한곳에서 결정해요.", """
+        K.step(1, "실행 설정을 한곳에서 읽기", "서버가 사용할 설정을 읽고, DB 파일의 위치를 한곳에서 결정해요.", K.idea("서버는 내 PC, 테스트, 실제 서비스처럼 여러 곳에서 돌아요. 곳마다 DB 위치나 설정이 달라요.", "설정이 코드 여기저기에 흩어져 있으면 바꿀 때 하나를 빠뜨리기 쉬워요. 그래서 설정은 한곳에서 읽고, DB 파일 위치도 그곳에서 정해요.")
+           + """
 <p><b>환경 변수</b>는 프로세스가 실행될 때 받는 이름과 값이에요. <code>.env</code>는 그 값을 파일로 적는 관례이며, Python이나 FastAPI가 모든 <code>.env</code>를 저절로 읽는 것은 아니에요. 이 예제는 <code>dotenv_values()</code>로 직접 읽어요.</p>
 <p><b>왜?</b> 터미널을 다른 폴더에서 열었다고 새 DB가 생기면, 같은 노트를 저장했는데도 다른 터미널에서는 보이지 않아요. 그래서 상대 DB 경로는 현재 터미널 위치가 아니라 <code>service.py</code>가 있는 폴더에 붙여요.</p>
-""" + K.code_table([
+""" + K.result("s1")
+           + K.code_table([
             ('ROOT = Path(__file__).resolve().parent', '현재 파일의 위치예요. <code>__file__</code>은 실행 중인 Python 파일 경로예요.'),
             ('config = dotenv_values(ROOT / ".env")', '설정 파일을 dict로 읽어요. 다른 프로세스나 Postman 설정은 바꾸지 않아요.'),
             ('os.environ.get("SERVICE_DEMO_DB", ...)', '이미 프로세스에 전달된 값이 있으면 우선 사용해요. 파일 설정, 기본 경로 순으로 내려가요.'),
@@ -330,7 +332,8 @@ Copy-Item .env.example .env
 <p>Postman의 <code>base_url</code>을 바꿔도 서버의 DB 접속 설정은 바뀌지 않아요. 반대로 서버의 <code>.env</code>를 고쳐도 실행 중인 프로세스가 다시 읽지 않으면 그대로예요. 이 예제는 시작 시 한 번 읽으므로 <b>서버를 재시작</b>해요.</p>
 <p>패키지 설치와 서버 실행에 같은 Python을 써요. <code>python -c "import sys; print(sys.executable)"</code>로 경로를 확인하고, <code>python -m pip</code>로 그 Python에 설치해요. <code>requirements.txt</code>가 있다는 것과 설치가 끝났다는 것은 달라요.</p>
 """, "s1"),
-        K.step(2, "DB 준비와 검증을 서버에서 분리하기", "테이블과 시작 데이터를 준비한 뒤, 실제 저장 상태를 별도 명령으로 읽어요.", """
+        K.step(2, "DB 준비와 검증을 서버에서 분리하기", "테이블과 시작 데이터를 준비한 뒤, 실제 저장 상태를 별도 명령으로 읽어요.", K.idea("테이블을 만들고 시작 데이터를 넣는 일은 서버가 켜질 때마다 할 일이 아니에요. 한 번 준비하면 되는 일이에요.", "그래서 준비 명령을 서버와 따로 둬요. 그리고 정말 저장됐는지도 별도 명령으로 DB를 직접 읽어 확인해요. 서버가 \"잘됐어요\"라고 하는 말만 믿지 않게요.")
+           + """
 <p><b>스키마</b>는 테이블, 열, 제약처럼 DB의 구조예요. <b>시드 데이터</b>는 처음 기능을 확인하기 위해 넣는 시작 데이터예요. <b>무결성</b>은 외래 키 같은 관계와 규칙이 맞는 상태를 말해요.</p>
 <p><b>왜?</b> 서버가 켜질 때마다 시작 데이터를 넣거나 지우면 재시작만 해도 검증 기준이 바뀌어요. <code>prepare</code>는 준비, <code>serve</code>는 요청 처리, <code>verify</code>는 상태 조회로 나눠요. 서버를 켠 사실만으로 DB 준비가 끝났다고 판단하지 않아요.</p>
 """ + K.table(["역할", "일반 프로젝트의 파일 예", "이 예제"], [
@@ -338,7 +341,8 @@ Copy-Item .env.example .env
             ['구조 만들기', '<code>schema.sql</code> 또는 마이그레이션', '<code>Base.metadata.create_all()</code>'],
             ['시작 데이터', '<code>seed.sql</code>', '빈 DB에 환경 준비 노트와 생성 기록'],
             ['결과 검증', '<code>verify.sql</code>', '<code>verify()</code>로 노트, 기록, 고아 기록 수 조회'],
-        ]) + K.code_table([
+        ]) + K.result("s2")
+           + K.code_table([
             ('ForeignKey("notes.id", ondelete="CASCADE")', '부모 노트를 지우면 연결된 변경 기록도 DB에서 지워요. SQLite는 연결마다 외래 키 적용을 켰어요.'),
             ('with SessionLocal.begin() as db:', '준비 작업용 Session과 트랜잭션을 열고, 정상 종료면 commit, 예외면 rollback해요.'),
             ('if not db.scalar(select(func.count()).select_from(Note)):', '노트가 하나도 없을 때만 시작 데이터를 넣어요. 데이터 초기화 명령은 아니에요.'),
@@ -349,7 +353,8 @@ Copy-Item .env.example .env
 SELECT extname FROM pg_extension WHERE extname = 'vector';</code></pre>
 <p>Python의 <code>pgvector</code> 패키지와 PostgreSQL 서버의 <code>vector</code> 확장은 설치 위치가 달라요. 확장이 활성화됐다는 것, 벡터가 적재됐다는 것, 현재 원문 버전과 벡터가 맞는다는 것도 각각 따로 확인해야 해요.</p>
 """, "s2"),
-        K.step(3, "요청마다 Session을 빌리고 돌려주기", "요청마다 독립적인 작업 공간을 주고, 사용이 끝나면 DB 연결을 돌려줘요.", """
+        K.step(3, "요청마다 Session을 빌리고 돌려주기", "요청마다 독립적인 작업 공간을 주고, 사용이 끝나면 DB 연결을 돌려줘요.", K.idea("요청이 동시에 여러 개 들어오면, 각자 자기 작업 공간이 있어야 서로의 작업이 섞이지 않아요. 그 작업 공간이 <b>Session</b>이에요.", "요청이 오면 Session을 빌려주고, 끝나면 반드시 돌려받아요. 도서관 책처럼요. 돌려받지 않으면 DB 연결이 쌓여서 결국 새 요청을 받지 못해요.")
+           + """
 <p>요청마다 Session을 하나 열고 <code>Depends</code>로 넘기는 방법은 <a href="fastapi-postgres.html#s3">DB 연동 ③</a>에서 봤어요. 여기서는 그 위에 <b>객체마다 얼마나 오래 사는지</b>를 정리해요. Session을 여러 요청이 같이 쓰면 서로의 작업 공간을 건드리고, 반대로 Engine을 요청마다 만들면 연결 풀이 계속 새로 생겨요. <b>오래 공유할 것과 짧게 쓸 것을 구분</b>해야 해요.</p>
 """ + K.table(["객체", "역할", "이 예제의 수명"], [
             ['<code>Engine</code>', 'DB 연결을 빌려주는 관리자. 실제 연결을 재사용하는 연결 풀을 가짐', '서버 프로세스 동안 공유'],
@@ -358,7 +363,8 @@ SELECT extname FROM pg_extension WHERE extname = 'vector';</code></pre>
             ['트랜잭션', '함께 확정하거나 함께 취소할 DB 작업의 범위', '쓰기 Service의 업무 한 묶음'],
         ]) + """
 <p>여기서 Session은 로그인 정보를 보관하는 브라우저 세션이 아니에요. Session 객체를 만들었다고 바로 DB 연결을 점유하는 것도 아니며, 실제 SQL이 필요할 때 연결을 빌려요.</p>
-""" + K.code_table([
+""" + K.result("s3")
+           + K.code_table([
             ('with SessionLocal() as db: yield db', 'DB 연동 ③과 같은 모양이에요. 넘겨준 뒤 요청이 끝나면 돌아와 닫아요.'),
             ('db=Depends(get_db)', 'DB 연동 ③과 같은 의존성 주입이에요.'),
             ('pool_size=2, max_overflow=0, pool_timeout=2', '이 SQLite 예제의 설정값이에요. 풀의 연결을 모두 빌린 동안 새 대여는 지정 시간까지 기다려요. 운영 권장값은 아니에요.'),
@@ -366,7 +372,8 @@ SELECT extname FROM pg_extension WHERE extname = 'vector';</code></pre>
 <p><code>with SessionLocal()</code>은 <b>닫기를 보장</b>해요. 성공한 쓰기를 알아서 commit해 주는 표현은 아니에요. 쓰기 확정은 ⑤의 <code>with db.begin()</code>이 맡아요. 닫을 때 미완료 트랜잭션은 취소되고 연결이 반환돼요.</p>
 """ + K.try_("get_db에서 연결 확인용 SELECT를 먼저 실행하면?", "autobegin", after="""
 <p>이미 시작된 트랜잭션 안에 또 <code>begin()</code>을 넣으면 충돌해요. Health는 자기 Session을 따로 쓰고, 일반 요청의 <code>get_db</code>는 Session을 전달하는 일만 맡겨요. 충돌을 숨기려고 무조건 <code>commit()</code>하거나 중첩 트랜잭션으로 감싸면 업무 경계가 더 흐려져요.</p>"""), "s3"),
-        K.step(4, "입력 계약과 저장 담당을 정하기", "요청의 모양과 DB의 모양을 나누고, 저장 담당 함수에 트랜잭션 확정을 맡기지 않아요.", """
+        K.step(4, "입력 계약과 저장 담당을 정하기", "요청의 모양과 DB의 모양을 나누고, 저장 담당 함수에 트랜잭션 확정을 맡기지 않아요.", K.idea("요청이 보내는 모양과 DB에 저장하는 모양은 같지 않아요. 요청에는 ID나 만든 시각이 없고, DB에는 있어요. 그래서 둘을 따로 정의해요.", "DB에 넣고 꺼내는 일만 하는 함수(저장 담당)를 따로 둬요. 이 함수는 \"확정\"(commit)을 하지 않아요. 여러 저장을 하나로 묶을지는 더 위에서 정해야 하니까요.")
+           + """
 <p><b>계약</b>은 어떤 주소로 어떤 입력을 보내면 어떤 응답이 오는지에 대한 약속이에요. <b>Router</b>는 HTTP 입구, <b>Service</b>는 업무 순서와 규칙, <b>Repository</b>는 데이터를 읽고 쓰는 담당이에요. 폴더 이름 자체가 기능을 만드는 것은 아니고, <b>책임의 경계</b>를 드러내는 이름이에요.</p>
 <p><b>왜?</b> 저장 함수가 혼자 commit하면 Service가 다른 작업과 묶어서 취소할 수 없어요. Router에 SQL과 업무 규칙이 다 있으면 HTTP 없이 그 규칙만 검사하기도 어려워져요.</p>
 """ + K.table(["보통 나누는 위치", "하는 일", "예제의 이름"], [
@@ -379,7 +386,8 @@ SELECT extname FROM pg_extension WHERE extname = 'vector';</code></pre>
             ['<code>main.py</code>', '앱과 Router, 오류 처리기를 연결', '⑥의 <code>app.include_router(router)</code>'],
         ]) + """
 <p>이 페이지는 코드를 오가며 찾지 않도록 위 역할을 <b>파일 하나의 함수와 클래스로</b> 보여 줘요. 프로젝트가 커지면 위 위치로 옮길 수 있지만, 파일 개수를 늘리는 것이 목표는 아니에요.</p>
-""" + K.code_table([
+""" + K.result("s4")
+           + K.code_table([
             ('class NoteWrite(BaseModel):', '클라이언트가 보내는 title, content의 자료형과 길이를 검사해요. 요청에는 DB가 만들 id가 없어요.'),
             ('class NoteRead(NoteWrite): id: int; revision: int', '응답에는 저장된 번호와 수정 버전을 더해요. 이 코드에서는 실제로 줄을 나눠 선언했어요.'),
             ('extra="forbid"', '계약에 없는 필드를 조용히 무시하지 않고 입력 오류로 알려요.'),
@@ -387,7 +395,8 @@ SELECT extname FROM pg_extension WHERE extname = 'vector';</code></pre>
         ]) + """
 <p>Pydantic은 <code>content</code>가 빠졌는지 검사할 수 있지만 같은 제목이 DB에 있는지는 몰라요. 입력 검사를 통과한 것과 DB 저장 성공은 별개의 단계예요.</p>
 """, "s4"),
-        K.step(5, "Service가 트랜잭션을 책임지기", "노트와 변경 기록을 함께 확정하고, 하나라도 실패하면 둘 다 취소해요.", """
+        K.step(5, "Service가 트랜잭션을 책임지기", "노트와 변경 기록을 함께 확정하고, 하나라도 실패하면 둘 다 취소해요.", K.idea("노트를 만들면서 변경 기록도 함께 남겨야 한다면, 둘 다 되거나 둘 다 안 돼야 해요. 노트만 저장되고 기록이 빠지면 안 맞는 상태가 남아요.", "이렇게 여러 저장을 하나로 묶는 단위가 <b>트랜잭션</b>이에요. Service가 둘을 다 한 뒤 한 번에 확정하고, 중간에 하나라도 실패하면 둘 다 취소해요.")
+           + """
 <p><b>왜?</b> HTTP 201을 먼저 돌려주고 나서 commit에 실패하면 사용자는 저장됐다고 믿는데 DB에는 없어요. 반대로 노트만 먼저 commit하면 변경 기록 실패를 되돌릴 수 없어요. <b>쓰기 작업을 묶고 commit이 성공한 다음 응답</b>해야 해요.</p>
 """ + K.code_table([
             ('with db.begin():', '쓰기 업무의 시작과 끝이에요. 정상적으로 블록을 나가면 commit, 예외로 나가면 rollback해요.'),
@@ -402,9 +411,11 @@ SELECT extname FROM pg_extension WHERE extname = 'vector';</code></pre>
 <p>이 예제의 <code>changes</code>는 동작 확인용 변경 기록이에요. 노트 삭제 시 같이 지우므로, 삭제 이력도 영구 보존해야 하는 감사 로그의 설계와는 목적이 달라요.</p>
 <p>LLM처럼 오래 걸리는 외부 요청까지 DB 트랜잭션에 넣으면 대기하는 동안 연결을 붙잡을 수 있어요. 원문과 버전을 짧게 읽고 Session을 닫은 뒤 외부 계산을 수행하고, 저장할 때 <code>revision</code>이 그대로인지 다시 확인하는 식으로 경계를 설계해요. 그 사이 수정과 충돌하는 정책은 별도 구현과 동시성 검증이 필요해요.</p>
 """),
-        K.step(6, "Router와 Health를 앱에 연결하기", "업무 함수를 HTTP 입구에 붙이고, 프로세스 응답과 서비스 준비 상태를 나눠 확인해요.", """
+        K.step(6, "Router와 Health를 앱에 연결하기", "업무 함수를 HTTP 입구에 붙이고, 프로세스 응답과 서비스 준비 상태를 나눠 확인해요.", K.idea("업무 함수가 준비됐으면 HTTP 주소에 붙여요. 이 입구가 <b>Router</b>예요.", "서버가 살아 있는지와 일할 준비가 됐는지는 달라요. 프로그램은 켜져 있어도 DB에 못 닿으면 일을 못 해요. 그래서 상태 확인(<b>Health</b>) 주소를 둘로 나눠서 각각 확인해요.")
+           + """
 <p><b>왜?</b> 함수 파일이 있어도 앱에 Router를 등록하지 않으면 그 주소로 요청할 수 없어요. 서버가 응답해도 필요한 테이블이 없다면 저장 기능은 쓸 수 없어요.</p>
-""" + K.code_table([
+""" + K.result("s6")
+           + K.code_table([
             ('router = APIRouter(prefix="/notes")', '관련 주소를 묶어요. 실제 코드의 tags는 자동 문서에서 묶어 보여 주는 이름이에요.'),
             ('app.include_router(router)', '위에서 정의한 주소 묶음을 앱에 등록해요. 함수 선언만으로 별도 앱에 자동 연결되지는 않아요.'),
             ('@app.exception_handler(DomainError)', '업무 오류를 같은 모양의 JSON과 상태 코드로 바꿔요.'),
@@ -416,7 +427,8 @@ SELECT extname FROM pg_extension WHERE extname = 'vector';</code></pre>
 <p>실제 서버 실행은 <code>service.py serve</code> 명령이에요. 일반 패키지 프로젝트에서는 <code>python -m app.main</code>처럼 패키지를 기준으로 실행하면 import 경로를 일정하게 잡을 수 있어요. <code>__init__.py</code>는 일반 Python 패키지를 표시하는 빈 파일로 둘 수 있고, <code>if __name__ == "__main__"</code> 아래 코드는 직접 실행했을 때만 동작해요.</p>
 <p>새 주소가 <code>/docs</code>에 없다면 먼저 Router 등록, 실행 중인 앱, 재시작 여부를 봐요. 다른 서버가 같은 포트에서 돌고 있으면 새 코드와 전혀 다른 응답을 받을 수 있어요.</p>
 """, "s6"),
-        K.step(7, "클라이언트의 검증 순서를 파일로 공유하기", "Postman 파일 두 개로 같은 요청 순서를 재현하고, 생성 ID를 다음 요청으로 넘겨요.", """
+        K.step(7, "클라이언트의 검증 순서를 파일로 공유하기", "Postman 파일 두 개로 같은 요청 순서를 재현하고, 생성 ID를 다음 요청으로 넘겨요.", K.idea("서버를 다른 사람이 확인할 때마다 요청을 손으로 다시 만들면 순서나 값이 달라지기 쉬워요.", "그래서 요청 순서를 <b>Postman</b> 파일로 저장해 공유해요. 만들기 요청이 돌려준 ID를 다음 요청이 자동으로 이어 받게 해 두면, 누구든 같은 순서로 똑같이 확인할 수 있어요.")
+           + """
 <p><b>Postman</b>은 HTTP 요청을 보내고 응답을 검사하는 클라이언트예요. <b>Collection</b>은 요청 URL, 방식, Body와 검사 스크립트를 묶은 파일이고, <b>Environment</b>는 그 요청에 채울 변수의 묶음이에요.</p>
 <p><b>왜?</b> 매번 URL과 JSON을 손으로 입력하면 생성 ID를 놓치거나, 잘못된 서버에 보내거나, 실패한 수정을 성공으로 착각해요. 요청과 기대 결과를 파일로 남기면 다른 사람도 같은 순서로 확인할 수 있어요. 이 파일이 서버나 DB를 대신 만들어 주는 것은 아니에요.</p>
 <p><a href="../../examples/service_flow/service.postman_collection.json" download>Collection JSON 다운로드</a> / <a href="../../examples/service_flow/service.postman_environment.json" download>Environment JSON 다운로드</a>. 두 파일을 Postman의 Import로 읽고 <b>노트 서비스 - Local</b> 환경을 선택해요. Collection Runner에서 위에서 아래 순서로 실행해요.</p>

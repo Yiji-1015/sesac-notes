@@ -1012,5 +1012,5 @@ window.PAGE = {
    "흔들림 감소"
   ]
  ],
- "env": "Python 3.13.16, PyTorch 2.14.0+cu130, transformers 5.22.2, scikit-learn 1.8.0, intfloat/multilingual-e5-small, CPU"
+ "env": "Python 3.13.5, PyTorch 2.13.0+cpu, transformers 5.15.0, scikit-learn 1.9.0, intfloat/multilingual-e5-small, CPU"
 };

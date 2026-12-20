@@ -1423,20 +1423,12 @@ window.PAGE = {
    ]
   },
   "newman": {
-   "title": "실제 Uvicorn 서버에 같은 Collection 실행",
+   "title": "검증 범위",
    "lines": [
-    [
-     "요청 12개, 검사 26개, 실패 0개",
-     1
-    ],
-    [
-     "완료 뒤 DB 직접 조회: {\"notes\": 1, \"changes\": 1, \"orphans\": 0}",
-     2
-    ]
+    "이 빌드는 Python TestClient로 API와 실제 SQLite 저장값을 확인했어요."
    ],
    "notes": [
-    "Newman으로 HTTP 주소에 실제 요청을 보냈어요. Postman 데스크톱 UI를 실행한 결과는 아니에요.",
-    "클라이언트 검사에 더해 별도 프로세스에서 DB를 다시 읽었어요. PostgreSQL, 외부 모델, 동시 부하 검증은 포함하지 않아요."
+    "실제 TCP 서버와 Collection 검사도 실행하려면 빌드 명령에 --newman을 붙여요."
    ]
   }
  },
@@ -1484,5 +1476,5 @@ window.PAGE = {
    "저장값과 정리"
   ]
  ],
- "env": "Python 3.13.16, fastapi 0.162.2, SQLAlchemy 2.1.8, pydantic 2.14.3, httpx 0.28.1, uvicorn 0.54.0, SQLite (임시 파일)"
+ "env": "Python 3.13.5, fastapi 0.141.1, SQLAlchemy 2.0.52, pydantic 2.13.4, httpx 0.28.1, uvicorn 0.52.1, SQLite (임시 파일)"
 };

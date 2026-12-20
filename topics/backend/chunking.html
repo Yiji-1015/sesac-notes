@@ -69,6 +69,7 @@
             <span class="label">코드의 ① 부분</span>
             <h3>① 제목으로 나누기</h3>
             <p class="does">글 안의 제목 줄을 찾아서, 제목과 다음 제목 사이를 한 섹션으로 묶어요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>긴 글을 검색하려면 작은 조각으로 나눠야 해요. 책을 찾을 때 책 한 권보다 "몇 쪽 어느 절"을 알려 주는 색인이 더 쓸모 있는 것과 같아요.</p><p>어디서 자를지가 중요해요. 글쓴이가 이미 주제를 나눠 둔 곳, 즉 제목 경계에서 자르면 한 조각에 한 주제가 담겨요.</p></div>
             <p class="kicker">왜 글자 수로 자르지 않고 제목으로?</p>
             <p>가장 단순한 방법은 "60자마다 자르기"예요. <code>guide.md</code>에 실제로 해 보면 이렇게 돼요. 줄 앞의 <code>[0, 60)</code>은 "0번째 글자부터 60번째 글자 <b>앞</b>까지"라는 뜻이고 파이썬 <code>text[0:60]</code>과 같아요. <code>⏎</code>는 줄바꿈, <span class="bad">✂</span>는 잘린 자리예요.</p>
             <div class="out" id="o1a"></div>
@@ -77,6 +78,8 @@
             <div class="out" id="o1b"></div>
             <p>Markdown은 <code>#</code>, 회원 규정은 <code>제1조</code> 같은 줄이 제목이에요. 둘 다 찾도록 규칙을 만들고, <b>제목이 없는 글</b>(공지, 웹페이지, 스캔본)은 글 전체를 한 섹션으로 둬요. 어차피 짧아서, 길면 ③에서 다시 잘라요.</p>
             <p>하나 더 볼 게 있어요. 회원 규정은 첫 제목(<code>제1조</code>) <b>앞</b>에도 글이 있어요. 글을 정리할 때 다 지우지 못한 머리말 "가람 도서관 회원 규정"이에요. 이것도 일단 섹션으로 두고, ⑤에서 다시 만나요.</p>
+            <p class="kicker">이 단계까지 실행하면</p>
+            <div class="out" id="o1"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -87,8 +90,6 @@
               <tr><td><code>if s["end"] &gt; s["start"]</code></td><td>본문이 빈 섹션은 빼요. <code>guide.md</code>의 맨 위 제목 "<code># 가람 도서관 이용 안내</code>"는 바로 다음 줄이 또 제목이라 본문이 없어요.</td></tr>
               <tr><td><code>{"u": i, **s}</code></td><td>섹션에 "몇 번째 글에서 나왔는지"(<code>u</code>)를 붙여요. <code>**s</code>는 <code>s</code>의 키를 그대로 펼쳐 넣는 것이에요.</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o1"></div>
           </section>
 
           <!-- ② -->
@@ -96,9 +97,12 @@
             <span class="label">코드의 ② 부분</span>
             <h3>② 토큰 세기</h3>
             <p class="does">섹션마다 토큰이 몇 개인지 세요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>모델은 한 번에 읽을 수 있는 길이에 한도가 있어요. 그 한도는 글자 수가 아니라 토큰 수로 정해져요.</p><p>그래서 섹션마다 토큰을 세어 한도를 넘는지 봐요. 같은 글이라도 모델마다 토큰 수가 달라서, 나중에 실제로 쓸 모델의 Tokenizer로 세요.</p></div>
             <p>한 줄을 실제로 토큰으로 나눠 보면 이래요.</p>
             <div class="out" id="o2a"></div>
             <p>글자 수와 토큰 수는 1:1이 아니에요. 글을 토큰으로 쪼개는 도구를 <b>Tokenizer</b>라고 하는데, 모델마다 쪼개는 방식이 달라요. 그래서 길이 검사는 <b>실제로 쓸 모델의 Tokenizer</b>로 해야 해요. 여기서는 나중에 벡터를 만들 때 쓸 Embedding 모델 <code>intfloat/multilingual-e5-small</code>의 Tokenizer로 세요.</p>
+            <p class="kicker">이 단계까지 실행하면</p>
+            <div class="out" id="o2"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -106,8 +110,6 @@
               <tr><td><code>tok(t)["input_ids"]</code></td><td>글 <code>t</code>를 토큰 번호 목록으로. <code>len()</code>이 토큰 수예요.</td></tr>
               <tr><td><code>add_special_tokens=False</code></td><td id="sp-row"></td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면</p>
-            <div class="out" id="o2"></div>
           </section>
 
           <!-- ③ -->
@@ -115,7 +117,10 @@
             <span class="label">코드의 ③ 부분</span>
             <h3>③ 긴 섹션만 줄 단위로 다시 묶기</h3>
             <p class="does">한도를 넘은 섹션만, 줄을 하나씩 담다가 한도에 닿으면 새 조각을 시작해요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>한도를 넘는 섹션만 더 잘라요. 짧은 섹션까지 자르면 주제가 괜히 쪼개져요.</p><p>자를 때는 가방에 물건 담듯 해요. 줄을 하나씩 담다가 다음 줄이 안 들어가면 그 가방을 닫고 새 가방을 열어요. 줄 중간에서 자르지 않으니 문장이 덜 깨져요.</p></div>
             <p>짧은 섹션은 그대로 둬요. 쪼갤 이유가 없는 걸 쪼개면 오히려 문맥이 끊겨요. 다시 자를 때도 <b>줄 경계</b>에서만 잘라서, 문장 중간이 갈라지지 않게 해요.</p>
+            <p class="kicker">이 단계까지 실행하면 (한도를 넘은 섹션)</p>
+            <div class="out" id="o3"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -124,8 +129,6 @@
               <tr><td><code>count(text[cur["start"]:b])</code></td><td>지금 조각에 이 줄까지 붙였을 때의 토큰 수. 한도 이하면 붙이고, 넘으면 이 줄로 새 조각을 시작해요.</td></tr>
               <tr><td><code>{**s, "start": a, "end": b}</code></td><td>섹션의 정보(어느 글, 제목)는 그대로 두고 위치만 바꾼 새 조각</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면 (한도를 넘은 섹션)</p>
-            <div class="out" id="o3"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: <code>MAX_TOKENS</code>를 64에서 40으로 줄이면 조각은 몇 개가 될까?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요. 힌트: ②의 토큰 수를 보세요.</p>
@@ -138,7 +141,10 @@
             <span class="label">코드의 ④ 부분</span>
             <h3>④ 조각 기록 만들기</h3>
             <p class="does">조각마다 ID, 출처(파일, 쪽, 제목), 글 안의 위치, 토큰 수, 본문을 한 기록으로 묶어요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>조각만 덩그러니 있으면 나중에 "이 내용 어디서 나왔어?"에 답할 수 없어요.</p><p>그래서 조각마다 이름표를 붙여요. 어느 파일의 몇 쪽, 어느 제목 아래, 글의 몇 번째 글자부터 몇 번째까지인지요. 이 이름표가 RAG 답의 출처가 돼요.</p></div>
             <p>검색 결과로 조각이 나왔을 때 "이게 어디서 왔지?"를 되짚으려면 <b>출처와 위치</b>가 있어야 하고, 같은 조각을 두 번 저장하지 않으려면 <b>내용으로 정해지는 ID</b>가 있어야 해요. ID는 내용으로 만드는 짧은 지문, <b>SHA-256</b>으로 만들어요(같은 내용이면 언제나 같은 값, 한 글자만 달라도 다른 값). 여기에 파일, 쪽, 위치, 본문을 합친 글을 넣어요.</p>
+            <p class="kicker">이 단계까지 실행하면 (첫 번째 조각)</p>
+            <div class="out" id="o4"></div>
             <p class="kicker">코드 읽기</p>
             <table>
               <tr><th>코드</th><th>뜻</th></tr>
@@ -146,8 +152,6 @@
               <tr><td><code>ensure_ascii=False</code></td><td>한글을 <code>한</code> 같은 코드로 바꾸지 않고 그대로</td></tr>
               <tr><td><code>.encode("utf-8")</code></td><td>지문은 바이트로 계산해서, 바이트로 바꿔 넣어요.</td></tr>
             </table>
-            <p class="kicker">이 단계까지 실행하면 (첫 번째 조각)</p>
-            <div class="out" id="o4"></div>
             <details class="try">
               <summary>🔁 바꿔 보기: guide.md의 "14일"을 "21일"로 고치면 guide.md 조각 4개의 ID는?</summary>
               <p class="hint">먼저 예상해 보고 펼쳐 보세요.</p>
@@ -160,6 +164,7 @@
             <span class="label">코드의 ⑤ 부분</span>
             <h3>⑤ 검사하기</h3>
             <p class="does">저장하기 전에 세 가지를 확인해요.</p>
+            <p class="kicker">먼저 그림으로</p><div class="idea"><p>저장하기 전에 잘 잘렸는지 검사해요. 나중에 검색 결과가 이상할 때 원인을 찾는 것보다 지금 막는 게 훨씬 쉬워요.</p><p>기준은 세 가지예요. 이름표의 위치로 원문을 똑같이 되찾을 수 있나, 한도 안인가, 너무 짧아서 쓸모없지 않나. 뺀 조각도 이유와 함께 남겨 둬요.</p></div>
             <ul>
               <li><b>위치로 원문을 되찾을 수 있나</b>: 글에서 <code>[char_start:char_end]</code>로 자른 게 본문과 똑같아야 해요. 틀리면 멈춰요(<code>assert</code>).</li>
               <li><b>모델 한도 안인가</b>: 모든 조각이 <code>MAX_TOKENS</code> 이하여야 해요. 틀리면 멈춰요.</li>

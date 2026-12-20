@@ -107,12 +107,15 @@ why = (
 )
 
 steps = [
-    K.step(1, names[1], "클라이언트가 보낼 값과 서버가 돌려줄 값의 모양을 정해요.",
+    K.step(1, names[1], "클라이언트가 보낼 값과 서버가 돌려줄 값의 모양을 정해요.",K.idea("RAG를 다른 프로그램이 쓰려면 HTTP로 부를 수 있는 <b>API</b>가 있어야 해요. 그 첫 일은 주고받을 모양을 약속하는 거예요.", "클라이언트가 보낼 것(질문, 분류)과 서버가 돌려줄 것(답, 상태, 출처)을 Pydantic 클래스로 적어요. 모양이 어긋난 요청은 서버가 들어오는 문에서 바로 돌려보내요.")
+           + 
            "<p>질문 양쪽 공백을 뺀 뒤 길이를 검사해요. 서버가 관리하는 검색 상한을 요청에서 받으면 "
            "클라이언트가 비용과 응답 길이를 정하게 돼요. 허용한 필드만 받아요.</p>"
+           + K.result("s1")
            + K.code_table([("ConfigDict(extra='forbid', strict=True)", "선언되지 않은 필드를 거절하고 자료형을 바꿔 끼우지 않아요."),
                            ("Answer", "업무 상태, 답, 출처 속 필드를 정의한 응답 모델이에요.")]), "s1"),
-    K.step(2, names[2], "검색한 후보를 다시 정렬한 뒤 모델이 읽을 자료를 골라요.",
+    K.step(2, names[2], "검색한 후보를 다시 정렬한 뒤 모델이 읽을 자료를 골라요.",K.idea("검색한 후보를 그대로 쓰지 않고, 순서를 다시 정한 뒤 위쪽 몇 개만 모델에게 줘요. 이 예제는 간단한 규칙으로 정렬하지만, 실제로는 RAG 검색 고치기 쪽의 재정렬 모델이 들어갈 자리예요.", "몇 개를 고를지, 글자 수를 얼마까지 줄지가 여기서 정해져요. 고른 조각은 나중에 출처를 확인할 기준이 돼요.")
+           + 
            "<p><b>Repository</b>는 자료를 읽는 코드를 모은 객체예요. 여기서는 단어가 겹치는 자료를 먼저 찾고, "
            "동점일 때 ID가 큰 후보를 앞에 둬요. <b>재정렬</b>은 같은 후보 안에서 시각이 적힌 자료를 앞으로 옮겨요. "
            "<code>candidate_k</code>는 검색 후보 수, <code>context_k</code>는 모델에 넣을 수, "
@@ -121,23 +124,29 @@ steps = [
                            ("select_context(candidates, settings)", "실제로 넣은 자료와 그 출처를 함께 돌려줘요.")])
            + K.kicker("이 단계까지 실행하면") + K.out("s2")
            + K.try_("글자 예산을 10자로 줄이면 어느 자료가 들어갈까요?", "try_budget")),
-    K.step(3, names[3], "질문과 자료로 메시지를 만든 뒤 모델 자리에 준비한 함수를 호출해요.",
+    K.step(3, names[3], "질문과 자료로 메시지를 만든 뒤 모델 자리에 준비한 함수를 호출해요.",K.idea("고른 자료와 질문으로 메시지를 만들고 모델을 불러요. RAG 서비스 쪽의 Prompt 틀을 그대로 써요.", "여기서도 모델 자리에는 정해진 답을 주는 함수를 끼워 둬요. API가 제대로 이어졌는지 확인하는 데는 진짜 모델이 필요 없어요.")
+           + 
            "<p>메시지 틀인 <code>ChatPromptTemplate</code>에 질문과 자료를 채워요. <b>Runnable</b>은 "
            "입력을 받아 결과를 만드는 실행 단위예요. <code>|</code>로 연결하면 앞 출력이 뒤 입력으로 넘어가고 "
            "<code>invoke</code>에서 실행돼요. 이 예제의 모델 자리는 같은 답을 돌려주는 함수예요.</p>"
+           + K.result("s3")
            + K.code_table([("PROMPT.invoke(values).to_messages()", "모델을 부르기 전에 완성한 메시지를 꺼내요."),
                            ("PROMPT | RunnableLambda(model)", "메시지 틀 뒤에 모델 역할을 할 함수를 이어요.")]), "s3"),
-    K.step(4, names[4], "검색, 자료 고르기, 모델 호출, 출처 확인을 서비스 객체 하나로 묶어요.",
+    K.step(4, names[4], "검색, 자료 고르기, 모델 호출, 출처 확인을 서비스 객체 하나로 묶어요.",K.idea("검색, 고르기, 모델 호출, 출처 확인을 각각 부르면 API 코드가 길고 복잡해져요.", "그래서 넷을 서비스 객체 하나에 묶어요. API는 이 객체에 질문을 넘기고 답을 받기만 해요. HTTP 일과 RAG 일이 나뉘어서 각각 따로 테스트할 수 있어요.")
+           + 
            "<p>①~③의 부품을 <code>RagService.ask</code> 하나로 이어요. API 코드는 이 함수만 부르면 돼서, HTTP와 RAG 로직이 섞이지 않아요.</p>"
            "<p>두 가지를 정해요. 넣을 자료가 없으면 모델을 부르지 않고 <code>insufficient_evidence</code>를 돌려줘요. "
            "자료를 보냈다면 모델이 낸 JSON의 모양과, <code>source_ids</code>가 실제로 넣은 자료의 번호인지 확인해요(<a href='prompt-contract.html'>Prompt와 출력 계약</a> ④와 같은 생각이에요).</p>"
+           + K.result("s4")
            + K.code_table([("Draft.model_validate_json(message.content)", "모델의 JSON을 읽고 필드와 자료형을 검사해요."),
                            ("set(ids) <= sources.keys()", "출처가 모두 실제로 모델에게 준 자료에 있는지 확인해요."),
                            ("raise ServiceError(\"invalid_model_output\")", "약속을 어긴 답에 이름을 붙여 올려요. ⑤에서 HTTP 응답으로 바꿔요.")]), "s4"),
-    K.step(5, names[5], "앱이 열릴 때 서비스를 한 번 조립해 두고, POST /rag/ask 경로가 그 서비스를 받아 답하게 해요. 그리고 실제 HTTP 요청으로 확인해요.",
+    K.step(5, names[5], "앱이 열릴 때 서비스를 한 번 조립해 두고, POST /rag/ask 경로가 그 서비스를 받아 답하게 해요. 그리고 실제 HTTP 요청으로 확인해요.",K.idea("서비스를 만드는 데는 시간이 걸려요. 모델과 색인을 불러와야 하니까요. 요청마다 새로 만들면 매번 느려요.", "그래서 앱이 켜질 때 한 번 만들어 두고, 요청이 오면 그걸 꺼내 써요. 마지막으로 실제 HTTP 요청을 보내서 처음부터 끝까지 이어지는지 확인해요.")
+           + 
            "<p>서비스(검색기와 체인)는 요청마다 새로 만들 필요가 없어요. <code>lifespan</code>에서 앱이 열릴 때 한 번 만들어 <code>app.state</code>에 두고, "
            "경로 함수는 <code>Depends(get_service)</code>로 그 서비스를 받아요. <b>Dependency Injection</b>은 이렇게 함수에 필요한 객체를 FastAPI가 넣어 주도록 선언하는 방식이에요.</p>"
            "<p><b>TestClient</b>는 서버를 따로 띄우지 않고 FastAPI에 HTTP 형식으로 요청해요. 입력 오류는 FastAPI가, 서비스가 올린 오류는 예외 처리 함수가 HTTP 응답으로 바꿔요.</p>"
+           + K.result("s5")
            + K.code_table([("FastAPI(lifespan=lifespan)", "<code>yield</code> 앞에서 앱이 쓸 객체를 준비해요."),
                            ("Depends(get_service)", "현재 앱의 서비스를 꺼내 경로 함수에 전달해요."),
                            ("response_model=Answer", "정상 응답이 ①의 응답 모양인지 FastAPI가 검증해요."),
