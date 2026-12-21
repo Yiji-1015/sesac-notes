@@ -1,0 +1,111 @@
+[
+ {
+  "term": "데이터 프로파일링",
+  "aliases": [
+   "Data Profiling",
+   "프로파일링"
+  ],
+  "full": "Data Profiling",
+  "short": "표를 고치기 전에 크기, 열마다 자료형, 빈 칸 수, 값의 범위와 분포를 살펴보는 일이에요.",
+  "day": 34,
+  "key": true
+ },
+ {
+  "term": "이상치",
+  "aliases": [
+   "Outlier",
+   "이상치 후보"
+  ],
+  "full": "Outlier (이상치)",
+  "short": "다른 값들에서 멀리 떨어진 값이에요. 통계로는 후보만 고르고, 잘못 잰 값(오류)인지는 그 값이 가능한지로 따로 판단해요.",
+  "day": 34,
+  "key": true
+ },
+ {
+  "term": "IQR",
+  "aliases": [
+   "사분위 범위",
+   "Interquartile Range"
+  ],
+  "full": "Interquartile Range (사분위 범위)",
+  "short": "값을 작은 것부터 세웠을 때 25% 지점과 75% 지점 사이의 폭이에요. 그 1.5배보다 바깥의 값을 이상치 후보로 보는 방법에 써요.",
+  "day": 34,
+  "key": true
+ },
+ {
+  "term": "Z-score",
+  "aliases": [
+   "표준 점수"
+  ],
+  "full": "Z-score (표준 점수)",
+  "short": "평균에서 표준편차 몇 개만큼 떨어졌는지예요. (값 - 평균) / 표준편차로 구해요.",
+  "day": 34,
+  "key": false
+ },
+ {
+  "term": "Concat",
+  "aliases": [
+   "pd.concat",
+   "이어 붙이기"
+  ],
+  "full": "Concatenate",
+  "short": "같은 열을 가진 표들을 위아래(또는 옆으로) 그대로 이어 붙이는 일이에요.",
+  "day": 34,
+  "key": true
+ },
+ {
+  "term": "Join",
+  "aliases": [
+   "조인",
+   "결합"
+  ],
+  "full": "Join (결합)",
+  "short": "두 표에서 키 값이 같은 행끼리 옆으로 붙이는 일이에요. pandas에서는 merge로 해요. 짝 없는 행을 어떻게 할지에 따라 inner, left, right, outer로 나뉘어요.",
+  "day": 34,
+  "key": true
+ },
+ {
+  "term": "Cardinality",
+  "aliases": [
+   "관계 수",
+   "many_to_one"
+  ],
+  "full": "Cardinality (관계 수)",
+  "short": "키로 본 두 표의 관계예요. 일대일, 일대다, 다대일, 다대다가 있고, 오른쪽 키가 겹치면 붙인 뒤 행이 늘어나요.",
+  "day": 34,
+  "key": false
+ },
+ {
+  "term": "GroupBy",
+  "aliases": [
+   "groupby",
+   "그룹별 집계"
+  ],
+  "full": "GroupBy (묶어서 계산하기)",
+  "short": "키 값이 같은 행끼리 나누고, 무리마다 계산하고, 결과를 한 표로 합치는 일이에요(split-apply-combine).",
+  "day": 34,
+  "key": true
+ },
+ {
+  "term": "One-hot Encoding",
+  "aliases": [
+   "One-hot",
+   "원-핫 인코딩"
+  ],
+  "full": "One-hot Encoding",
+  "short": "종류마다 열을 하나씩 만들고 해당하는 열에만 1을 넣어 범주를 숫자로 바꾸는 방법이에요. 번호를 붙일 때와 달리 없던 순서가 생기지 않아요.",
+  "day": 34,
+  "key": false
+ },
+ {
+  "term": "표준화",
+  "aliases": [
+   "StandardScaler",
+   "Standardization"
+  ],
+  "full": "Standardization (표준화)",
+  "short": "열마다 평균을 빼고 표준편차로 나눠 평균 0, 표준편차 1로 맞추는 일이에요. 크기가 다른 열이 거리나 학습에 고르게 들어가게 해요.",
+  "day": 34,
+  "key": false
+ }
+]

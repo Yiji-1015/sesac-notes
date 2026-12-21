@@ -1,0 +1,9 @@
+{
+ "dataset": "Dry Bean Dataset",
+ "url": "https://archive.ics.uci.edu/static/public/602/dry+bean+dataset.zip",
+ "license": "CC BY 4.0",
+ "citation": "Koklu, M. and Ozkan, I.A. (2020). Multiclass Classification of Dry Beans Using Computer Vision and Machine Learning Techniques. Computers and Electronics in Agriculture, 174, 105507.",
+ "file": "Dry_Bean_Dataset.arff",
+ "rows": 13611,
+ "saved": "2026-12-21"
+}

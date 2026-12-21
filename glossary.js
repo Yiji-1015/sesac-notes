@@ -732,7 +732,8 @@ window.GLOSSARY = [
   "analogy": "반마다 난이도가 다른 시험 점수를 '평균보다 몇 칸 위인가'로 바꿔 비교하는 것.",
   "first": 6,
   "days": [
-   6
+   6,
+   34
   ],
   "keyDays": []
  },
@@ -9524,17 +9525,21 @@ window.GLOSSARY = [
  {
   "term": "JOIN",
   "aliases": [
-   "INNER JOIN"
+   "INNER JOIN",
+   "조인",
+   "결합"
   ],
   "full": "JOIN (INNER JOIN)",
   "short": "조회할 때 두 표에서 ON 조건으로 짝이 맞는 행을 붙여 한 줄로 보여 주는 것. 짝이 없는 행은 빠져요.",
   "analogy": "학생 명단과 동아리 명단을 동아리 번호로 맞대어 보기.",
   "first": 18,
   "days": [
-   18
+   18,
+   34
   ],
   "keyDays": [
-   18
+   18,
+   34
   ]
  },
  {
@@ -13759,6 +13764,135 @@ window.GLOSSARY = [
   "first": 33,
   "days": [
    33
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "데이터 프로파일링",
+  "aliases": [
+   "Data Profiling",
+   "프로파일링"
+  ],
+  "full": "Data Profiling",
+  "short": "표를 고치기 전에 크기, 열마다 자료형, 빈 칸 수, 값의 범위와 분포를 살펴보는 일이에요.",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
+  ],
+  "keyDays": [
+   34
+  ]
+ },
+ {
+  "term": "이상치",
+  "aliases": [
+   "Outlier",
+   "이상치 후보"
+  ],
+  "full": "Outlier (이상치)",
+  "short": "다른 값들에서 멀리 떨어진 값이에요. 통계로는 후보만 고르고, 잘못 잰 값(오류)인지는 그 값이 가능한지로 따로 판단해요.",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
+  ],
+  "keyDays": [
+   34
+  ]
+ },
+ {
+  "term": "IQR",
+  "aliases": [
+   "사분위 범위",
+   "Interquartile Range"
+  ],
+  "full": "Interquartile Range (사분위 범위)",
+  "short": "값을 작은 것부터 세웠을 때 25% 지점과 75% 지점 사이의 폭이에요. 그 1.5배보다 바깥의 값을 이상치 후보로 보는 방법에 써요.",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
+  ],
+  "keyDays": [
+   34
+  ]
+ },
+ {
+  "term": "Z-score",
+  "aliases": [
+   "표준 점수"
+  ],
+  "full": "Z-score (표준 점수)",
+  "short": "평균에서 표준편차 몇 개만큼 떨어졌는지예요. (값 - 평균) / 표준편차로 구해요.",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Concat",
+  "aliases": [
+   "pd.concat",
+   "이어 붙이기"
+  ],
+  "full": "Concatenate",
+  "short": "같은 열을 가진 표들을 위아래(또는 옆으로) 그대로 이어 붙이는 일이에요.",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
+  ],
+  "keyDays": [
+   34
+  ]
+ },
+ {
+  "term": "Cardinality",
+  "aliases": [
+   "관계 수",
+   "many_to_one"
+  ],
+  "full": "Cardinality (관계 수)",
+  "short": "키로 본 두 표의 관계예요. 일대일, 일대다, 다대일, 다대다가 있고, 오른쪽 키가 겹치면 붙인 뒤 행이 늘어나요.",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "GroupBy",
+  "aliases": [
+   "groupby",
+   "그룹별 집계"
+  ],
+  "full": "GroupBy (묶어서 계산하기)",
+  "short": "키 값이 같은 행끼리 나누고, 무리마다 계산하고, 결과를 한 표로 합치는 일이에요(split-apply-combine).",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
+  ],
+  "keyDays": [
+   34
+  ]
+ },
+ {
+  "term": "One-hot Encoding",
+  "aliases": [
+   "One-hot",
+   "원-핫 인코딩"
+  ],
+  "full": "One-hot Encoding",
+  "short": "종류마다 열을 하나씩 만들고 해당하는 열에만 1을 넣어 범주를 숫자로 바꾸는 방법이에요. 번호를 붙일 때와 달리 없던 순서가 생기지 않아요.",
+  "analogy": "",
+  "first": 34,
+  "days": [
+   34
   ],
   "keyDays": []
  }
