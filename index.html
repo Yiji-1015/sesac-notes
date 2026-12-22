@@ -130,7 +130,7 @@
       <h2>🧠 모델</h2>
       <p>데이터를 숫자로 바꿔 예측하거나 생성하는 것. 원리, 학습, 평가가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day05~16, 20</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day05~16, 20, 2부 Day03</small></div>
         <div class="cats">
         <div class="cat">
           <h3>머신러닝 기초</h3>
@@ -150,6 +150,7 @@
           <p>사진을 분류하고, 물체를 찾고, 글자를 읽기</p>
           <a class="item" href="topics/model/cnn.html"><b>CNN과 이미지 분류</b><small>합성곱, Pooling, ResNet 전이학습</small></a>
           <a class="item" href="topics/model/opencv-preprocessing.html"><b>OpenCV 이미지와 영상 전처리</b><small>색공간, 필터, 이진화, 형태학, 증강</small></a>
+          <a class="item" href="topics/model/image-label.html"><b>사진과 라벨을 입력 크기로</b><small>Annotation 단위, Resize, Padding, Center Crop, 네모와 마스크 옮기기, CHW</small></a>
           <a class="item" href="topics/model/transfer-learning.html"><b>전이학습과 오류 분석</b><small>Backbone과 Head, 불균형 데이터, Macro F1, Grad-CAM</small></a>
           <a class="item" href="topics/model/object-detection.html"><b>객체 탐지와 YOLO</b><small>박스 좌표, IoU, NMS, mAP, 학습과 추적</small></a>
           <a class="item" href="topics/model/ocr-documents.html"><b>OCR, 문서 구조화, VLM, 엣지 배포</b><small>Tesseract, 근거 검증, TensorRT, Jetson</small></a>
@@ -227,7 +228,7 @@
       <h2>🛠️ 백엔드</h2>
       <p>모델을 서비스로 감싸는 것. 저장, 호출, 검색, 오류 처리가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~02</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~03</small></div>
         <div class="cats">
         <div class="cat">
           <h3>API 서버</h3>
@@ -250,10 +251,12 @@
         </div>
         <div class="cat">
           <h3>데이터 전처리</h3>
-          <p>받은 표를 믿고 쓸 수 있게 고치고, 합치고, 모델 입력으로 바꾸기</p>
+          <p>받은 표와 문서를 믿고 쓸 수 있게 고치고, 합치고, 모델 입력으로 바꾸기</p>
           <a class="item" href="topics/backend/clean-beans.html"><b>표 살펴보고 고치기</b><small>Profiling, 자료형 바꾸기, 중복, 빈 값의 원인과 채우기, IQR 이상치와 오류</small></a>
           <a class="item" href="topics/backend/join-tables.html"><b>표 잇고 요약하기</b><small>Concat, Merge, Inner/Left/Outer, 행이 늘어나는 경우, GroupBy, 날짜의 시간대</small></a>
           <a class="item" href="topics/backend/model-input.html"><b>모델 입력으로 바꾸기</b><small>시각을 숫자로, One-hot, Scaling, 파생 변수, Data Leakage</small></a>
+          <a class="item" href="topics/backend/excel-report.html"><b>보고서형 Excel 읽기</b><small>병합된 칸, 두 줄 제목, 합계 줄, 수식과 저장된 값</small></a>
+          <a class="item" href="topics/backend/pdf-layout.html"><b>PDF 배치 읽기</b><small>글자의 좌표, 두 단의 읽는 순서, 머리말 빼기, 선 없는 표</small></a>
         </div>
         <div class="cat">
           <h3>LLM 활용</h3>
@@ -312,6 +315,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/22</td><td>2부 Day03 비정형 데이터 전처리에서 이미 있는 내용을 빼고 새 내용만 세 쪽으로: <a href="topics/backend/pdf-layout.html">PDF 배치 읽기</a>(좌표로 두 단의 읽는 순서와 선 없는 표 되살리기, 자동 표 찾기가 숫자를 깨뜨린 경우), <a href="topics/backend/excel-report.html">보고서형 Excel 읽기</a>(병합된 칸, 두 줄 제목, 저장하면 사라지는 계산 결과), <a href="topics/model/image-label.html">사진과 라벨을 입력 크기로</a>(Resize, Padding, Crop과 함께 네모, 마스크 옮기기). <a href="topics/backend/chunking.html">Chunking</a>에는 겹치게 나누기를 한 줄 더했어요. HTML 읽기, OCR과 CER, 이진화, 신호, DICOM, 해시와 manifest는 기존 쪽에 있어서 새로 쓰지 않았어요.</td></tr>
         <tr><td class="when">12/21</td><td>2부 Day02 정형 데이터 전처리로 새 카테고리 "데이터 전처리" 세 쪽: <a href="topics/backend/clean-beans.html">표 살펴보고 고치기</a>(UCI Dry Bean 콩 13,611알, 원본에 있던 중복 68쌍과 품종 전체가 이상치 후보가 되는 BOMBAY, 흠을 낸 사본으로 자료형, 빈 값, 자릿수 오류), <a href="topics/backend/join-tables.html">표 잇고 요약하기</a>와 <a href="topics/backend/model-input.html">모델 입력으로 바꾸기</a>(API로 수집하기의 실제 USGS 지진 응답으로 Concat, Merge, 행 증가, 시간대, One-hot, Scaling, 누수). 품질 보고서, Quality Gate, manifest는 각 쪽의 🛠️로 줄였어요.</td></tr>
         <tr><td class="when">12/20</td><td>나머지 34쪽에도 <b>먼저 그림으로</b>를 넣어, 단계가 있는 모든 쪽이 같은 순서가 됐어요. 모델 쪽은 SVM과 판별분석, 모델 가볍게, 평가 고르기, GNN, 이어서 배우기, 사전학습 데이터, 추천, GPT 생성, 텍스트 분류, 토큰 분류, 강화학습 다섯 쪽, 통계 두 쪽이에요. 백엔드 쪽은 웹 수집, API 수집, 데이터 형식, 문서 읽기, Chunking, 색인, SIMD, 정답 여러 개로 채점하기, Prompt와 출력 계약, LLM-as-a-Judge, RAG 서비스, RAG 검색 고치기, RAG 평가, RAG API, AI Agent와 도구, Agent 도구 실행 제어, 서비스 완성 흐름이에요. 실행 결과 상자는 코드 읽기 표보다 앞으로 옮겼어요.</td></tr>
         <tr><td class="when">12/20</td><td>단계 안의 순서를 원리 먼저로 바꿨어요. 코드보다 앞에 <b>먼저 그림으로</b>(비유와 원리 2~3문장)를 두고, 실행 결과, 코드 읽기, 더 알아 두기(역사와 변형, 펼친 채로) 순서예요. 23쪽에 적용했어요: 순서 모델, LLM 구조, LLM 원리, 전이 학습, OCR, 물체 탐지, OpenCV, CNN, Tensor와 신경망 학습, 학습 안정화, 회귀와 분류, 트리와 교차검증, 지표와 군집, 학습 이론, 생성 모델, LLM 클라이언트, 만들 때 지킬 것, PostgreSQL, FastAPI, FastAPI와 PostgreSQL, Embedding, 수집 파이프라인, 코드 스위칭. RAG 검색 고치기와 RAG 서비스는 긴 자료 표를 도입부에서 처음 쓰는 단계로 옮기고, RAG 쪽들 맨 앞에 이 쪽의 질문을 적었어요.</td></tr>

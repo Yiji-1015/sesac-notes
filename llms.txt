@@ -23,6 +23,7 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 ### 🧠 모델 > 📘 수업에서 배운 것 > 이미지
 - [CNN과 이미지 분류](https://yiji-1015.github.io/sesac-notes/topics/model/cnn.html): CNN과 이미지 분류: 작은 무늬를 어디서든 찾기
 - [OpenCV 이미지와 영상 전처리](https://yiji-1015.github.io/sesac-notes/topics/model/opencv-preprocessing.html): OpenCV 이미지 전처리: 잡음, 조명, 모양 다루기
+- [사진과 라벨을 입력 크기로](https://yiji-1015.github.io/sesac-notes/topics/model/image-label.html): 사진과 라벨을 입력 크기로: Resize, Padding, Crop
 - [전이학습과 오류 분석](https://yiji-1015.github.io/sesac-notes/topics/model/transfer-learning.html): 전이학습과 오류 분석: 미리 배운 특징을 빌려 쓰기
 - [객체 탐지와 YOLO](https://yiji-1015.github.io/sesac-notes/topics/model/object-detection.html): 객체 탐지: 박스를 채점하고 정리하고 잇기
 - [OCR, 문서 구조화, VLM, 엣지 배포](https://yiji-1015.github.io/sesac-notes/topics/model/ocr-documents.html): OCR과 문서 구조화: 사진 속 청구서를 값으로
@@ -85,6 +86,8 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 - [표 살펴보고 고치기](https://yiji-1015.github.io/sesac-notes/topics/backend/clean-beans.html): 표 살펴보고 고치기: 자료형, 중복, 빈 값, 이상치
 - [표 잇고 요약하기](https://yiji-1015.github.io/sesac-notes/topics/backend/join-tables.html): 표 잇고 요약하기: Concat, Merge, GroupBy
 - [모델 입력으로 바꾸기](https://yiji-1015.github.io/sesac-notes/topics/backend/model-input.html): 모델 입력으로 바꾸기: 시각, 범주, Scaling, 파생 변수, 누수
+- [보고서형 Excel 읽기](https://yiji-1015.github.io/sesac-notes/topics/backend/excel-report.html): 보고서형 Excel 읽기: 병합된 칸, 두 줄 제목, 수식
+- [PDF 배치 읽기](https://yiji-1015.github.io/sesac-notes/topics/backend/pdf-layout.html): PDF 배치 읽기: 읽는 순서와 표 되살리기
 
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > LLM 활용
 - [Prompt와 Context Engineering](https://yiji-1015.github.io/sesac-notes/topics/backend/prompt-contract.html): Prompt와 출력 계약: 모델의 답을 믿을 수 있게 만들기

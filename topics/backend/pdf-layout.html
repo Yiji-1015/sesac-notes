@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF 배치 읽기 | 부트캠프 학습 노트</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../topics/steps.css">
+</head>
+<body>
+  <main class="container wide">
+    <a class="back" href="../../index.html">← 목록으로</a>
+    <header class="note-header">
+      <span class="tag llm">백엔드</span>
+      <h1>PDF 배치 읽기: 읽는 순서와 표 되살리기</h1>
+      <div class="meta">백엔드 &gt; 데이터 전처리</div>
+    </header>
+    <article class="note">
+      <h2 id="what">💡 한 문장으로</h2>
+      <p class="one-line">PDF에는 글자와 <b>위치</b>만 있고 순서와 표는 대개 없어요. 단어의 좌표로 <b>단을 나눠 읽는 순서</b>를 정하고, 높이와 세로 자리로 <b>표의 행과 열</b>을 되살려요.</p>
+      <h2 id="why">🤔 왜 필요할까?</h2>
+      <p>PDF는 <b>글자를 종이 어디에 찍을지</b> 적어 둔 파일이에요. "이 문단 다음은 저 문단", "이 숫자는 규모 열"이라는 관계는 대개 적혀 있지 않아요. 사람은 눈으로 단과 표를 알아보지만, 프로그램이 글자만 꺼내면 그 배치가 사라져요.</p>
+<p>이 쪽의 예제는 <b>2024년 1월 첫 주 지진 보고서</b>예요. 내용은 실제 USGS 지진 기록이고, 두 단 글과 선 없는 표가 들어 있어요.</p>
+<div class="out" data-out="why"></div>
+<p>1쪽을 위에서 아래로 읽으면 두 단이 한 줄씩 섞여요.</p>
+<div class="out" data-out="why_mixed"></div>
+<p>글자를 꺼내는 기본 방법과 스캔 PDF를 OCR로 읽는 방법은 <a href="document-reading.html">문서 읽기</a> ④와 ⑤에 있어요. 여기서는 글자의 <b>위치</b>까지 받아서 순서와 표를 되살려요.</p>
+      <h2 id="whole">🗺️ 통째로 한 번</h2>
+      <p>상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div><div class="out" data-out="final"></div>
+      <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <div class="scrolly">
+        <div class="steps">
+          <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① 단어마다 좌표 받기</h3><p class="does">글자만 받지 않고, 단어마다 쪽의 어디에 있는지도 함께 받아요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>모눈종이 위에 단어가 놓여 있다고 생각하면 돼요. 단어를 감싸는 네모(<b>Bounding Box</b>)의 왼쪽 위와 오른쪽 아래 모서리만 알면 어디에 얼마나 크게 있는지 알 수 있어요.</p><p>원점은 쪽의 왼쪽 위예요. x는 오른쪽으로, y는 <b>아래로</b> 갈수록 커져요. 그래서 y가 비슷하면 같은 줄, x가 비슷하면 같은 열이에요. 뒤의 단계는 모두 이 두 가지로 해요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s1"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>page.get_text(&quot;words&quot;)</code></td><td>단어마다 (x0, y0, x1, y1, 글자, 덩어리 번호, 줄 번호, 단어 번호)</td></tr></table></section><section class="step" data-step="2" id="s2"><span class="label">코드의 ② 부분</span><h3>② 저장된 순서와 위에서 아래 순서</h3><p class="does">저장된 순서는 파일마다 다르고, 위에서 아래로 읽으면 두 단이 섞여요. 둘 다 믿을 수 없어요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>PDF에는 글이 <b>넣은 순서</b>대로 저장돼요. 만든 프로그램이 왼쪽 단부터 넣었으면 순서가 맞고, 오른쪽 단부터 넣었으면 뒤집혀요. 화면에서는 구별되지 않아요.</p><p>그럼 높이로 줄 세우면 될 것 같지만, 두 단에서는 왼쪽 첫 줄과 오른쪽 첫 줄의 높이가 같아요. 그래서 왼쪽 한 줄, 오른쪽 한 줄이 번갈아 나와요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s2"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>get_text(sort=True)</code></td><td>y가 작은 것부터, y가 같으면 x가 작은 것부터</td></tr></table><p>단이 하나인 문서라면 <code>sort=True</code>로 충분해요. 문서에 단이 몇 개인지를 먼저 봐야 해요.</p></section><section class="step" data-step="3" id="s3"><span class="label">코드의 ③ 부분</span><h3>③ 머리말과 꼬리말 빼기</h3><p class="does">모든 쪽의 같은 높이에 되풀이되는 글을 찾아 빼요. 머리말과 쪽 번호, 2개예요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>쪽을 이어 붙이면 머리말과 쪽 번호가 문장 중간에 끼어들어요. 그런데 본문은 쪽마다 다르고, 머리말은 늘 같은 자리에 같은 글이에요. <b>되풀이된다는 사실</b>로 찾으면 문구를 미리 알 필요가 없어요.</p><p>쪽 번호는 쪽마다 숫자가 달라서, 숫자를 모두 <code>#</code>으로 바꾼 뒤 비교해요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s3"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>page.get_text(&quot;blocks&quot;)</code></td><td>글 덩어리마다 (x0, y0, x1, y1, 글, 번호, 종류). 종류 0이 글, 1이 그림</td></tr><tr><td><code>Counter(spot(b) for page in blocks for b in page)</code></td><td>(높이, 글)이 같은 덩어리가 몇 번 나왔는지</td></tr></table><p>높이까지 같이 보는 이유는, 본문에 우연히 같은 말이 있어도 빼지 않으려는 거예요.</p></section><section class="step" data-step="4" id="s4"><span class="label">코드의 ④ 부분</span><h3>④ 단을 나눠 읽기</h3><p class="does">덩어리를 왼쪽 단과 오른쪽 단으로 나누고, 왼쪽을 끝까지 읽은 뒤 오른쪽으로 가요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>사람이 두 단을 읽는 방법 그대로예요. 가운데에 세로선을 긋고, 선 왼쪽 덩어리를 위에서 아래로 다 읽은 다음 오른쪽으로 넘어가요.</p><p>큰 제목은 선을 걸쳐요. 이런 덩어리는 어느 단에도 속하지 않으니 먼저 읽어요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s4"></div><div class="out" data-out="s4img"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>0 if x0 &lt; middle &lt; x1 else (1 if x1 &lt;= middle else 2)</code></td><td>가운데 선이 덩어리 안을 지나면 0, 덩어리가 선 왼쪽에서 끝나면 1, 나머지는 2</td></tr><tr><td><code>return side, y0</code></td><td>단이 먼저, 같은 단 안에서는 높이 순서로 정렬</td></tr></table><div class="more"><p class="kicker">더 알아 두기: 이 규칙이 안 맞는 쪽</p><p>가운데를 걸치는 그림이나 제목이 <b>쪽 중간</b>에 있으면, 그 위의 두 단과 아래의 두 단을 따로 읽어야 해요. 걸치는 덩어리를 경계로 쪽을 위아래로 자른 뒤 조각마다 같은 규칙을 써요.</p><p>단이 셋이거나 폭이 다르면 가운데 선 하나로는 안 돼요. 덩어리의 x0를 모아 보면 단이 시작하는 자리에 값이 몰려 있어서 단의 수와 경계를 찾을 수 있어요. 배치가 제각각인 문서가 많으면 배치를 알아보는 모델(<b>Layout 분석</b>)을 써요.</p></div></section><section class="step" data-step="5" id="s5"><span class="label">코드의 ⑤ 부분</span><h3>⑤ 표를 행과 열로</h3><p class="does">높이가 같은 단어를 한 행으로 모으고, 제목 칸이 시작하는 자리로 열을 나눠요. 12행 5열이 원본대로 나와요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>표도 배치예요. 같은 높이에 있으면 같은 행이고, 같은 세로 자리에 있으면 같은 열이에요. 선이 없어도 제목 칸(시각, 규모, …)이 시작하는 x를 열의 왼쪽 끝으로 쓰면 돼요.</p><p>PyMuPDF에는 표를 찾아 주는 <code>find_tables()</code>가 있어요. 먼저 써 보고, <b>칸 안의 값이 원본과 같은지</b> 확인해요.</p></div><p class="kicker">먼저 자동으로 찾아 보면</p><div class="out" data-out="s5auto"></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s5"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>by_height.setdefault(round(y0), []).append((x0, word))</code></td><td>반올림한 높이를 열쇠로 삼아, 같은 높이의 단어를 한 목록에</td></tr><tr><td><code>sum(x0 &gt;= edge - 1 for edge in edges) - 1</code></td><td>단어보다 왼쪽에서 시작한 열을 세면 몇 번째 열인지 나와요. <code>- 1</code>은 1 point쯤 어긋나도 봐주는 여유예요</td></tr><tr><td><code>rows[start + 1:-1]</code></td><td>제목 다음 행부터, 마지막 행(쪽 번호) 앞까지</td></tr></table><details class="try"><summary>🔁 바꿔 보기: 좌표 없이 글만 뽑아 다섯 개씩 끊으면?</summary><p class="hint">신고가 없는 지진의 행이 어떻게 될지 먼저 생각해 보고 펼쳐 보세요.</p><div class="out" data-out="try_split"></div></details><p>이 규칙은 <b>이 표에만</b> 맞아요. 칸 안에서 가운데나 오른쪽으로 정렬된 표, 한 칸이 두 줄인 표는 경계를 다시 정해야 해요.</p></section>
+        </div>
+        <aside class="codepanel" id="panel">
+          <div class="bar"><span class="file">examples/pdf_layout/read_layout.py</span><span id="pills"></span><button class="pill" id="showall" type="button">전체 보기</button></div>
+          <div class="now" id="now"></div>
+          <div class="legend"><i style="background:#3ddc84"></i>이 단계에서 추가된 줄<i style="background:rgba(255,255,255,.35)"></i>앞 단계에서 만든 줄</div>
+          <div class="codewrap"><pre class="code" id="code"></pre></div>
+        </aside>
+      </div>
+      <h2 id="practice">🛠️ 실제로 할 때</h2>
+      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>표를 뽑은 뒤 확인</td><td>행 수와 열 수가 맞아도 값이 깨질 수 있어요(⑤). 숫자 열이 숫자로 바뀌는지, 값이 가능한 범위인지(규모는 10보다 작아요), 합계가 있으면 맞는지 확인하고, 몇 행은 원본과 눈으로 대 봐요.</td></tr><tr><td>어느 쪽을 사람이 볼까</td><td>쪽마다 글자 수를 세어, 0이거나 유난히 적은 쪽은 원본을 열어 봐요. 스캔한 쪽일 수도 있고, 빈 쪽이나 그림만 있는 쪽일 수도 있어요. 스캔이면 OCR로 읽어요(<a href="document-reading.html">문서 읽기</a> ⑤).</td></tr><tr><td>위치도 저장</td><td>쪽 번호와 네모 좌표를 글과 함께 저장하면, 검색 답변에서 원본의 그 자리를 네모로 보여 줄 수 있어요. 잘못 읽은 글을 찾을 때도 바로 원본과 대 볼 수 있어요.</td></tr><tr><td>표는 표로</td><td>되살린 표를 본문 글에 섞지 않고 CSV나 DB 표로 따로 둬요. 검색에 쓸 때는 행마다 '열 이름: 값'으로 풀어 써요(<a href="document-reading.html">문서 읽기</a> ③).</td></tr><tr><td>되풀이로 찾기의 한계</td><td>쪽이 한두 장이면 되풀이를 볼 수 없어요. 표지처럼 머리말이 없는 쪽이 있으면 '모든 쪽' 대신 '절반이 넘는 쪽'으로 기준을 낮춰요. 홀수 쪽과 짝수 쪽의 머리말이 다른 책도 이렇게 찾아요.</td></tr></table>
+      <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
+      <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr><tr><td>①②</td><td><code>pymupdf.open</code>, <code>page.get_text("words")</code>, <code>page.get_text(sort=True)</code></td><td>PDF 열기, 단어와 좌표, 순서 (PyMuPDF)</td></tr><tr><td>③④</td><td><code>page.get_text("blocks")</code>, <code>collections.Counter</code>, <code>sorted(key=)</code></td><td>글 덩어리, 되풀이 세기, 순서 정하기</td></tr><tr><td>⑤</td><td><code>page.find_tables()</code>, <code>table.extract()</code>, <code>pd.DataFrame</code></td><td>표 찾기, 표로 만들기 (PyMuPDF, pandas)</td></tr></table>
+      <p><code>spot</code>, <code>reading_order</code>는 이 파일 안에서 정의한 함수예요.</p>
+      <h2 id="next">이어서 볼 주제</h2>
+      <table><tr><th>주제</th><th>연결</th></tr><tr><td><a href="document-reading.html">문서 읽기</a></td><td>여러 형식에서 글 꺼내기, 스캔 PDF의 OCR</td></tr><tr><td><a href="excel-report.html">보고서형 Excel 읽기</a></td><td>사람이 보기 좋게 꾸민 표를 자료로</td></tr><tr><td><a href="chunking.html">Chunking</a></td><td>순서를 맞춘 글을 검색할 조각으로</td></tr></table>
+      <h2>원본 자료</h2>
+      <ul><li>다루는 범위: 2부 Day03 (2026-12-22) Unstructured Data Processing 중 PDF: Bounding Box, Reading Order와 다단, 반복 머리말과 꼬리말, 좌표 규칙으로 표 추출</li><li>데이터: <code>examples/pdf_layout/data/quake_report.pdf</code>. 내용은 USGS FDSN Event API 응답(퍼블릭 도메인, 2024-01-01~2024-01-08, 규모 4.5 이상)에서 계산했고, 배치는 이 노트용으로 <code>make_report.py</code>가 만들었어요. 2쪽은 일부러 오른쪽 단을 먼저 저장했어요</li><li>결과 값: <code>tools/pages/pdf_layout.py</code>가 코드를 실제로 실행해 만든 <code>topics/backend/pdf-layout-data.js</code></li><li>공식 문서: <a href="https://pymupdf.readthedocs.io/en/latest/recipes-text.html" target="_blank">PyMuPDF Text 다루기</a>, <a href="https://pymupdf.readthedocs.io/en/latest/page.html" target="_blank">PyMuPDF Page</a></li><li>실행 환경: <span id="env"></span></li></ul>
+    </article>
+  </main>
+  <script src="../../glossary.js"></script>
+  <script src="../../note.js"></script>
+  <script src="pdf-layout-data.js"></script>
+  <script src="../../topics/steps.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,86 @@
+[
+ {
+  "term": "병합된 칸",
+  "aliases": [
+   "Merged Cell",
+   "병합 칸"
+  ],
+  "full": "Merged Cell (병합된 칸)",
+  "short": "Excel에서 여러 칸을 합쳐 하나처럼 보이게 한 영역이에요. 값은 왼쪽 위 칸에만 있고 나머지 칸은 비어 있어요.",
+  "day": 35,
+  "key": true
+ },
+ {
+  "term": "Melt",
+  "aliases": [
+   "melt"
+  ],
+  "full": "Melt (열을 행으로 내리기)",
+  "short": "옆으로 펼쳐진 열들을 (열 이름, 값) 두 열로 내려, 한 행에 값이 하나씩 있게 바꾸는 일이에요.",
+  "day": 35,
+  "key": true
+ },
+ {
+  "term": "Layout 분석",
+  "aliases": [
+   "레이아웃 분석",
+   "Layout Analysis"
+  ],
+  "full": "Layout Analysis (배치 분석)",
+  "short": "쪽에서 제목, 단, 표, 그림이 어디에 있는지 알아내는 일이에요. 읽는 순서와 표를 되살릴 때 써요.",
+  "day": 35,
+  "key": false
+ },
+ {
+  "term": "Annotation",
+  "aliases": [
+   "라벨링",
+   "어노테이션"
+  ],
+  "full": "Annotation (라벨링)",
+  "short": "모델이 배울 정답을 자료에 적는 일이에요. 사진이면 전체에 이름 하나, 물체마다 네모, 칸마다 번호처럼 단위를 정해서 적어요.",
+  "day": 35,
+  "key": true
+ },
+ {
+  "term": "Segmentation",
+  "aliases": [
+   "분할 모델",
+   "이미지 분할"
+  ],
+  "full": "Image Segmentation (이미지 분할)",
+  "short": "사진의 칸(픽셀)마다 어느 물체에 속하는지 답하는 일이에요.",
+  "day": 35,
+  "key": true
+ },
+ {
+  "term": "Keypoint",
+  "aliases": [
+   "키포인트"
+  ],
+  "full": "Keypoint (특징점)",
+  "short": "관절이나 눈처럼 물체에서 정해 둔 점의 위치예요. 사람 자세를 알아낼 때 써요.",
+  "day": 35,
+  "key": false
+ },
+ {
+  "term": "Center Crop",
+  "aliases": [
+   "가운데 자르기"
+  ],
+  "full": "Center Crop (가운데 자르기)",
+  "short": "사진의 가운데 정사각형만 남기고 가장자리를 잘라 내는 방법이에요. 비율은 그대로지만 가장자리의 물체가 사라질 수 있어요.",
+  "day": 35,
+  "key": false
+ },
+ {
+  "term": "CHW",
+  "aliases": [
+   "HWC"
+  ],
+  "full": "Channel, Height, Width",
+  "short": "이미지 배열의 축 순서예요. PyTorch는 (채널, 세로, 가로)인 CHW를, OpenCV와 Pillow는 (세로, 가로, 채널)인 HWC를 써요.",
+  "day": 35,
+  "key": true
+ }
+]

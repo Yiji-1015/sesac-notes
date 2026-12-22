@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사진과 라벨을 입력 크기로 | 부트캠프 학습 노트</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../topics/steps.css">
+</head>
+<body>
+  <main class="container wide">
+    <a class="back" href="../../index.html">← 목록으로</a>
+    <header class="note-header">
+      <span class="tag dl">모델</span>
+      <h1>사진과 라벨을 입력 크기로: Resize, Padding, Crop</h1>
+      <div class="meta">모델 &gt; 이미지</div>
+    </header>
+    <article class="note">
+      <h2 id="what">💡 한 문장으로</h2>
+      <p class="one-line">사진을 모델 입력 크기로 맞추는 방법은 <b>줄이기, 여백 넣기, 자르기</b>이고 잃는 것이 서로 달라요. 정답이 위치라면 <b>라벨도 같은 계산으로</b> 옮겨야 해요.</p>
+      <h2 id="why">🤔 왜 필요할까?</h2>
+      <p>이미지 모델은 보통 정해진 크기의 입력을 받아요. 사진은 크기가 제각각이라 줄이거나 잘라야 해요. 그런데 학습용 사진에는 <b>정답(라벨)</b>이 붙어 있어요. 정답이 사진 속 위치라면 사진을 바꿀 때 정답도 같이 바꿔야 해요.</p>
+<p>이 쪽의 예제는 640x427 크기의 꽃 사진 한 장이에요. 모델 입력은 224x224로 정했어요. 사진 분류 모델에서 흔히 쓰는 크기예요.</p>
+<div class="out" data-out="why"></div>
+<p>사진만 줄이고 네모를 그대로 두면 이렇게 돼요.</p>
+<div class="out" data-out="why_stale"></div>
+      <h2 id="whole">🗺️ 통째로 한 번</h2>
+      <p>상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div><div class="out" data-out="final"></div>
+      <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <div class="scrolly">
+        <div class="steps">
+          <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① 정답을 적는 세 가지 단위</h3><p class="does">정답은 사진 전체, 물체마다 네모, 칸마다 번호로 적을 수 있어요. 자세할수록 만들기 힘들어요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>사진에 정답을 적는 일을 <b>Annotation</b>(라벨링)이라고 해요. '꽃 사진'이라고 이름표를 붙이는 건 몇 초면 되지만, 꽃의 테두리를 칸마다 칠하는 건 훨씬 오래 걸려요.</p><p>자세한 정답에서 간단한 정답은 만들 수 있어요. 칠한 칸의 가장 왼쪽, 위, 오른쪽, 아래를 재면 네모가 돼요. 거꾸로 네모에서 테두리는 알 수 없어요. 그래서 <b>모델이 무엇을 답해야 하는지</b>를 먼저 정하고 그만큼만 자세히 적어요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s1"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>cv2.connectedComponents(orange)</code></td><td>이어진 칸끼리 묶어 1번부터 번호를 붙여요. 첫 값은 배경까지 센 개수</td></tr><tr><td><code>np.nonzero(m)</code></td><td>참인 칸의 (세로 번호들, 가로 번호들)</td></tr><tr><td><code>xs.max() + 1</code></td><td>끝은 포함하지 않게 적어요. 그래야 x1 - x0이 폭이에요</td></tr></table><p>여기서는 색으로 칸을 골라 정답을 대신 만들었어요. 배경이 초록이라 되는 방법이고, 보통은 사람이 도구로 그려요. 색으로 고르기와 다듬기는 <a href="opencv-preprocessing.html">OpenCV 전처리</a> ②와 ⑤에 있어요.</p><div class="more"><p class="kicker">더 알아 두기: 그 밖의 단위</p><p><b>Keypoint</b>는 관절이나 눈처럼 점의 위치를 적어요(사람 자세 추정). <b>Polygon</b>은 테두리를 꼭짓점 몇 개로 적는 방법으로, 칸마다 칠하는 것보다 빨라서 분할의 정답을 만들 때 많이 써요. 소리나 센서 기록에는 '몇 초부터 몇 초까지'처럼 시간 구간으로 적어요.</p></div></section><section class="step" data-step="2" id="s2"><span class="label">코드의 ② 부분</span><h3>② 세 가지 방법으로 크기 맞추기</h3><p class="does">그대로 줄이면 모양이 찌그러지고, 여백을 넣으면 칸을 낭비하고, 자르면 가장자리가 사라져요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>긴 사진을 정사각형 액자에 넣는 방법은 셋이에요. 억지로 눌러 맞추거나(Resize), 비율대로 줄이고 남는 곳을 비워 두거나(Padding), 넘치는 양옆을 잘라 내요(Center Crop).</p><p>잃는 것이 모두 다르니 <b>정답에 무엇이 중요한지</b>로 골라요. 가장자리의 물체도 찾아야 하면 자르기는 안 되고, 모양이 중요하면(원인지 타원인지) 그대로 줄이기는 안 돼요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s2img"></div><div class="out" data-out="s2"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>image[y:y + side, x:x + side]</code></td><td>가운데 정사각형 잘라 내기. 세로가 먼저예요</td></tr><tr><td><code>(SIZE, SIZE, *image.shape[2:])</code></td><td>색이 있으면 뒤에 3을, 마스크처럼 2차원이면 아무것도 붙이지 않아요</td></tr><tr><td><code>cv2.INTER_AREA</code></td><td>줄일 때 합쳐지는 칸들의 평균을 써요. 줄이기에 알맞은 방법</td></tr></table><p>이미 학습된 모델을 쓸 때는 고르지 않고 <b>그 모델이 배울 때 쓴 방법</b>을 따라요. 학습 때와 실제로 쓸 때의 방법이 다르면 점수가 떨어질 수 있어요.</p></section><section class="step" data-step="3" id="s3"><span class="label">코드의 ③ 부분</span><h3>③ 라벨도 같은 계산으로 옮기기</h3><p class="does">사진에 쓴 배율과 이동을 네모에도 똑같이 써요. 그림 밖으로 나간 물체의 정답은 지워요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>사진 위에 투명 종이를 겹치고 네모를 그렸다고 생각하면 돼요. 사진을 줄이고 옮길 때 투명 종이도 같이 줄이고 옮기면 네모는 늘 꽃 위에 있어요.</p><p>그래서 <code>fit</code>은 그림만 돌려주지 않고 <b>어떻게 바꿨는지</b>(배율과 이동)도 함께 돌려줘요. 새 좌표 = 원래 좌표 × 배율 + 이동이에요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s3img"></div><div class="out" data-out="s3"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>np.clip(moved, 0, SIZE)</code></td><td>0보다 작으면 0, 224보다 크면 224로</td></tr><tr><td><code>x1 &gt; x0 and y1 &gt; y0</code></td><td>자른 뒤에도 폭과 높이가 남았는지</td></tr></table><details class="try"><summary>🔁 바꿔 보기: 마스크를 사진처럼 부드럽게 줄이면?</summary><p class="hint">0과 3만 있는 마스크에서 어떤 번호가 나올지 먼저 생각해 보고 펼쳐 보세요.</p><div class="out" data-out="try_interp"></div></details><p>모델이 답한 네모를 원본 사진에 그릴 때는 거꾸로 해요. 이동을 빼고 배율로 나누면 원본 좌표가 돼요.</p></section><section class="step" data-step="4" id="s4"><span class="label">코드의 ④ 부분</span><h3>④ 모델이 받는 배열로</h3><p class="does">0~255 정수를 0~1 실수로 바꾸고, 축을 (채널, 세로, 가로) 순서로 바꿔요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>사진 파일은 칸마다 (빨강, 초록, 파랑)을 묶어 두지만, PyTorch 모델은 빨강 판, 초록 판, 파랑 판을 따로 겹친 모양을 받아요. 같은 숫자를 다른 순서로 쌓는 거예요.</p><p>값을 작은 범위로 맞추는 이유는 학습이 안정되기 때문이에요(<a href="dl-training-stability.html">학습을 안정시키기</a>).</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s4"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>x.transpose(2, 0, 1)</code></td><td>원래 2번 축(채널)을 맨 앞으로, 0번(세로)과 1번(가로)을 그 뒤로</td></tr><tr><td><code>x[None]</code></td><td>맨 앞에 크기 1인 축을 더해요</td></tr></table><details class="try"><summary>🔁 바꿔 보기: transpose 대신 reshape를 쓰면?</summary><p class="hint">먼저 예상해 보고 펼쳐 보세요.</p><div class="out" data-out="try_reshape"></div></details><p>줄인 사진을 파일로 저장할 때는 0~255 정수로 둬요. 실수로 바꾸는 건 모델에 넣기 직전에 해요.</p></section>
+        </div>
+        <aside class="codepanel" id="panel">
+          <div class="bar"><span class="file">examples/image_label/fit_image.py</span><span id="pills"></span><button class="pill" id="showall" type="button">전체 보기</button></div>
+          <div class="now" id="now"></div>
+          <div class="legend"><i style="background:#3ddc84"></i>이 단계에서 추가된 줄<i style="background:rgba(255,255,255,.35)"></i>앞 단계에서 만든 줄</div>
+          <div class="codewrap"><pre class="code" id="code"></pre></div>
+        </aside>
+      </div>
+      <h2 id="practice">🛠️ 실제로 할 때</h2>
+      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>라벨 기준을 글로 적기</td><td>라벨을 붙이기 전에 종류마다 정의, 단위(사진, 네모, 칸), 애매한 경우를 적어요. 이 사진이라면 '반쯤 잘린 꽃도 표시하나?', '봉오리도 꽃인가?'예요. 기준이 없으면 사람마다 다르게 붙이고, 모델은 그 차이까지 배워요.</td></tr><tr><td>종류 번호 고정</td><td>이름을 번호로 바꾼 표를 파일로 두고 끝까지 그대로 써요. 일부 종류만 다시 라벨링할 때 0부터 새로 매기면 앞에서 만든 라벨과 뜻이 달라져요.</td></tr><tr><td>라벨 검수</td><td>라벨마다 상태(확인 전, 확인함)와 고친 이유를 남기고, 일부는 두 사람이 따로 붙여 얼마나 일치하는지 재요. 일치도(kappa)는 <a href="../backend/llm-judge.html">LLM-as-a-Judge</a>에서 다뤄요.</td></tr><tr><td>같은 사진 찾기</td><td>파일의 지문(SHA-256)이 같으면 같은 사진이에요. 크기만 바꿔 다시 저장한 사진은 지문이 달라져서 이 방법으로 못 찾아요.</td></tr><tr><td>나눈 다음에 늘리기</td><td>train, valid, test를 먼저 나누고 train만 증강해요. 늘린 뒤에 나누면 같은 사진에서 나온 그림이 양쪽에 들어가 점수가 부풀어요. 크기 맞추기는 셋 모두에 똑같이 해요.</td></tr><tr><td>원본 보존</td><td>줄인 사진은 다른 폴더에 저장해요. 줄이면서 사라진 칸은 되돌릴 수 없고, 다음 모델은 입력 크기가 다를 수 있어요.</td></tr></table>
+      <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
+      <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr><tr><td>①</td><td><code>cv2.inRange</code>, <code>cv2.connectedComponents</code>, <code>np.nonzero</code></td><td>색으로 고르기, 덩어리마다 번호, 네모 재기 (OpenCV, NumPy)</td></tr><tr><td>②</td><td><code>cv2.resize(interpolation=)</code>, <code>np.zeros</code></td><td>크기 바꾸기, 빈 바탕</td></tr><tr><td>③</td><td><code>np.clip</code>, <code>cv2.INTER_NEAREST</code></td><td>범위 안으로 자르기, 번호를 섞지 않고 줄이기</td></tr><tr><td>④</td><td><code>ndarray.astype</code>, <code>ndarray.transpose</code></td><td>실수로, 축 순서 바꾸기</td></tr></table>
+      <p><code>box_of</code>, <code>fit</code>, <code>move</code>는 이 파일 안에서 정의한 함수예요.</p>
+      <h2 id="next">이어서 볼 주제</h2>
+      <table><tr><th>주제</th><th>연결</th></tr><tr><td><a href="opencv-preprocessing.html">OpenCV 이미지 전처리</a></td><td>잡음, 이진화, 증강</td></tr><tr><td><a href="object-detection.html">객체 탐지</a></td><td>네모 정답으로 배우고 IoU로 채점하기</td></tr><tr><td><a href="transfer-learning.html">전이학습</a></td><td>이미 배운 모델의 입력 방식 따르기</td></tr></table>
+      <h2>원본 자료</h2>
+      <ul><li>다루는 범위: 2부 Day03 (2026-12-22) Unstructured Data Processing 중 이미지와 라벨: Resize, Padding, Center Crop, Pixel Scaling, HWC와 CHW, Annotation 단위, 라벨링 기준서와 검수, 전처리와 증강의 구분</li><li>사진: <a href="https://www.flickr.com/photos/vultilion/6056698931/" target="_blank">vultilion, Flickr</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank">CC BY 2.0</a>. scikit-learn에 들어 있는 <code>flower.jpg</code>예요. 이 쪽의 그림은 이 사진의 크기를 바꾸고 네모를 그린 것이에요</li><li>결과 값: <code>tools/pages/image_label.py</code>가 코드를 실제로 실행해 만든 <code>topics/model/image-label-data.js</code></li><li>공식 문서: <a href="https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html" target="_blank">OpenCV Geometric Image Transformations</a>, <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html" target="_blank">PyTorch Conv2d</a></li><li>실행 환경: <span id="env"></span></li></ul>
+    </article>
+  </main>
+  <script src="../../glossary.js"></script>
+  <script src="../../note.js"></script>
+  <script src="image-label-data.js"></script>
+  <script src="../../topics/steps.js"></script>
+
+</body>
+</html>
