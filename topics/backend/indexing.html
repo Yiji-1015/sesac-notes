@@ -56,6 +56,8 @@
       <p>아래에서 <b>①부터 ⑤까지</b> 한 단계씩 따라가요. 코드는 <code>index_docs.py</code> 파일 하나이고, 입력 <code>chunks.json</code>과 PostgreSQL만 있으면 혼자 돌아요.</p>
 
       <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <!-- run --><div class="run-box" id="run"><p class="kicker">💻 직접 실행해 보기</p><p><a class="dl-btn" href="../../downloads/indexing.zip" download>⬇ 실습 파일 받기 (zip, 4KB)</a> 코드 <code>index_docs.py</code>와 실행에 필요한 파일 1개가 들어 있어요.</p><ul><li>처음 실행할 때 Embedding 모델 <code>multilingual-e5-small</code>(약 470MB)을 자동으로 내려받아요.</li><li><b>PostgreSQL + pgvector</b>와 빈 연습용 DB가 있어야 해요. 접속 정보는 환경 변수 <code>PGHOST</code>, <code>PGPORT</code>, <code>PGUSER</code>, <code>PGPASSWORD</code>, <code>PGDATABASE</code>로 넣어요.</li></ul><details><summary>실행 방법</summary><p>압축을 풀고 <code>examples/ingest</code> 폴더에서 실행해요.</p><pre><code>pip install pgvector "psycopg[binary]" sentence-transformers
+python index_docs.py</code></pre></details></div><!-- /run -->
       <div class="scrolly">
         <div class="steps">
 

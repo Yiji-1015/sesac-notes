@@ -39,6 +39,7 @@ topics/steps.js, .css   주제 페이지의 단계 이동, 자라는 코드 보�
 examples/<주제>/        페이지마다 하나씩 자라는 예제 코드 (#@N = N단계에서 추가된 줄)
 tools/pages/<주제>.py   페이지 원고: 예제를 단계별로 실행하고, 결과와 그림을 만들고, HTML을 조립
 tools/stepcode.py       예제를 단계까지 잘라 실행하기, 결과 상자(S.box, S.table, S.images), S.claim
+tools/downloads.py      "직접 실행해 보기" 상자와 downloads/*.zip (쪽마다 코드와 필요한 파일) 만들기
 tools/pagekit.py        주제 페이지의 공통 틀 (한 문장, 왜, 통째로 한 번, 한 단계씩, 실제로 할 때, 원본 자료)
 terms/dayNN.json        용어 (→ build_glossary.py → glossary.js, glossary.html)
 tools/build_llms.py     all-notes.md, llms.txt 만들기
@@ -56,7 +57,8 @@ HANDOFF.md              지금까지 한 일, 남은 일, 작업할 때 알아 �
 4. `python tools/pages/<주제>.py` → `topics/.../<주제>.html`, `-data.js`, 그림이 생겨요.
 5. `index.html`에 카드와 업데이트 기록을 더해요.
 6. 용어: `terms/dayNN.json`에 더하고 `python build_glossary.py`.
-7. `python tools/build_llms.py`로 AI용 본문을 다시 만들어요.
-8. 커밋하고 푸시하면 1~2분 뒤 사이트에 반영돼요.
+7. 새 쪽은 `tools/downloads.py`의 `PAGES`에 코드와 필요한 파일을 적고, 예제나 데이터를 고쳤으면 `python tools/downloads.py`를 실행해요.
+8. `python tools/build_llms.py`로 AI용 본문을 다시 만들어요.
+9. 커밋하고 푸시하면 1~2분 뒤 사이트에 반영돼요.
 
 > 수강생 개인 정리본이에요. 강의 원본 PDF는 포함하지 않으며, 값과 그림은 직접 실행하고 만든 것이에요.

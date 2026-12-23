@@ -7,6 +7,8 @@
 from html import escape
 from pathlib import Path
 
+import downloads
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -104,6 +106,7 @@ def build(path, *, title, h1, track, crumb, one_line, why, whole, steps, code_fi
       <h2 id="whole">🗺️ 통째로 한 번</h2>
       {whole}
       <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      {downloads.box(path.relative_to(ROOT / "topics").with_suffix("").as_posix())}
       <div class="scrolly">
         <div class="steps">
           {''.join(steps)}

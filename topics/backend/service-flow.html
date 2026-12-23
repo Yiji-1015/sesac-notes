@@ -45,6 +45,10 @@ Copy-Item .env.example .env
 <p>브라우저에서 <code>http://127.0.0.1:8015/docs</code>를 열어요. 마지막 명령은 서버를 계속 실행하므로, 다른 명령은 두 번째 터미널에서 보내요. 서버 종료는 <code>Ctrl+C</code>예요.</p></details>
 
       <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <!-- run --><div class="run-box" id="run"><p class="kicker">💻 직접 실행해 보기</p><p><a class="dl-btn" href="../../downloads/service-flow.zip" download>⬇ 실습 파일 받기 (zip, 10KB)</a> 코드 <code>service.py</code>와 실행에 필요한 파일 6개가 들어 있어요.</p><details><summary>실행 방법</summary><p>압축을 풀고 <code>examples/service_flow</code> 폴더에서 실행해요.</p><pre><code>pip install -r requirements.txt
+Copy-Item .env.example .env
+python service.py prepare
+python service.py serve</code></pre></details></div><!-- /run -->
       <div class="scrolly">
         <div class="steps">
           <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① 실행 설정을 한곳에서 읽기</h3><p class="does">서버가 사용할 설정을 읽고, DB 파일의 위치를 한곳에서 결정해요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>서버는 내 PC, 테스트, 실제 서비스처럼 여러 곳에서 돌아요. 곳마다 DB 위치나 설정이 달라요.</p><p>설정이 코드 여기저기에 흩어져 있으면 바꿀 때 하나를 빠뜨리기 쉬워요. 그래서 설정은 한곳에서 읽고, DB 파일 위치도 그곳에서 정해요.</p></div>

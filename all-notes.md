@@ -66,6 +66,21 @@ elapsed_ms, retry_count, status는 요청을 처리한 뒤에야 알 수 있는 
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 5KB) 코드 regression_classification.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/ml 폴더에서 실행해요.
+
+```
+pip install numpy pandas scikit-learn
+python -i regression_classification.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 데이터 읽고 나누기
@@ -592,6 +607,21 @@ valid 한 번으로는 forest가 가장 좋아 보였는데, 다섯 번 나눠 �
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 4KB) 코드 trees_cv.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/ml 폴더에서 실행해요.
+
+```
+pip install pandas scikit-learn xgboost
+python -i trees_cv.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 데이터와 전처리 준비
@@ -1026,6 +1056,21 @@ _모델 > 머신러닝 기초_  /  페이지: https://yiji-1015.github.io/sesac-
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 5KB) 코드 metrics_clustering.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/ml 폴더에서 실행해요.
+
+```
+pip install numpy pandas scikit-learn xgboost
+python -i metrics_clustering.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 데이터, 전처리, 로지스틱 회귀 준비
@@ -1418,6 +1463,21 @@ points_net.py 하나가 이 쪽(①~⑤)에서 시작해 2쪽(⑥~⑪)까지 자
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 8KB) 코드 points_net.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/dl 폴더에서 실행해요.
+
+```
+pip install pandas torch
+python -i points_net.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① GPU 확인하고 Tensor로 바꾸기
@@ -1741,6 +1801,21 @@ train 손실은 0이 됐는데 valid 손실은 오히려 계속 커져요. 학�
 1쪽의 코드(①~⑤)에 이어서 같은 파일이 자라요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 8KB) 코드 points_net.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/dl 폴더에서 실행해요.
+
+```
+pip install pandas torch
+python -i points_net.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ⑥ 부분
 
@@ -2102,6 +2177,21 @@ CNN(합성곱 신경망)은 작은 무늬를 그림 전체에 밀며 찾는 방�
 그림을 Tensor로 → 펼친 MLP로 기준선 → 무늬 하나를 손으로 대 보기 → CNN → 같은 조건으로 학습 → 위치를 바꿔 시험. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 673KB) 코드 lines_cnn.py와 실행에 필요한 파일 101개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/cnn 폴더에서 실행해요.
+
+```
+pip install torch torchvision
+python -i lines_cnn.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -2498,6 +2588,21 @@ OpenCV는 그림을 숫자 배열로 다루는 라이브러리예요. 잡음을 
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 418KB) 코드 preprocess.py와 실행에 필요한 파일 16개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/opencv 폴더에서 실행해요.
+
+```
+pip install numpy opencv-python
+python -i preprocess.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 그림 읽기
@@ -2825,6 +2930,19 @@ _모델 > 이미지_  /  페이지: https://yiji-1015.github.io/sesac-notes/topi
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 135KB) 코드 fit_image.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/image_label 폴더에서 실행해요.
+
+```
+pip install numpy opencv-python
+python fit_image.py
+```
+
 코드의 ① 부분
 
 #### ① 정답을 적는 세 가지 단위
@@ -3108,6 +3226,21 @@ CNN은 보통 두 부분이에요. 그림에서 특징을 뽑는 Backbone(합성
 데이터 보기 → 처음부터 학습(기준선) → Backbone 빌려 오기 → Head만 학습 → 전체 미세조정 → 종류별로 보기 → 적은 종류에 무게 → test. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 886KB) 코드 shapes_transfer.py와 실행에 필요한 파일 302개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/transfer 폴더에서 실행해요.
+
+```
+pip install numpy scikit-learn torch torchvision
+python -i shapes_transfer.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -3453,6 +3586,21 @@ YOLO 같은 탐지 모델은 그림 한 장에서 수많은 후보 박스를 한
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 1.0MB) 코드 boxes.py와 실행에 필요한 파일 56개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/detection 폴더에서 실행해요.
+
+```
+pip install pandas torch torchvision
+python -i boxes.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① YOLO 라벨을 픽셀 박스로
@@ -3759,6 +3907,23 @@ OCR(광학 문자 인식)은 그림 속 글자를 읽어 글로 바꾸는 일이
 그대로 읽기 → 얼마나 틀렸나 재기 → 나쁜 사진 다듬기 → 단어별 확신 보기 → 값으로 꺼내기 → 검산. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 600KB) 코드 invoice_ocr.py와 실행에 필요한 파일 20개가 들어 있어요.
+
+- Tesseract 프로그램을 따로 설치해야 해요. 다른 위치에 설치했다면 코드의 tesseract_cmd 경로를 고쳐요.
+
+실행 방법
+
+압축을 풀고 examples/ocr 폴더에서 실행해요.
+
+```
+pip install numpy opencv-python pytesseract
+python -i invoice_ocr.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -4070,6 +4235,21 @@ id train_000, split train, label 0, 길이 8
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 33KB) 코드 seq_models.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/seq 폴더에서 실행해요.
+
+```
+pip install pandas torch
+python -i seq_models.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 길이가 다른 기록을 한 묶음으로
@@ -4364,6 +4544,23 @@ Transformer 12층을 지난 뒤 → 0.924, 0.937, 0.939
 글 → 토큰 → 토큰 벡터 + 위치 → (Attention → 잔차와 LayerNorm → 작은 신경망 → 잔차와 LayerNorm) × 12층 → 문맥이 섞인 벡터. 같은 층에 미래 가리기를 더하면 디코더가 되고, 디코더는 마지막 벡터로 다음 토큰을 골라요. ③⑤⑥에서는 모델 안의 계산을 직접 해 보고, 모델이 낸 값과 같은지 확인해요. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (llm_parts.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install torch transformers
+python -i llm_parts.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -4864,6 +5061,21 @@ _모델 > 데이터 분석 기초 1/2쪽 | 다음:_  /  페이지: https://yiji-
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 4KB) 코드 describe_estimate.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/stats 폴더에서 실행해요.
+
+```
+pip install numpy pandas scipy
+python -i describe_estimate.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 자료와 척도
@@ -5297,6 +5509,21 @@ _모델 > 데이터 분석 기초 2/2쪽 | 이전:_  /  페이지: https://yiji-
 코드는 examples/stats/tests_regression.py 하나예요. 회귀는 numpy로 식을 직접 계산해서, SPSS나 statsmodels가 내는 표의 숫자가 어디서 나오는지 보여요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 5KB) 코드 tests_regression.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/stats 폴더에서 실행해요.
+
+```
+pip install numpy pandas scipy
+python -i tests_regression.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -5744,6 +5971,21 @@ SVM은 두 무리 사이에 가장 넓은 도로를 내고, LDA와 QDA는 무리
 오른쪽 코드 more_models.py는 이 파일 하나로 처음부터 끝까지 실행돼요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 7KB) 코드 more_models.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/ml 폴더에서 실행해요.
+
+```
+pip install numpy pandas scikit-learn
+python -i more_models.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -6627,6 +6869,21 @@ _모델 > 머신러닝 기초_  /  페이지: https://yiji-1015.github.io/sesac-
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (learning_theory.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy scikit-learn scipy
+python -i learning_theory.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 정답을 아는 세상 만들기
@@ -7109,6 +7366,25 @@ greedy와 beam은 매번 "가장 그럴듯한" 토큰을 골라서 같은 말을
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 272KB) 코드 tiny_gpt.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+- CPU로 2~5분쯤 걸려요. 그동안 화면에 아무것도 나오지 않아도 멈춘 게 아니에요.
+
+실행 방법
+
+압축을 풀고 examples/gpt 폴더에서 실행해요.
+
+```
+pip install tokenizers torch transformers
+python -i tiny_gpt.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 말뭉치 읽고 정리하기
@@ -7554,6 +7830,21 @@ Transformer 구조에서 GPT 같은 디코더 블록을 봤어요. 2023년 Llama
 GPT-2와 Llama를 같은 크기로 만들어 나란히 두고(①), 부품을 하나씩 바꿔 봐요(②~⑤). 그다음 생성할 때의 메모리와 시간을 다뤄요(⑥~⑧). 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (modern_llm.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install torch transformers
+python -i modern_llm.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -8031,6 +8322,23 @@ _모델 > 언어 모델로 문제 풀기_  /  페이지: https://yiji-1015.githu
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 12KB) 코드 issue_classifier.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+실행 방법
+
+압축을 풀고 examples/classify 폴더에서 실행해요.
+
+```
+pip install numpy pandas scikit-learn torch transformers
+python -i issue_classifier.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 데이터 읽고 나누기
@@ -8491,6 +8799,25 @@ _모델 > 언어 모델로 문제 풀기_  /  페이지: https://yiji-1015.githu
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 27KB) 코드 token_tasks.py와 실행에 필요한 파일 3개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+- CPU로 2~5분쯤 걸려요. 그동안 화면에 아무것도 나오지 않아도 멈춘 게 아니에요.
+
+실행 방법
+
+압축을 풀고 examples/tokens 폴더에서 실행해요.
+
+```
+pip install torch transformers
+python -i token_tasks.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 데이터 읽기
@@ -8902,6 +9229,23 @@ _모델 > 언어 모델로 문제 풀기_  /  페이지: https://yiji-1015.githu
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 181KB) 코드 mixed_language.py와 실행에 필요한 파일 31개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+실행 방법
+
+압축을 풀고 examples/codeswitch 폴더에서 실행해요.
+
+```
+pip install numpy torch transformers
+python -i mixed_language.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 이 노트 문장은 얼마나 섞여 있나
@@ -9187,6 +9531,25 @@ _모델 > 언어 모델로 문제 풀기_  /  페이지: https://yiji-1015.githu
 기준과 잣대 정하기 → 무게가 어디 있나 → 안 쓰는 어휘 덜기 → 작은 학생에게 가르치기 → 숫자를 8비트로 → 작은 가중치 지우기 → 합치기. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 12KB) 코드 compress_classifier.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+- CPU로 2~5분쯤 걸려요. 그동안 화면에 아무것도 나오지 않아도 멈춘 게 아니에요.
+
+실행 방법
+
+압축을 풀고 examples/compress 폴더에서 실행해요.
+
+```
+pip install pandas scikit-learn torch transformers
+python -i compress_classifier.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -9560,6 +9923,21 @@ LLM의 성능은 모델 구조보다 무엇을 얼마나 깨끗하게, 어떤 �
 코드는 examples/pretrain_data/mix_tokenizer.py 하나예요. 받을 파일 없이 이 노트의 한국어 글과 파이썬 표준 라이브러리로 말뭉치를 만들어요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 231KB) 코드 mix_tokenizer.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/pretrain_data 폴더에서 실행해요.
+
+```
+pip install numpy scipy tokenizers
+python -i mix_tokenizer.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -9963,6 +10341,21 @@ _모델 > LLM 학습 데이터와 평가_  /  페이지: https://yiji-1015.githu
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (pick_benchmarks.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy scikit-learn scipy torch
+python -i pick_benchmarks.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 크기가 다른 모델, 에폭마다 체크포인트
@@ -10289,6 +10682,21 @@ _모델 > 생성 모델_  /  페이지: https://yiji-1015.github.io/sesac-notes/
 같은 점 데이터를 다섯 가지 방법으로 배우고, 같은 기준으로 비교해요. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 9KB) 코드 gen_points.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/gen 폴더에서 실행해요.
+
+```
+pip install pandas torch
+python -i gen_points.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -10714,6 +11122,21 @@ GNN은 노드마다 이웃의 값을 모아 자기 값을 고치기를 층마다
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (karate_gcn.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install networkx torch
+python -i karate_gcn.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 그래프를 Tensor로
@@ -11010,6 +11433,21 @@ _모델 > 강화학습 1/4쪽 | 다음:_  /  페이지: https://yiji-1015.github
 코드는 examples/rl/grid_world.py 하나예요. 환경도 코드가 직접 만들어서 받을 파일이 없어요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (grid_world.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy
+python -i grid_world.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -11428,6 +11866,23 @@ _모델 > 강화학습 2/4쪽 | 이전:_  /  페이지: https://yiji-1015.github
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (deep_rl.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+- CPU로 2~5분쯤 걸려요. 그동안 화면에 아무것도 나오지 않아도 멈춘 게 아니에요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy torch
+python -i deep_rl.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 막대 세우기 환경
@@ -11726,6 +12181,21 @@ _모델 > 강화학습 3/4쪽 | 이전:_  /  페이지: https://yiji-1015.github
 코드는 examples/rl/matrix_games.py 하나예요. 몇 초면 끝나요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (matrix_games.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy scipy
+python -i matrix_games.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -12082,6 +12552,21 @@ _모델 > 강화학습 4/4쪽 | 이전:_  /  페이지: https://yiji-1015.github
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (multi_agent.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy
+python -i multi_agent.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 각자 배우기 vs 함께 배우기: 오르막 게임
@@ -12319,6 +12804,21 @@ o1, DeepSeek-R1, Olmo 3 Think 같은 추론 모델(LRM)은 답하기 전에 긴 
 코드는 examples/reasoning_rl/verifiable_rl.py 하나예요. 모델이 작아서 CPU로 1분이면 돌아요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (verifiable_rl.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install torch
+python -i verifiable_rl.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -12629,6 +13129,21 @@ _모델 > 추천과 평생 학습_  /  페이지: https://yiji-1015.github.io/se
 코드는 examples/recsys/recommend.py 하나예요. CPU로 10초 남짓 걸려요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (recommend.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy torch
+python -i recommend.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -12994,6 +13509,21 @@ _모델 > 추천과 평생 학습_  /  페이지: https://yiji-1015.github.io/se
 코드는 examples/continual/remember_forget.py 하나예요. 데이터는 scikit-learn에 들어 있어서 받을 파일이 없어요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (remember_forget.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy scikit-learn torch
+python -i remember_forget.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -13380,6 +13910,21 @@ API는 저장하기 전에 입력 모양을 검사해서 422(입력 오류)로 �
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 2KB) 코드 main.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/api 폴더에서 실행해요.
+
+```
+pip install fastapi pydantic uvicorn
+uvicorn main:app --reload
+```
+
+서버가 켜지면 브라우저에서 http://127.0.0.1:8000/docs를 열어요.
+
 코드의 ① 부분
 
 #### ① 앱 만들기
@@ -13727,6 +14272,23 @@ DB가 파일보다 나은 점은 세 가지예요.
 결과는 모두 노트 전용 연습 DB를 새로 만들어 basics.py를 단계별로 실행한 값이에요. 실행이 끝나면 DB는 지웠어요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (basics.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+- PostgreSQL과 빈 연습용 DB가 있어야 해요. 접속 정보는 환경 변수 PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE로 넣어요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install "psycopg[binary]"
+python -i basics.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -14149,6 +14711,23 @@ refresh(k)가 저장된 행을 다시 읽어요. 그래서 바로 앞에 새 BEG
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (app.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+- PostgreSQL과 빈 연습용 DB가 있어야 해요. 접속 주소는 환경 변수 DATABASE_URL에 postgresql+psycopg://사용자:비밀번호@localhost:5432/DB이름 모양으로 넣어요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install fastapi "psycopg[binary]" pydantic sqlalchemy uvicorn
+uvicorn app:app --reload
+```
+
+서버가 켜지면 브라우저에서 http://127.0.0.1:8000/docs를 열어요.
+
 코드의 ① 부분
 
 #### ① DB에 연결하기
@@ -14499,6 +15078,21 @@ _백엔드 > 데이터베이스_  /  페이지: https://yiji-1015.github.io/sesa
 | (파일에서 사라짐) | 1 | 지우기 |
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 10KB) 코드 sync_quakes.py와 실행에 필요한 파일 3개가 들어 있어요.
+
+- PostgreSQL과 빈 연습용 DB가 있어야 해요. 접속 정보는 환경 변수 PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE로 넣어요.
+
+실행 방법
+
+압축을 풀고 examples/upsert 폴더에서 실행해요.
+
+```
+pip install "psycopg[binary]"
+python sync_quakes.py
+```
 
 코드의 ① 부분
 
@@ -14893,6 +15487,19 @@ L-0003,00123,고양이와 픽셀,,2026-12-05,2026-12-06,0
 파일마다 무엇으로 읽었고 어떤 모양이 나왔는지 한 줄씩 남겼어요. 다음 사람이 같은 파일을 같은 방법으로 다시 읽을 수 있어요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 5KB) 코드 read_formats.py와 실행에 필요한 파일 8개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/formats 폴더에서 실행해요.
+
+```
+pip install numpy pandas pillow
+python read_formats.py
+```
 
 코드의 ① 부분
 
@@ -15332,6 +15939,21 @@ coordinates는 [경도, 위도, 깊이(km)] 순서예요. GeoJSON이라는 형�
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 4KB) 코드 collect_api.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+- 실제 USGS 서버에 요청하니 인터넷이 필요해요. 키는 필요 없어요.
+
+실행 방법
+
+압축을 풀고 examples/api_collect 폴더에서 실행해요.
+
+```
+pip install pandas requests
+python collect_api.py
+```
+
 코드의 ① 부분
 
 #### ① 요청 보내고 JSON 읽기
@@ -15679,6 +16301,19 @@ _백엔드 > 데이터 수집_  /  페이지: https://yiji-1015.github.io/sesac-
 104번 공지는 쪽에 날짜가 없어서 None이에요. 빈 칸을 지어서 채우지 않고 없는 그대로 남겨요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 5KB) 코드 scrape.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/web_collect 폴더에서 실행해요.
+
+```
+pip install beautifulsoup4 requests
+python scrape.py
+```
 
 코드의 ① 부분
 
@@ -16046,6 +16681,18 @@ visits의 0은 "확인해 보니 0건", reviews의 None은 "몇 건인지 모름
 잘린 JSON은 예외를 잡아 failed로 적고, 다음 출처로 넘어갔어요. 한 출처의 실패가 전체를 멈추지 않아요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 4KB) 코드 collect_pipeline.py와 실행에 필요한 파일 4개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/pipeline 폴더에서 실행해요.
+
+```
+python collect_pipeline.py
+```
 
 코드의 ① 부분
 
@@ -16416,6 +17063,19 @@ Area가 '28,395'처럼 따옴표 안의 글자예요. 3행은 MajorAxisLength가
 | 남은 표 | 13,611행 → 13,540행 |
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 1.6MB) 코드 clean_beans.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/clean 폴더에서 실행해요.
+
+```
+pip install pandas
+python clean_beans.py
+```
 
 코드의 ① 부분
 
@@ -16796,6 +17456,19 @@ magType은 그 규모를 어떤 방법으로 쟀는지 알려 주는 코드예�
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 21KB) 코드 join_quakes.py와 실행에 필요한 파일 6개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/join 폴더에서 실행해요.
+
+```
+pip install pandas
+python join_quakes.py
+```
+
 코드의 ① 부분
 
 #### ① 쪽마다 받은 응답 잇기
@@ -17129,6 +17802,19 @@ sig는 USGS가 매긴 중요도 점수(0~1000 이상)예요. 규모, 느낀 사�
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 20KB) 코드 quake_features.py와 실행에 필요한 파일 5개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/features 폴더에서 실행해요.
+
+```
+pip install numpy pandas scikit-learn
+python quake_features.py
+```
+
 코드의 ① 부분
 
 #### ① 시각을 숫자로
@@ -17441,6 +18127,19 @@ _백엔드 > 데이터 전처리_  /  페이지: https://yiji-1015.github.io/ses
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 8KB) 코드 read_report.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/excel_report 폴더에서 실행해요.
+
+```
+pip install openpyxl pandas
+python read_report.py
+```
+
 코드의 ① 부분
 
 #### ① 그냥 읽어 보기
@@ -17725,6 +18424,21 @@ PDF는 글자를 종이 어디에 찍을지 적어 둔 파일이에요. "이 문
 | 표 (3쪽) | 12행 5열, 빈 칸 8개를 제자리에 |
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 8KB) 코드 read_layout.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+- PyMuPDF 2.0 이상이 필요해요. 1.26.7에서는 ⑤의 자동 표 찾기가 표를 하나도 못 찾아서 오류로 멈춰요.
+
+실행 방법
+
+압축을 풀고 examples/pdf_layout 폴더에서 실행해요.
+
+```
+pip install pandas "pymupdf>=2.0"
+python read_layout.py
+```
 
 코드의 ① 부분
 
@@ -18032,6 +18746,21 @@ LLM(대규모 언어 모델)에게 질문을 보내면 답이 글로 와요. 사
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 3KB) 코드 answer_check.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/llm 폴더에서 실행해요.
+
+```
+pip install pydantic
+python -i answer_check.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 근거 자료 고르기
@@ -18290,6 +19019,23 @@ LLM은 보통 내 컴퓨터가 아니라 회사의 서버에서 돌아가요. �
 이 페이지는 실제 OpenAI 서버에 요청을 보내지 않아요 (키와 비용 없음). SDK에 가짜 서버를 붙여서, SDK가 실제로 만드는 요청, 실제로 던지는 예외, 실제로 보내는 횟수를 관찰했어요. 응답 글과 토큰 수(입력 31, 출력 36)는 실제 호출 기록에서 가져온 값이에요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (client.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+- API 키가 있어야 하고, 실제로 호출하면 비용이 들어요. 환경 변수 OPENAI_API_KEY와 OPENAI_MODEL에 넣어요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install openai pydantic
+python -i client.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -18600,6 +19346,25 @@ Embedding은 글을 뜻이 담긴 숫자 목록(벡터)으로 바꾸는 거예�
 자료를 벡터로 바꿔 두고, 질문도 벡터로 바꿔 가까운 순으로 고르고, 필요하면 조건으로 먼저 거르고, 많아지면 DB와 인덱스에 맡겨요. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (embed_search.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+- PostgreSQL + pgvector와 빈 연습용 DB가 있어야 해요. 접속 정보는 환경 변수 PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE로 넣어요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy pgvector "psycopg[binary]" sentence-transformers
+python -i embed_search.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -18914,6 +19679,21 @@ UnicodeDecodeError는 "이 바이트를 UTF-8 규칙으로는 글자로 바꿀 �
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 120KB) 코드 read_docs.py와 실행에 필요한 파일 7개가 들어 있어요.
+
+- Tesseract 프로그램을 따로 설치해야 해요. 다른 위치에 설치했다면 코드의 tesseract_cmd 경로를 고쳐요.
+
+실행 방법
+
+압축을 풀고 examples/ingest 폴더에서 실행해요.
+
+```
+pip install beautifulsoup4 pillow pypdf pytesseract
+python read_docs.py
+```
+
 코드의 ① 부분
 
 #### ① 파일 목록과 원본 기록
@@ -19227,6 +20007,21 @@ file은 원래 파일 이름, where는 그 파일 안의 위치(PDF면 쪽 번�
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 4KB) 코드 chunk_docs.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+- 처음 실행할 때 multilingual-e5-small의 토크나이저(약 20MB)를 자동으로 내려받아요.
+
+실행 방법
+
+압축을 풀고 examples/ingest 폴더에서 실행해요.
+
+```
+pip install transformers
+python chunk_docs.py
+```
+
 코드의 ① 부분
 
 #### ① 제목으로 나누기
@@ -19491,6 +20286,23 @@ _백엔드 > 검색과 RAG_  /  페이지: https://yiji-1015.github.io/sesac-not
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 4KB) 코드 index_docs.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+- PostgreSQL + pgvector와 빈 연습용 DB가 있어야 해요. 접속 정보는 환경 변수 PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE로 넣어요.
+
+실행 방법
+
+압축을 풀고 examples/ingest 폴더에서 실행해요.
+
+```
+pip install pgvector "psycopg[binary]" sentence-transformers
+python index_docs.py
+```
+
 코드의 ① 부분
 
 #### ① 벡터 만들기
@@ -19724,6 +20536,23 @@ LangChain은 이 연결을 돕는 라이브러리예요. 같은 규칙에 질문
 한 질문이 답이 되기까지 일곱 단계예요. ①~⑥에서 부품을 하나씩 만들고, ⑦에서 서비스 함수 하나로 묶어요. 상자를 누르면 그 단계로 가요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 7KB) 코드 rag_service.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+실행 방법
+
+압축을 풀고 examples/rag 폴더에서 실행해요.
+
+```
+pip install langchain-core numpy pydantic sentence-transformers
+python -i rag_service.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -20169,6 +20998,19 @@ HTTP 상태는 요청을 어떻게 처리했는지, 업무 상태는 질문에 �
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (service.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install fastapi httpx langchain-core pydantic uvicorn
+python service.py
+```
+
 코드의 ① 부분
 
 #### ① 요청과 응답 계약 세우기
@@ -20460,6 +21302,25 @@ RAG는 질문과 관련된 글 조각을 찾아서 모델에게 주고, 그 조�
 처음과 끝을 보면, 질문 6개 중 정답이 모델에게 줄 3개 안에 든 질문이 3개에서 6개가 돼요. 대신 재정렬에 질문마다 약 46 ms(이 PC의 GPU)가 더 들고, 다시 쓰기에 LLM 호출이 하나 더 들어요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 9KB) 코드 search_fix.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+- 처음 실행할 때 리랭커 모델 bge-reranker-v2-m3(약 2.2GB)도 내려받아요. 코드가 GPU를 쓰도록 되어 있어서 NVIDIA GPU(CUDA)와 CUDA용 PyTorch가 있어야 끝까지 실행돼요.
+
+실행 방법
+
+압축을 풀고 examples/rag_rerank 폴더에서 실행해요.
+
+```
+pip install numpy sentence-transformers torch
+python -i search_fix.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -21011,6 +21872,25 @@ RAG는 두 단계라서 따로 재요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 11KB) 코드 evaluate.py와 실행에 필요한 파일 4개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+- 처음 실행할 때 리랭커 모델 bge-reranker-v2-m3(약 2.2GB)도 내려받아요. 코드가 GPU를 쓰도록 되어 있어서 NVIDIA GPU(CUDA)와 CUDA용 PyTorch가 있어야 끝까지 실행돼요.
+
+실행 방법
+
+압축을 풀고 examples/rag_eval 폴더에서 실행해요.
+
+```
+pip install numpy sentence-transformers torch
+python -i evaluate.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 정답 묶음 만들고 검사하기
@@ -21472,6 +22352,23 @@ LangChain 문서도 Agent를 "도구를 부르는 모델을 일이 끝날 때까
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 8KB) 코드 agent.py와 실행에 필요한 파일 2개가 들어 있어요.
+
+- 처음 실행할 때 Embedding 모델 multilingual-e5-small(약 470MB)을 자동으로 내려받아요.
+
+실행 방법
+
+압축을 풀고 examples/agent_tools 폴더에서 실행해요.
+
+```
+pip install langchain-core numpy pydantic sentence-transformers
+python -i agent.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 규정 검색을 도구로: 이름, 설명, 입력 모양, 결과
@@ -21767,6 +22664,19 @@ Agent에서는 모델이 도구를 요청하고 서버가 실행 범위, 호출 
 제목 검색 결과가 먼저 도착한 뒤에야 상세를 읽어요. 서버는 매번 도구의 입력과 결과를 확인하고, 필요한 기록이 모이면 업무 완료를 반환해요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (agent.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install langchain langchain-core pydantic
+python agent.py
+```
 
 코드의 ① 부분
 
@@ -22125,6 +23035,21 @@ Copy-Item .env.example .env
 브라우저에서 http://127.0.0.1:8015/docs를 열어요. 마지막 명령은 서버를 계속 실행하므로, 다른 명령은 두 번째 터미널에서 보내요. 서버 종료는 Ctrl+C예요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 10KB) 코드 service.py와 실행에 필요한 파일 6개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/service_flow 폴더에서 실행해요.
+
+```
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python service.py prepare
+python service.py serve
+```
 
 코드의 ① 부분
 
@@ -22655,6 +23580,21 @@ _백엔드 > 외전: 서비스를 완성하는 흐름_  /  페이지: https://yi
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 20KB) 코드 principles.py와 실행에 필요한 파일 64개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/principles 폴더에서 실행해요.
+
+```
+pip install httpx pydantic python-dotenv
+python -i principles.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 결과에 어떻게 얻었는지 적기
@@ -23021,6 +23961,23 @@ LLM이 만든 답이 좋은지 어떻게 알까요? 사람이 다 읽으면 정�
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
 
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (judge.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+- API 키가 있어야 하고, 실제로 호출하면 비용이 들어요. 환경 변수 ANTHROPIC_API_KEY에 넣어요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install anthropic pydantic scikit-learn
+python -i judge.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
+
 코드의 ① 부분
 
 #### ① 채점 기준과 점수 계약
@@ -23334,6 +24291,21 @@ LLM 채점이 비싸거나 흔들릴 때, 또는 LLM 채점이 맞는지 확인�
 코드는 examples/eval_refs/multi_ref.py 하나예요. 지표를 라이브러리 없이 직접 짜서, 합치는 방법을 바꿔 끼울 수 있게 했어요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 실습 파일 받기 (zip, 45KB) 코드 multi_ref.py와 실행에 필요한 파일 1개가 들어 있어요.
+
+실행 방법
+
+압축을 풀고 examples/eval_refs 폴더에서 실행해요.
+
+```
+pip install numpy
+python -i multi_ref.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 
@@ -23698,6 +24670,21 @@ _백엔드 > 성능과 하드웨어_  /  페이지: https://yiji-1015.github.io/
 코드는 examples/speed/simd_numpy.py 하나예요. 시간은 PC마다 달라서, 같은 PC 안에서의 몇 배 차이를 보세요. 아래 결과는 맨 아래 실행 환경의 PC에서 잰 거예요.
 
 ### 🔎 한 단계씩: 설명과 코드를 나란히
+
+💻 직접 실행해 보기
+
+⬇ 파이썬 파일 받기 (simd_numpy.py) 데이터 파일 없이 이 파일 하나로 실행돼요.
+
+실행 방법
+
+받은 파일이 있는 폴더에서 실행해요.
+
+```
+pip install numpy
+python -i simd_numpy.py
+```
+
+이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. -i를 붙이면 끝난 뒤 >>>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, exit()로 나와요.
 
 코드의 ① 부분
 

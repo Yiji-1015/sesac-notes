@@ -107,3 +107,9 @@ details.try .out th, details.try .out td:first-child { white-space: nowrap; }
 .idea { border-left: 4px solid var(--accent2); padding: 2px 0 2px 14px; margin: 4px 0 12px; }
 .idea p { margin: 6px 0; }
 .more { border-top: 1px dashed var(--line, #ccc); margin-top: 16px; padding-top: 4px; font-size: .95rem; }
+
+/* 직접 실행해 보기 상자 (도구: tools/downloads.py) */
+.run-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 18px; margin: 14px 0 22px; box-shadow: var(--shadow); }
+.run-box .kicker { margin-top: 2px; }
+.dl-btn { display: inline-block; background: var(--accent); color: var(--surface); font-weight: 700; border-radius: 999px; padding: 7px 16px; margin: 2px 8px 2px 0; }
+.dl-btn:hover, .dl-btn:focus-visible { filter: brightness(1.1); text-decoration: underline; }

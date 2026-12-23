@@ -31,6 +31,8 @@
       <h2 id="whole">🗺️ 통째로 한 번</h2>
       <p>한 질문이 답이 되기까지 일곱 단계예요. ①~⑥에서 부품을 하나씩 만들고, ⑦에서 서비스 함수 하나로 묶어요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>
       <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <!-- run --><div class="run-box" id="run"><p class="kicker">💻 직접 실행해 보기</p><p><a class="dl-btn" href="../../downloads/rag-service.zip" download>⬇ 실습 파일 받기 (zip, 7KB)</a> 코드 <code>rag_service.py</code>와 실행에 필요한 파일 1개가 들어 있어요.</p><ul><li>처음 실행할 때 Embedding 모델 <code>multilingual-e5-small</code>(약 470MB)을 자동으로 내려받아요.</li></ul><details><summary>실행 방법</summary><p>압축을 풀고 <code>examples/rag</code> 폴더에서 실행해요.</p><pre><code>pip install langchain-core numpy pydantic sentence-transformers
+python -i rag_service.py</code></pre><p>이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. <code>-i</code>를 붙이면 끝난 뒤 <code>&gt;&gt;&gt;</code>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, <code>exit()</code>로 나와요.</p></details></div><!-- /run -->
       <div class="scrolly">
         <div class="steps">
           <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① 질문과 가까운 조각 찾기</h3><p class="does">질문과 분류로 가까운 조각을 k개 찾아요. 결과 한 건에는 본문과 함께, 나중에 출처를 다시 찾아갈 정보를 담아요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p><b>RAG</b>(검색 증강 생성)는 오픈북 시험과 같아요. 모델이 외운 것만으로 답하지 않고, 먼저 관련 자료를 찾아 펼쳐 놓고 그걸 보며 답해요.</p><p>첫 일은 찾기예요. 질문과 뜻이 가까운 조각을 몇 개 가져와요. 이때 조각마다 "어느 문서의 어디"인지 함께 들고 와야, 나중에 답이 어디서 왔는지 보여 줄 수 있어요.</p></div><p class="kicker">이 쪽의 자료</p><p>예제의 검색 대상은 가상의 '가람 도서관' 안내문을 미리 나눠 둔 조각 12개예요(<code>examples/ingest/out/chunks.json</code>). 조각 한 건에는 파일 이름, 섹션 제목, 본문이 있고, 코드가 읽으면서 번호(id)와 파일별 분류를 붙여요. 이 쪽에 필요한 자료는 아래 표가 전부예요. 검색은 e5 모델로 실제로 하고, 답을 쓰는 모델 자리는 미리 정한 답을 돌려주는 함수예요. 그래서 키도 비용도 없이 돌아가고, 근거 고르기와 검사와 서비스의 동작은 실제 실행 값이에요.</p>
