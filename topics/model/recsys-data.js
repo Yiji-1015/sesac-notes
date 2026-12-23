@@ -915,5 +915,5 @@ window.PAGE = {
    "콜드 스타트"
   ]
  ],
- "env": "Python 3.13.5, NumPy 2.5.2, PyTorch 2.13.0+cpu (CPU 1스레드, seed 0)"
+ "env": "Python 3.13.16, NumPy 2.3.5, PyTorch 2.14.1+cu130 (CPU 1스레드, seed 0)"
 };

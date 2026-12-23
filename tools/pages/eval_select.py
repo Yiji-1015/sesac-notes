@@ -80,7 +80,7 @@ outs["s3"] = S.table("③ 신호 대 잡음비 (SNR)", ["평가", "지표", "신
                      [[b, mt, f"{v[0]:.4f}", f"{v[1]:.4f}", f"{v[2]:.1f}"] for (b, mt), v in st.items()],
                      [f"신호는 여섯 모델의 마지막 점수가 가장 높은 것과 낮은 것이 얼마나 벌어지나, 잡음은 한 모델의 마지막 체크포인트 {LAST}개가 얼마나 흔들리나(표준편차)예요. 신호가 잡음보다 훨씬 커야 \"이 모델이 낫다\"를 믿을 수 있어요.",
                       f"같은 평가라도 손실로 재면 SNR이 커요(작은 평가 {st[(SMALL, '정답률')][2]:.1f} → {st[(SMALL, '-손실 (비트)')][2]:.1f}). 정답률은 경계에 걸친 몇 문제가 맞았다 틀렸다 하며 뛰는데, 손실은 확신이 조금씩 바뀌는 걸 그대로 보여 줘요.",
-                      f"쉬운 평가의 정답률은 SNR이 {st[(EASY, '정답률')][2]:.1f}예요. 모델끼리 차이가 잡음보다 작아서 순서를 정할 수 없어요. 강연에서 말한 \"너무 쉬운 평가(천장)\"와 같은 문제예요."])
+                      f"쉬운 평가의 정답률은 SNR이 {st[(EASY, '정답률')][2]:.1f}{K.josa(f"{st[(EASY, '정답률')][2]:.1f}", '이에요', '예요')}. 모델끼리 차이가 잡음보다 작아서 순서를 정할 수 없어요. 이렇게 모두가 거의 다 맞혀서 차이가 안 보이는 걸 <b>천장</b>에 닿았다고 해요."])
 fig, ax = plt.subplots(figsize=(8.4, 3.4))
 lab = [f"{b.split(' (')[0]}\n{mt}" for b, mt in st]
 colsnr = [C["purple"] if mt == "정답률" else C["blue"] for _, mt in st]
@@ -108,7 +108,7 @@ ag = ns["agree"]
 S.claim(ag[(HARD, "-손실 (비트)")][10] < 0 and ag[(SMALL, "-손실 (비트)")][10] > ag[(SMALL, "정답률")][10], "⑤ 어려운 평가 손실은 순서가 거꾸로, 작은 평가는 손실이 정답률보다 잘 맞힘")
 outs["s5"] = S.table("⑤ 에폭 2, 5, 10에서 잰 모델 순서가 끝의 순서와 얼마나 같나 (Spearman, 1이면 같음)", ["평가", "지표", "에폭 2", "에폭 5", "에폭 10"],
                      [[b, mt, *[f"{v[e]:.2f}" for e in (2, 5, 10)]] for (b, mt), v in ag.items()],
-                     ["끝의 순서는 \"큰 평가의 손실, 마지막 10개 평균\"으로 정했어요. 학습 초반의 평가로 \"이 설정이 낫다\"를 일찍 정할 수 있는지 보는 거예요(강연의 스케일링 분석).",
+                     ["끝의 순서는 \"큰 평가의 손실, 마지막 10개 평균\"으로 정했어요. 학습 초반의 평가로 \"이 설정이 낫다\"를 일찍 정할 수 있는지 보는 거예요(스케일링 분석).",
                       f"아직 너무 어려운 평가의 손실은 SNR이 {st[(HARD, '-손실 (비트)')][2]:.1f}로 높았는데, 순서는 에폭 10에서 {ag[(HARD, '-손실 (비트)')][10]:.2f}로 거꾸로예요. 큰 모델일수록 모르는 문제에도 더 확신해서 틀리기 때문이에요. 신호가 크다고 우리가 원하는 신호인 건 아니에요. 그래서 능력이 아직 생기지 않은 평가(창발 전)는 그 능력이 나타나는 규모까지 빼 둬요.",
                       f"작은 평가는 정답률로 재면 에폭 10에 {ag[(SMALL, '정답률')][10]:.2f}, 손실로 재면 {ag[(SMALL, '-손실 (비트)')][10]:.2f}예요. 문제가 적을 때는 연속 지표가 특히 도움이 돼요."])
 
@@ -187,7 +187,7 @@ K.build(ROOT / "topics" / "model" / "eval-select.html", title="학습 중에 무
         one_line="학습 중 평가는 <b>모델끼리 차이(신호)</b>가 <b>체크포인트끼리 흔들림(잡음)</b>보다 훨씬 커야 믿을 수 있어요. 문제가 적거나 너무 쉬운 평가는 신호가 잡음에 묻히고, <b>정답률보다 손실</b>이 더 매끄러워요. 아직 너무 어려운 평가는 신호가 커 보여도 <b>순서가 거꾸로</b>일 수 있어요.",
         why=why, whole=whole, steps=steps, code_file="examples/eval_select/pick_benchmarks.py", practice=practice, libs=libs,
         libs_note="<code>train_with_checkpoints</code>, <code>score</code>, <code>curve</code>, <code>snr</code>, <code>sample_noise</code>, <code>early_agreement</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"pretrain-data.html\">LLM의 학습 데이터 만들기</a>", "같은 강연의 데이터 쪽"), ("<a href=\"ml-learning-theory.html\">학습 이론</a>", "몇 건이면 믿을 수 있나"), ("<a href=\"../backend/llm-judge.html\">LLM으로 답 채점하기</a>", "채점 자체의 흔들림")],
+        next_rows=[("<a href=\"pretrain-data.html\">LLM의 학습 데이터 만들기</a>", "Olmo 3의 데이터 이야기"), ("<a href=\"ml-learning-theory.html\">학습 이론</a>", "몇 건이면 믿을 수 있나"), ("<a href=\"../backend/llm-judge.html\">LLM으로 답 채점하기</a>", "채점 자체의 흔들림")],
         sources=["다루는 범위: 부트캠프에서 따로 다루지 않은 주제예요",
                  "함께 정리한 자료: Upstage 10Talks Lecture 04 \"Technical Choices and Strategy: Lessons from Olmo 3\" 1부(검증 손실을 넘는 평가, 모든 평가를 쓰지 않는 이유: 시간, 잡음, 천장, 창발, 평가 군집과 macro 평균, 스케일링 분석과 바이트당 비트, 신호 대 잡음 분석, OlmoBaseEval). 실험은 이 노트용으로 새로 짰어요",
                  "결과 값과 그림: <code>tools/pages/eval_select.py</code>가 <code>examples/eval_select/pick_benchmarks.py</code>를 단계별로 실제 실행한 결과 (seed 0)"])

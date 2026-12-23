@@ -89,12 +89,16 @@ def fine_tune(train_layers, epochs=6, lr=5e-5, head_lr=1e-3):   # train_layers: 
             opt.step()
         clf.eval()
         with torch.no_grad():
-            test_pred = clf(encode(part["test"]["text"].tolist())).argmax(1).numpy()
-        log.append({"epoch": epoch + 1, "train_loss": loss.item(), "test_f1": macro_f1(y["test"], test_pred)})
+            valid_pred = clf(encode(part["valid"]["text"].tolist())).argmax(1).numpy()
+        log.append({"epoch": epoch + 1, "train_loss": loss.item(), "valid_f1": macro_f1(y["valid"], valid_pred)})
     return clf, log
 
 tuned_all, log_all = fine_tune(train_layers=12)
 tuned_top, log_top = fine_tune(train_layers=4)
+valid_f1 = {"e5 고정": macro_f1(y["valid"], frozen.predict(vec["valid"])),   # 어느 모델을 쓸지는 valid로 고르고
+            "12층 전부": log_all[-1]["valid_f1"], "위쪽 4층": log_top[-1]["valid_f1"]}
+with torch.no_grad():                                            # test는 고르는 데 쓰지 않고 결과만 재기
+    test_all, test_top = [macro_f1(y["test"], m(encode(part["test"]["text"].tolist())).argmax(1).numpy()) for m in (tuned_all, tuned_top)]
 
 # ⑥ 오류 분석: 무엇을 무엇으로 틀렸나
 with torch.no_grad():

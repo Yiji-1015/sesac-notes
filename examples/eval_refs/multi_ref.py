@@ -88,12 +88,14 @@ def ref_counts(ref, N=4, unit="char"):
 def single_bleu(hyp, ref, unit="char"):
     return bleu(hyp, ref_counts(ref, unit=unit), len(ref) if unit == "char" else len(ref.split()), unit=unit)
 
-toy_refs = ["the cat is on the mat", "a cat sits on the mat"]        # 강연의 예: 정답 둘, 답 하나 (단어 1-gram)
+toy_refs = ["the cat is on the mat", "a cat sits on the mat"]        # 작은 예: 정답 둘, 답 하나 (단어 1-gram)
 toy_hyp = "the cat the cat on the mat"
 toy_h = ngrams(toy_hyp, 1, "word")
 toy_each = [clipped(toy_h, ngrams(r, 1, "word")) for r in toy_refs]
 toy_merged = clipped(toy_h, sum((ngrams(r, 1, "word") for r in toy_refs), Counter()))
-toy = {"가장 좋은 정답 하나": max(toy_each), "정답마다 평균": float(np.mean(toy_each)), "정답을 합친 횟수": toy_merged, "답의 단어 수": sum(toy_h.values())}
+toy_original = clipped(toy_h, ngrams(toy_refs[0], 1, "word") | ngrams(toy_refs[1], 1, "word"))   # 원래 BLEU: 조각마다 정답들 중 큰 횟수까지
+toy = {"가장 좋은 정답 하나": max(toy_each), "정답마다 평균": float(np.mean(toy_each)), "정답을 합친 횟수": toy_merged,
+       "원래 BLEU (조각마다 가장 큰 횟수)": toy_original, "답의 단어 수": sum(toy_h.values())}
 
 # ③ 정답 하나로만 재면
 one_ref = {name: float(np.mean([single_bleu(h, it["refs"][0]) for h, it in zip(hyps, items)])) for name, (hyps, _) in systems.items()}

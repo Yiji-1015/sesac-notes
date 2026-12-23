@@ -341,11 +341,11 @@ window.PAGE = {
    "s": 5
   },
   {
-   "t": "            test_pred = clf(encode(part[\"test\"][\"text\"].tolist())).argmax(1).numpy()",
+   "t": "            valid_pred = clf(encode(part[\"valid\"][\"text\"].tolist())).argmax(1).numpy()",
    "s": 5
   },
   {
-   "t": "        log.append({\"epoch\": epoch + 1, \"train_loss\": loss.item(), \"test_f1\": macro_f1(y[\"test\"], test_pred)})",
+   "t": "        log.append({\"epoch\": epoch + 1, \"train_loss\": loss.item(), \"valid_f1\": macro_f1(y[\"valid\"], valid_pred)})",
    "s": 5
   },
   {
@@ -362,6 +362,22 @@ window.PAGE = {
   },
   {
    "t": "tuned_top, log_top = fine_tune(train_layers=4)",
+   "s": 5
+  },
+  {
+   "t": "valid_f1 = {\"e5 고정\": macro_f1(y[\"valid\"], frozen.predict(vec[\"valid\"])),  # 어느 모델을 쓸지는 valid로 고르고",
+   "s": 5
+  },
+  {
+   "t": "            \"12층 전부\": log_all[-1][\"valid_f1\"], \"위쪽 4층\": log_top[-1][\"valid_f1\"]}",
+   "s": 5
+  },
+  {
+   "t": "with torch.no_grad():  # test는 고르는 데 쓰지 않고 결과만 재기",
+   "s": 5
+  },
+  {
+   "t": "    test_all, test_top = [macro_f1(y[\"test\"], m(encode(part[\"test\"][\"text\"].tolist())).argmax(1).numpy()) for m in (tuned_all, tuned_top)]",
    "s": 5
   },
   {
@@ -744,62 +760,71 @@ window.PAGE = {
    ]
   },
   "s5": {
-   "title": "⑤ 미세조정 두 가지 (epoch마다 마지막 묶음의 train 손실, test macro F1)",
+   "title": "⑤ 미세조정 두 가지 (epoch마다 마지막 묶음의 train 손실, valid macro F1)",
    "cols": [
     "epoch",
     "12층 전부: train 손실",
-    "12층 전부: test F1",
+    "12층 전부: valid F1",
     "위쪽 4층: train 손실",
-    "위쪽 4층: test F1"
+    "위쪽 4층: valid F1"
    ],
    "rows": [
     [
      1,
      "0.587",
-     "0.736",
+     "0.822",
      "0.777",
-     "<b>0.374</b>"
+     "<b>0.401</b>"
     ],
     [
      2,
      "0.111",
-     "0.737",
+     "0.822",
      "0.372",
-     "<b>0.906</b>"
+     "<b>0.915</b>"
     ],
     [
      3,
      "0.039",
-     "0.737",
+     "0.822",
      "0.125",
-     "<b>0.915</b>"
+     "<b>0.822</b>"
     ],
     [
      4,
      "0.028",
-     "0.737",
+     "0.822",
      "0.147",
      "<b>0.915</b>"
     ],
     [
      5,
      "0.014",
-     "0.737",
+     "0.822",
      "0.026",
-     "<b>0.933</b>"
+     "<b>0.822</b>"
     ],
     [
      6,
      "0.005",
-     "0.737",
+     "0.822",
      "0.008",
+     "<b>0.983</b>"
+    ],
+    [
+     "<b>다 고른 뒤 test F1</b>",
+     "",
+     "0.737",
+     "",
      "<b>0.915</b>"
     ]
    ],
    "notes": [
     "고치는 가중치: 12층 전부 21,294,723개, 위쪽 4층 7,099,011개 (e5 몸통 전체는 117,653,760개. 대부분은 25만 어휘의 Embedding 표라서 두 경우 모두 고정했어요).",
-    "12층을 다 고치면 첫 epoch부터 test F1이 0.74 근처에 멈춰요. train 손실은 0.005까지 내려가는데요. train 190개는 종류마다 문장 틀 10개뿐이라, 모델 전체가 그 말투를 외워 버렸어요(과적합).",
-    "아래쪽 8층은 그대로 두고 위쪽 4층과 분류 층만 고치면, 미리 배운 일반적인 언어 지식은 지키면서 이 과제에 맞게 다듬어져요. 마지막 epoch에서 0.915, 가장 높을 때 0.933이에요. 데이터가 적을수록 적게 고치는 게 안전해요."
+    "12층을 다 고치면 첫 epoch부터 valid F1이 0.82 근처에 멈춰요. train 손실은 0.005까지 내려가는데요. train 190개는 종류마다 문장 틀 10개뿐이라, 모델 전체가 그 말투를 외워 버렸어요(과적합).",
+    "아래쪽 8층은 그대로 두고 위쪽 4층과 분류 층만 고치면, 미리 배운 일반적인 언어 지식은 지키면서 이 과제에 맞게 다듬어져요. 데이터가 적을수록 적게 고치는 게 안전해요.",
+    "<b>어느 모델을 쓸지는 valid로 골라요.</b> 마지막 epoch의 valid F1은 위쪽 4층 0.983, e5 고정(④) 0.861, 12층 전부 0.822라서 위쪽 4층을 골랐어요. test는 고르는 데 쓰지 않고 결과를 볼 때만 재요. test 점수를 보고 고르면 그 점수는 처음 보는 데이터의 점수가 아니게 돼요.",
+    "valid가 60문장뿐이라 위쪽 4층의 점수는 epoch마다 0.82~0.98로 출렁여요(2번째 epoch부터). 작은 차이로 epoch을 고르지 않고 마지막 epoch을 그대로 썼어요."
    ]
   },
   "f_ft": {
@@ -1012,5 +1037,5 @@ window.PAGE = {
    "흔들림 감소"
   ]
  ],
- "env": "Python 3.13.5, PyTorch 2.13.0+cpu, transformers 5.15.0, scikit-learn 1.9.0, intfloat/multilingual-e5-small, CPU"
+ "env": "Python 3.13.16, PyTorch 2.14.1+cu130, transformers 5.22.2, scikit-learn 1.8.0, intfloat/multilingual-e5-small, CPU"
 };

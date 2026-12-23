@@ -61,8 +61,7 @@ def chart(title, path, cap, notes):
 
 outs = {}
 la, lt = ns["log_all"], ns["log_top"]
-best_f1 = lt[-1]["test_f1"]
-peak = max(r["test_f1"] for r in lt)   # 위쪽 4층 미세조정이 가장 높았을 때
+best_f1, all_f1, vf = ns["test_top"], ns["test_all"], ns["valid_f1"]
 # ---------------- 왜
 tr = part["train"]
 same_topic = [tr[(tr["label"] == lab) & tr["text"].str.contains("결제")].iloc[0] for lab in LABELS]
@@ -72,10 +71,10 @@ outs["data"] = S.table("issues.csv에서 몇 줄 (위: train, 아래: test)", ["
                        [[r["split"], E(r["text"]), f"<b>{r['label']}</b>"] for r in same_topic + new_tpl],
                        ["위 세 줄은 모두 \"결제\" 이야기인데 종류가 달라요. 어떤 단어가 나왔는지가 아니라 <b>무엇을 원하는 말인지</b>를 봐야 해요.",
                         "아래 세 줄은 test에서 가져왔어요. test와 valid에는 train에 없던 말투(문장 틀)만 넣었어요. 실제 문의도 사람마다 쓰는 말투가 다르니까요."])
-S.claim(ns["nb_f1"] < ns["frozen_f1"] < best_f1 and la[-1]["test_f1"] < ns["frozen_f1"], "왜: 단어 세기 < e5 고정 < 위쪽만 미세조정, 전체 미세조정은 고정보다 낮다")
+S.claim(ns["nb_f1"] < ns["frozen_f1"] < best_f1 and all_f1 < ns["frozen_f1"], "왜: 단어 세기 < e5 고정 < 위쪽만 미세조정, 전체 미세조정은 고정보다 낮다")
 outs["why"] = S.table("같은 train 190개, 같은 test 120개로 비교 (macro F1)", ["방법", "test macro F1", "단계"],
                       [["단어를 세는 모델 (TF-IDF + Naive Bayes)", f"<span class=\"bad\">{f3(ns['nb_f1'])}</span>", "②"], ["e5를 고정하고 벡터 위에 로지스틱 회귀", f3(ns["frozen_f1"]), "③④"],
-                       ["e5 12층 전체를 미세조정", f"<span class=\"bad\">{f3(la[-1]['test_f1'])}</span>", "⑤"], ["e5 위쪽 4층만 미세조정", f"<b>{f3(best_f1)}</b>", "⑤"]],
+                       ["e5 12층 전체를 미세조정", f"<span class=\"bad\">{f3(all_f1)}</span>", "⑤"], ["e5 위쪽 4층만 미세조정", f"<b>{f3(best_f1)}</b>", "⑤"]],
                       [f"단어를 세는 방법은 test에서 처음 보는 단어가 많아서 무너져요. 미리 학습된 e5의 벡터를 쓰면 처음 보는 말투도 뜻이 비슷하면 가깝게 놓여서 {f3(ns['frozen_f1'])}까지 올라가요.",
                        "그런데 e5를 통째로 더 학습시키면(미세조정) 오히려 떨어지고, 위쪽 몇 층만 고치면 가장 좋아요. 이 쪽은 이 차이가 왜 생기는지, 라벨이 더 적으면 어떻게 하는지를 다뤄요."])
 
@@ -135,21 +134,25 @@ outs["s4"] = S.box("④ e5 고정 + 로지스틱 회귀", [(f"test macro F1 → 
 tp = lambda m: sum(p.numel() for p in m.parameters() if p.requires_grad)  # noqa: E731
 n_all, n_top = tp(ns["tuned_all"]), tp(ns["tuned_top"])
 n_body = sum(p.numel() for p in ns["tuned_all"].body.parameters())
-S.claim(max(r["test_f1"] for r in la) - min(r["test_f1"] for r in la) < 0.02, "⑤ 12층 전부는 첫 epoch부터 test F1이 거의 그대로")
-S.claim(la[-1]["train_loss"] < 0.05 and max(r["test_f1"] for r in la) < ns["frozen_f1"] and best_f1 > ns["frozen_f1"], "⑤ 전체 미세조정은 train 손실이 0 가까이 가도 test가 고정보다 낮고, 위쪽 4층은 고정보다 높다")
-outs["s5"] = S.table("⑤ 미세조정 두 가지 (epoch마다 마지막 묶음의 train 손실, test macro F1)", ["epoch", "12층 전부: train 손실", "12층 전부: test F1", "위쪽 4층: train 손실", "위쪽 4층: test F1"],
-                     [[a_["epoch"], f3(a_["train_loss"]), f3(a_["test_f1"]), f3(b_["train_loss"]), f"<b>{f3(b_['test_f1'])}</b>"] for a_, b_ in zip(la, lt)],
+S.claim(max(r["valid_f1"] for r in la) - min(r["valid_f1"] for r in la) < 0.02, "⑤ 12층 전부는 첫 epoch부터 valid F1이 거의 그대로")
+S.claim(max(vf, key=vf.get) == "위쪽 4층" and vf["12층 전부"] < vf["e5 고정"], "⑤ valid로 고르면 위쪽 4층, 12층 전부는 고정보다 낮다")
+S.claim(la[-1]["train_loss"] < 0.05 and all_f1 < ns["frozen_f1"] and best_f1 > ns["frozen_f1"], "⑤ 전체 미세조정은 train 손실이 0 가까이 가도 test가 고정보다 낮고, 위쪽 4층은 고정보다 높다")
+outs["s5"] = S.table("⑤ 미세조정 두 가지 (epoch마다 마지막 묶음의 train 손실, valid macro F1)", ["epoch", "12층 전부: train 손실", "12층 전부: valid F1", "위쪽 4층: train 손실", "위쪽 4층: valid F1"],
+                     [[a_["epoch"], f3(a_["train_loss"]), f3(a_["valid_f1"]), f3(b_["train_loss"]), f"<b>{f3(b_['valid_f1'])}</b>"] for a_, b_ in zip(la, lt)]
+                     + [["<b>다 고른 뒤 test F1</b>", "", f3(all_f1), "", f"<b>{f3(best_f1)}</b>"]],
                      [f"고치는 가중치: 12층 전부 {n_all:,}개, 위쪽 4층 {n_top:,}개 (e5 몸통 전체는 {n_body:,}개. 대부분은 25만 어휘의 Embedding 표라서 두 경우 모두 고정했어요).",
-                      f"12층을 다 고치면 첫 epoch부터 test F1이 {la[0]['test_f1']:.2f} 근처에 멈춰요. train 손실은 {la[-1]['train_loss']:.3f}까지 내려가는데요. train 190개는 종류마다 문장 틀 10개뿐이라, 모델 전체가 그 말투를 외워 버렸어요(과적합).",
-                      f"아래쪽 8층은 그대로 두고 위쪽 4층과 분류 층만 고치면, 미리 배운 일반적인 언어 지식은 지키면서 이 과제에 맞게 다듬어져요. 마지막 epoch에서 {best_f1:.3f}, 가장 높을 때 {peak:.3f}{J(f'{peak:.3f}', '이에요', '예요')}. 데이터가 적을수록 적게 고치는 게 안전해요."])
+                      f"12층을 다 고치면 첫 epoch부터 valid F1이 {la[0]['valid_f1']:.2f} 근처에 멈춰요. train 손실은 {la[-1]['train_loss']:.3f}까지 내려가는데요. train 190개는 종류마다 문장 틀 10개뿐이라, 모델 전체가 그 말투를 외워 버렸어요(과적합).",
+                      f"아래쪽 8층은 그대로 두고 위쪽 4층과 분류 층만 고치면, 미리 배운 일반적인 언어 지식은 지키면서 이 과제에 맞게 다듬어져요. 데이터가 적을수록 적게 고치는 게 안전해요.",
+                      f"<b>어느 모델을 쓸지는 valid로 골라요.</b> 마지막 epoch의 valid F1은 위쪽 4층 {vf['위쪽 4층']:.3f}, e5 고정(④) {vf['e5 고정']:.3f}, 12층 전부 {vf['12층 전부']:.3f}라서 위쪽 4층을 골랐어요. test는 고르는 데 쓰지 않고 결과를 볼 때만 재요. test 점수를 보고 고르면 그 점수는 처음 보는 데이터의 점수가 아니게 돼요.",
+                      f"valid가 60문장뿐이라 위쪽 4층의 점수는 epoch마다 {min(r['valid_f1'] for r in lt[1:]):.2f}~{max(r['valid_f1'] for r in lt[1:]):.2f}로 출렁여요(2번째 epoch부터). 작은 차이로 epoch을 고르지 않고 마지막 epoch을 그대로 썼어요."])
 fig, (a, b) = plt.subplots(1, 2, figsize=(11, 3.7))
 ep = [r["epoch"] for r in la]
 for lg, nm, col in ((la, "12층 전부", C["pink"]), (lt, "위쪽 4층", C["purple"])):
     a.plot(ep, [r["train_loss"] for r in lg], marker="o", color=col, lw=2, label=nm)
-    b.plot(ep, [r["test_f1"] for r in lg], marker="o", color=col, lw=2, label=nm)
-b.axhline(ns["frozen_f1"], color=C["gray"], ls="--", lw=1.2, label="④ e5 고정")
+    b.plot(ep, [r["valid_f1"] for r in lg], marker="o", color=col, lw=2, label=nm)
+b.axhline(vf["e5 고정"], color=C["gray"], ls="--", lw=1.2, label="④ e5 고정")
 a.set(xlabel="epoch", ylabel="train 손실 (마지막 묶음)", title="train에서는 둘 다 잘 배워요")
-b.set(xlabel="epoch", ylabel="test macro F1", title="처음 보는 말투에서는 갈려요", ylim=(0.3, 1.0))
+b.set(xlabel="epoch", ylabel="valid macro F1", title="처음 보는 말투에서는 갈려요", ylim=(0.3, 1.0))
 a.legend(fontsize=9)
 b.legend(fontsize=9, loc="lower right")
 outs["f_ft"] = chart("미세조정 두 가지의 학습 기록", fig_save(fig, "finetune_curves"), "", ["왼쪽만 보면 12층 전부가 더 잘 배우는 것 같지만, 오른쪽의 처음 보는 말투에서는 회색 점선(고정)보다도 낮아요. 학습이 잘 되는지는 train이 아니라 처음 보는 데이터로 봐요."])
@@ -205,7 +208,7 @@ outs["s8"] = S.table("⑧ 종류마다 라벨 8개 + 라벨 없는 문장 410개
                       "다만 이 라벨 없는 문장들은 train과 같은 말투뿐이라, ⑥에서 본 \"질문 꼴 기능 요청\" 같은 처음 보는 말투의 약점은 그대로예요. 새 말투를 배우려면 라벨 없는 문장에도 그런 말투가 들어 있어야 해요."])
 
 flow = [[1, "데이터", "190 / 60 / 120", "test는 새 말투"], [2, "단어 세기", "TF-IDF, Naive Bayes", f"F1 {ns['nb_f1']:.2f}"], [3, "문장 벡터", "e5 평균 풀링", "모르는 토큰 0"], [4, "고정 + 분류기", "로지스틱", f"F1 {ns['frozen_f1']:.2f}"],
-        [5, "미세조정", "12층 vs 위쪽 4층", f"F1 {la[-1]['test_f1']:.2f} vs {best_f1:.2f}"], [6, "오류 분석", "혼동 행렬", "질문 꼴 요청"], [7, "라벨이 적으면", "n개씩, 설명문", "벡터가 이김"], [8, "라벨 없는 문장", "가짜 라벨", "흔들림 감소"]]
+        [5, "미세조정", "12층 vs 위쪽 4층", f"F1 {all_f1:.2f} vs {best_f1:.2f}"], [6, "오류 분석", "혼동 행렬", "질문 꼴 요청"], [7, "라벨이 적으면", "n개씩, 설명문", "벡터가 이김"], [8, "라벨 없는 문장", "가짜 라벨", "흔들림 감소"]]
 S.save(ROOT / "topics" / "model" / "text-classification-data.js", {"code": code, "names": S.names(code), "range": [1, 8], "outs": outs, "flow": flow, "env": ENV})
 
 why = f"""<p>서비스에 문의가 하루 수백 건 들어온다고 해 봐요. 버그는 개발팀, 기능 요청은 기획팀, 질문은 고객 지원팀이 봐야 해요. 사람이 하나씩 읽고 나누기에는 많아서, 글을 읽고 종류를 붙이는 모델을 만들어요. 이런 일을 <b>문장 분류</b>라고 해요. 스팸 거르기, 감정 분석, 의도 파악이 모두 같은 틀이에요.</p>
@@ -251,7 +254,7 @@ steps = [
            + K.code_table([("class Classifier(torch.nn.Module)", "e5 몸통(<code>self.body</code>) + 384 → 3 분류 층(<code>self.head</code>)"), ("clf.body.requires_grad_(False)", "몸통 전체를 고정 (Embedding 표 포함)"),
                            ("clf.body.encoder.layer[12 - train_layers:]", "위에서부터 train_layers개 층"), ("torch.optim.AdamW([{...}, {...}])", "몸통과 분류 층에 다른 학습률. AdamW는 가중치 감쇠를 따로 처리하는 Adam"),
                            ("torch.randperm(len(X)).split(16)", "순서를 섞어 16개씩 묶기"), ("F.cross_entropy(logits, Y[idx])", "세 종류의 점수와 정답으로 손실")]), "s5"),
-    K.step(6, "오류 분석: 무엇을 무엇으로 틀렸나", "가장 좋은 모델(위쪽 4층)의 test 예측으로 혼동 행렬을 만들고, 틀린 문장과 문장 틀별 정답률을 봐요.",K.idea("정답률 하나로는 무엇이 부족한지 몰라요. 어떤 종류를 어떤 종류로 헷갈렸는지 봐야 고칠 곳이 보여요.", "<b>혼동 행렬</b>은 정답 종류를 줄에, 예측 종류를 칸에 놓고 개수를 세는 표예요. 대각선 밖의 큰 숫자가 자주 헷갈리는 짝이에요. 틀린 문장을 직접 읽어 보면 왜 헷갈렸는지도 보여요.")
+    K.step(6, "오류 분석: 무엇을 무엇으로 틀렸나", "valid로 고른 모델(위쪽 4층)의 test 예측으로 혼동 행렬을 만들고, 틀린 문장과 문장 틀별 정답률을 봐요.",K.idea("정답률 하나로는 무엇이 부족한지 몰라요. 어떤 종류를 어떤 종류로 헷갈렸는지 봐야 고칠 곳이 보여요.", "<b>혼동 행렬</b>은 정답 종류를 줄에, 예측 종류를 칸에 놓고 개수를 세는 표예요. 대각선 밖의 큰 숫자가 자주 헷갈리는 짝이에요. 틀린 문장을 직접 읽어 보면 왜 헷갈렸는지도 보여요.")
            + 
            "<p><b>왜 점수 하나로 끝내지 않나?</b> F1 0.9라도 틀린 10%가 고르게 퍼져 있는지, 한 가지 이유로 몰려 있는지에 따라 할 일이 달라요. 몰려 있으면 그 원인 하나만 고치면 되고, 그게 데이터의 어떤 빈틈을 알려 주기도 해요.</p>"
            + K.result("s6")
