@@ -226,7 +226,7 @@ K.build(ROOT / "topics" / "model" / "rl-games.html", title="게임과 균형", h
         one_line="상대가 있으면 \"가장 좋은 정책\" 대신 <b>균형</b>을 찾아요. 아무도 혼자 바꿀 이유가 없는 <b>내시 균형</b>, 제로섬의 <b>미니맥스</b>, 신호로 함께 정하는 <b>상관 균형</b>이 있고, 반복하며 배우는 방법(가상 플레이, 후회 매칭, WoLF)이 그 균형에 다가가요.",
         why=why, whole=whole, steps=steps, code_file="examples/rl/matrix_games.py", practice=practice, libs=libs,
         libs_note="<code>pure_nash</code>, <code>mixed_2x2</code>, <code>minimax</code>, <code>correlated</code>, <code>fictitious_play</code>, <code>regret_matching</code>, <code>gradient_play</code>, <code>match</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"rl-multiagent.html\">다중 에이전트 강화학습</a>", "상태가 있는 게임에서 여럿이 배우기"), ("<a href=\"ml-svm-lda-pca.html\">SVM, 판별분석, 차원 축소</a> ⑬", "AdaBoost와 미니맥스 정리"),
+        next_rows=[("<a href=\"rl-multiagent.html\">다중 에이전트 강화학습</a>", "상태가 있는 게임에서 여럿이 배우기"), ("<a href=\"ml-svm.html#s10\">SVM, 커널, AdaBoost</a> ⑩", "AdaBoost와 미니맥스 정리"),
                    ("<a href=\"ml-learning-theory.html\">학습 이론</a>", "선형 계획, 보장")],
         sources=["다루는 범위: 강화학습을 여러 에이전트로 넓히기 위한 게임 이론 기초. 수업에서 따로 다루지 않았어요",
                  "함께 정리한 자료: Albrecht, Christianos, Schäfer, <i>Multi-Agent Reinforcement Learning</i> 3장(정규형 게임, 반복 게임, 맞대응, 확률적 게임, POSG, 공통 보상과 제로섬과 일반합), 4장(최적 응답, 미니맥스와 선형 계획, 내시 균형, ε-내시, 상관 균형과 거친 상관 균형, 균형의 한계, 파레토 최적, 사회 후생과 공정성, 후회 없음, 포크 정리), 6장(가상 플레이, IGA, WoLF, 후회 매칭). 게임의 보상 숫자 일부(치킨, 죄수의 딜레마)는 책의 예를 따랐고, 계산과 그림은 이 노트용으로 새로 했어요",

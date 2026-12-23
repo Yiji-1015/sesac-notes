@@ -37,7 +37,8 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 - [가설 검정과 회귀 분석](https://yiji-1015.github.io/sesac-notes/topics/model/stats-tests.html): 가설 검정과 회귀 분석: 그 차이는 우연일까
 
 ### 🧠 모델 > 🔭 수업 밖에서 더 본 것 > 머신러닝 더 깊이
-- [SVM, 판별분석, 차원 축소](https://yiji-1015.github.io/sesac-notes/topics/model/ml-svm-lda-pca.html): SVM, 판별분석, 차원 축소: 도로, 분포, 방향으로 가르기
+- [SVM, 커널, AdaBoost](https://yiji-1015.github.io/sesac-notes/topics/model/ml-svm.html): SVM, 커널, AdaBoost: 여유 있게 가르기
+- [LDA와 PCA](https://yiji-1015.github.io/sesac-notes/topics/model/ml-lda-pca.html): LDA와 PCA: 분포로 가르기, 방향으로 줄이기
 - [학습 이론: 몇 건이면 믿을 수 있나](https://yiji-1015.github.io/sesac-notes/topics/model/ml-learning-theory.html): 학습 이론: 몇 건이면 믿을 수 있나
 
 ### 🧠 모델 > 🔭 수업 밖에서 더 본 것 > LLM 더 깊이

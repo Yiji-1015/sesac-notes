@@ -147,7 +147,7 @@
   - 세 파일을 따로 돌린 값(기준선, 회귀와 분류 지표, 가중치, 트리 점수, 중요도, 교차검증 점수, 비용, AUC, 실루엣, 고른 모델 xgboost, test 점수)이 옛 파일의 값과 모두 같은 걸 확인했어요. 쪽의 실행 결과도 번호만 바뀌었어요. 평가지표 쪽 ⑥ 상자에 후보 넷의 교차검증 평균 한 줄을 더했어요(그 쪽에서 직접 재니까)
 - 생성기 `tools/pages/ml_basics.py`는 `CODES[1..3]`, `runner(p)`로 쪽마다 그 파일만 돌려요. 바꿔 보기의 `run(k, patch)` 번호도 새 번호예요(트리 가지치기 `run(2)`, learning_rate `run(6)`)
 - 다섯 쪽 머리의 "머신러닝 기초 N/5쪽"과 이전/다음 링크를 "모델 > 머신러닝 기초"로 바꿨어요(문서 적재와 같게). 읽는 순서는 각 쪽 "이어서 볼 주제"에 있어요
-- SVM 쪽(`ml_more.py`)은 다른 쪽 값을 인용할 때 `regression_classification.py`를 ⑤까지, `trees_cv.py`를 ⑥까지 돌려서 가져와요. "1쪽 ⑤", "2쪽 ⑫", "3쪽 ⑰" 같은 말은 학습 이론 쪽(`ml_theory.py`)까지 모두 쪽 이름과 링크(`#sN`)로 바꿨어요
+- `ml_more.py`는 두 쪽을 만들어요: `ml-svm.html`(`svm_margin.py` ①~⑩)과 `ml-lda-pca.html`(`lda_pca.py` ①~⑤). 12/23에 한 쪽이던 `ml-svm-lda-pca.html`(`more_models.py` ①~⑬)을 나눈 것이라, 이 문서의 앞쪽 기록에 나오는 단계 번호는 옛 번호예요. 다른 쪽 값을 인용할 때 `regression_classification.py`를 ⑤까지, `trees_cv.py`를 ⑥까지 돌려서 가져와요. "1쪽 ⑤", "2쪽 ⑫", "3쪽 ⑰" 같은 말은 학습 이론 쪽(`ml_theory.py`)까지 모두 쪽 이름과 링크(`#sN`)로 바꿨어요
 - ⚠️ SVM 쪽과 학습 이론 쪽은 전에 다른 환경(Python 3.13.5, scikit-learn 1.9.0)에서 빌드됐었어요. 이번에 `C:/practice_assignment/.venv`(scikit-learn 1.8.0)로 다시 빌드하니 SVM 쪽 ⑫의 "깊이 3 AdaBoost의 500번 뒤 valid 오차"가 0.45 → 0.40으로 바뀌었어요(코드는 그대로, 판 차이). 그 문장의 조사는 값에 따라 붙게 고쳤어요. 다른 값은 모두 같아요
 - 그림은 글자가 바뀐 두 장(`roc_curve.png`의 "①의 로지스틱", `tree_depth3.png`의 "②의 깊이 3 트리")만 새로 올렸어요. 다른 그림은 다시 그려도 화소가 같아서 그대로 뒀어요
 - 빌드: `HF_HUB_OFFLINE=1 C:/practice_assignment/.venv/Scripts/python.exe tools/pages/ml_basics.py`, 같은 식으로 `ml_more.py`, `ml_theory.py` (GPU와 DB 필요 없음)

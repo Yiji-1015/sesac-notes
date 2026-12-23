@@ -124,7 +124,7 @@ ax.set(xlabel="주성분 1", ylabel="주성분 2", title="e5 문장 벡터 384�
 ax.legend(fontsize=8, ncol=2)
 outs["f_pca"] = chart("train(채운 점)과 test(빈 원)의 e5 문장 벡터", fig_save(fig, "pca_vectors"), "PCA로 384칸 → 2칸",
                       ["라벨을 하나도 쓰지 않고 만든 벡터인데도 종류별로 대체로 모여 있어요. 처음 보는 말투인 test(빈 원)도 같은 종류 근처에 떨어져요. 그래서 이 벡터 위에 단순한 분류기만 얹어도 잘 돼요.",
-                       "PCA 두 칸은 384칸의 일부만 보여 줘서, 겹쳐 보이는 점도 384칸에서는 갈릴 수 있어요 (<a href=\"ml-svm-lda-pca.html\">PCA</a>)."])
+                       "PCA 두 칸은 384칸의 일부만 보여 줘서, 겹쳐 보이는 점도 384칸에서는 갈릴 수 있어요 (<a href=\"ml-lda-pca.html#s4\">PCA</a>)."])
 from sklearn.metrics import classification_report  # noqa: E402
 rep = classification_report(y["test"], ns["frozen"].predict(ns["vec"]["test"]), labels=[0, 1, 2], target_names=LABELS, output_dict=True)
 outs["s4"] = S.box("④ e5 고정 + 로지스틱 회귀", [(f"test macro F1 → {ns['frozen_f1']:.3f}", 1, "newf"), *(f"{lab}: precision {rep[lab]['precision']:.2f}, recall {rep[lab]['recall']:.2f}" for lab in LABELS)],

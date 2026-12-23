@@ -232,7 +232,7 @@ steps = [
            "<ul><li><b>i.i.d.</b>: 데이터는 어떤 정해진 분포에서 <b>서로 상관없이, 같은 방식으로</b> 뽑혀요(independent and identically distributed). train도 test도 같은 분포에서 나와요. 이 약속이 깨지면(예: 작년 데이터로 배워 올해에 쓰기) 아래 보장들도 깨져요.</li>"
            "<li><b>진짜 오차</b> R(h): 그 분포에서 새 점 하나를 뽑았을 때 모델 h가 틀릴 확률. 우리가 정말 알고 싶은 값이에요.</li>"
            "<li><b>보이는 오차</b> R̂(h): 가진 m건에서 틀린 비율. train 오차, valid 오차가 모두 이거예요.</li></ul>"
-           "<p>라벨에 잡음이 있으면 같은 x에서도 y가 0일 때와 1일 때가 있어요. 그러면 어떤 모델도 넘지 못하는 바닥이 생겨요. x마다 더 흔한 답을 고르는 모델이 <b>베이즈 분류기</b>이고(<a href=\"ml-svm-lda-pca.html#s4\">SVM, 판별분석, 차원 축소</a> ④의 베이즈 정리로 고르는 것과 같아요), 그 오차가 <b>베이즈 오차</b>예요. 여기서는 정답 직사각형이 베이즈 분류기이고 베이즈 오차는 잡음 비율 0.1이에요.</p>"
+           "<p>라벨에 잡음이 있으면 같은 x에서도 y가 0일 때와 1일 때가 있어요. 그러면 어떤 모델도 넘지 못하는 바닥이 생겨요. x마다 더 흔한 답을 고르는 모델이 <b>베이즈 분류기</b>이고(<a href=\"ml-lda-pca.html#s2\">LDA와 PCA</a> ②의 베이즈 정리로 고르는 것과 같아요), 그 오차가 <b>베이즈 오차</b>예요. 여기서는 정답 직사각형이 베이즈 분류기이고 베이즈 오차는 잡음 비율 0.1이에요.</p>"
            + K.out("f_world")
            + K.result("s1")
            + K.code_table([("rng.random((m, 2))", "[0, 1] × [0, 1]에 m개 점을 고르게"), ("np.where(flip, 1 - y, y)", "10% 확률로 라벨 뒤집기"),
@@ -272,7 +272,7 @@ steps = [
            "<p><b>Sauer 보조정리</b>: VC 차원이 d면 n개 점에 붙일 수 있는 라벨 수는 많아야 C(n, 0) + C(n, 1) + ... + C(n, d) ≤ (en/d)ᵈ예요. C(n, i)는 n개 중 i개를 고르는 방법의 수, e는 자연로그의 밑 2.718...이에요. 지수(2ⁿ)가 아니라 다항식이에요.</p>"
            + K.out("t5") + K.out("f_growth")
            + "<p>이걸 ③의 log K 자리에 넣으면 <code>R(h) ≤ R̂(h) + √(2d log(em/d) ÷ m) + √(log(1/δ) ÷ 2m)</code>예요. 결국 <b>데이터 수 ÷ VC 차원</b>(m/d)이 클수록 믿을 수 있어요. 거꾸로, 어떤 방법을 써도 VC 차원이 d면 적어도 d에 비례하는 데이터가 필요하다는 하한도 있어요. VC 차원이 무한이면 PAC 학습이 아예 안 돼요.</p>"
-           "<p><a href=\"ml-svm-lda-pca.html#s13\">SVM, 판별분석, 차원 축소</a> ⑬에서 \"스텀프 T개를 더한 모델의 VC 차원은 T log T쯤\"이라고 한 게 이 VC 차원이에요.</p>"
+           "<p><a href=\"ml-svm.html#s10\">SVM, 커널, AdaBoost</a> ⑩에서 \"스텀프 T개를 더한 모델의 VC 차원은 T log T쯤\"이라고 한 게 이 VC 차원이에요.</p>"
            + K.code_table([("linprog(..., A_ub=A, b_ub=-np.ones(n))", "y × (w₁x₁ + w₂x₂ + b) ≥ 1을 모두 만족하는 직선이 있는지 확인하는 선형 계획 문제"),
                            ("itertools.product([0, 1], repeat=n)", "n개 점의 2ⁿ가지 라벨을 하나씩"), ("math.comb(n, i)", "n개 중 i개 고르는 수 C(n, i)")]), "s5"),
     K.step(6, "무작위 라벨을 얼마나 외우나: Rademacher 복잡도", "동전 던지기로 만든 가짜 라벨을 깊이별 트리가 얼마나 맞히는지 재요. 이게 모델 묶음의 복잡도예요.",K.idea("VC 차원은 최악의 배치를 기준으로 세서, 실제 데이터에서는 지나치게 비관적일 수 있어요.", "<b>Rademacher 복잡도</b>는 더 직접적으로 재요. 우리 데이터에 동전 던지기로 가짜 라벨을 붙이고, 모델 묶음이 그 의미 없는 라벨을 얼마나 잘 맞히는지 봐요. 아무 규칙 없는 라벨까지 외울 수 있다면, 진짜 라벨에서 잘한 것도 외운 것일 수 있다는 뜻이에요. 트리가 깊을수록 더 잘 외워요.")
@@ -280,7 +280,7 @@ steps = [
            "<p>VC 차원은 \"최악의 점 배치\"를 기준으로 해서, 실제 데이터보다 비관적이에요. <b>Rademacher 복잡도</b>는 가진 데이터 위에서 바로 재요.</p>"
            "<p>방법은 간단해요. 각 점에 동전을 던져 +1, −1 가짜 라벨 σ를 붙이고, 모델 묶음에서 그 가짜 라벨을 가장 잘 맞히는 모델을 찾아요. \"맞은 비율 − 틀린 비율\"을 여러 번 평균 낸 값이에요. 가짜 라벨에는 배울 게 없으니, 이걸 잘 맞힌다는 건 <b>무엇이든 외울 수 있다</b>는 뜻이에요.</p>"
            + K.out("s6")
-           + "<p>이걸로도 상한이 나와요. 1 − δ 이상의 확률로 묶음 안의 모든 모델에 대해 <code>R(h) ≤ R̂(h) + (Rademacher 복잡도) + √(log(1/δ) ÷ 2m)</code>예요. <a href=\"ml-svm-lda-pca.html#s13\">SVM, 판별분석, 차원 축소</a> ⑬의 마진 상한도 이 꼴이었어요. Rademacher 복잡도는 √(2 log(성장 함수) ÷ m) 이하라서, VC 차원 상한보다 늘 좋거나 같아요.</p>"
+           + "<p>이걸로도 상한이 나와요. 1 − δ 이상의 확률로 묶음 안의 모든 모델에 대해 <code>R(h) ≤ R̂(h) + (Rademacher 복잡도) + √(log(1/δ) ÷ 2m)</code>예요. <a href=\"ml-svm.html#s10\">SVM, 커널, AdaBoost</a> ⑩의 마진 상한도 이 꼴이었어요. Rademacher 복잡도는 √(2 log(성장 함수) ÷ m) 이하라서, VC 차원 상한보다 늘 좋거나 같아요.</p>"
            "<p>딥러닝 모델은 무작위 라벨도 거의 다 외울 만큼 크다는 실험이 알려져 있어요. Rademacher 복잡도가 1에 가깝다는 뜻이라, 이 상한만으로는 딥러닝이 왜 일반화되는지 설명이 안 돼요. 그래서 마진, 규제, 학습 방법의 성질을 함께 봐요.</p>"
            + K.code_table([("rng.choice([-1, 1], len(X))", "동전 던지기 가짜 라벨 σ"), ("DecisionTreeClassifier(max_depth=depth).fit(X, s)", "가짜 라벨을 가장 잘 맞히는 트리를 찾는 셈"),
                            ("(s * h).mean()", "맞으면 +1, 틀리면 −1의 평균 = 맞은 비율 − 틀린 비율")]), "s6"),
@@ -294,7 +294,7 @@ steps = [
            + K.out("s7") + K.out("f_depth")
            + "<p><b>깊이를 고르는 방법</b>: 가장 단순한 건 train 오차가 가장 작은 걸 고르는 것(<b>경험적 위험 최소화</b>, ERM)인데, 늘 가장 깊은 트리를 골라요. <b>구조적 위험 최소화</b>(SRM)는 묶음을 \"깊이 1 ⊂ 깊이 2 ⊂ ...\"로 쌓아 두고, train 오차 + 복잡도 벌점(⑥의 상한)이 가장 작은 곳을 골라요. <a href=\"ml-regression-classification.html#s4\">회귀와 분류</a> ④의 규제(Ridge, Lasso)도 같은 생각을 \"가중치 크기에 벌점\"으로 바꾼 거예요. 마지막은 데이터 일부를 떼어 재는 valid와 교차검증이에요.</p>"
            + K.out("s7pick")
-           + "<p>이론으로도 교차검증은 \"조금 적은 데이터로 SRM을 한 것\"만큼 좋다는 보장이 있어요. k-fold의 k가 크면 매번 배우는 데이터가 전체에 가까워 치우침은 작지만, 배우는 데이터들이 서로 비슷해서 점수가 많이 흔들려요. k가 작으면 반대예요. 그래서 보통 5나 10을 써요. <a href=\"ml-svm-lda-pca.html#s12\">SVM, 판별분석, 차원 축소</a> ⑫에서 본 힌지, 지수, 로그 손실은 0-1 손실 대신 줄이기 쉬운 손실(대리 손실)인데, 이것들을 줄여도 결국 0-1 오차가 바닥에 다가간다는 보장도 있어요.</p>"
+           + "<p>이론으로도 교차검증은 \"조금 적은 데이터로 SRM을 한 것\"만큼 좋다는 보장이 있어요. k-fold의 k가 크면 매번 배우는 데이터가 전체에 가까워 치우침은 작지만, 배우는 데이터들이 서로 비슷해서 점수가 많이 흔들려요. k가 작으면 반대예요. 그래서 보통 5나 10을 써요. <a href=\"ml-svm.html#s9\">SVM, 커널, AdaBoost</a> ⑨에서 본 힌지, 지수, 로그 손실은 0-1 손실 대신 줄이기 쉬운 손실(대리 손실)인데, 이것들을 줄여도 결국 0-1 오차가 바닥에 다가간다는 보장도 있어요.</p>"
            + K.code_table([("DecisionTreeClassifier(max_depth=d, min_samples_leaf=50).fit(X_big, y_big)", "10만 건으로 배운 \"그 깊이의 가장 좋은 트리\"의 근사"),
                            ("true_err_model(tree)", "격자에서 잰 진짜 오차"), ("cross_val_score(..., cv=cv7)", "5-fold 교차검증 정확도"),
                            ("rows[d][\"train\"] + rad[d] + math.sqrt(...)", "⑥의 Rademacher 상한을 벌점으로 (SRM)")]), "s7"),
@@ -312,7 +312,7 @@ K.build(ROOT / "topics" / "model" / "ml-learning-theory.html", title="학습 이
         one_line="가진 데이터에서의 오차와 처음 보는 데이터에서의 오차는 <b>데이터 수</b>와 <b>모델 묶음의 크기</b>(후보 수, VC 차원, Rademacher 복잡도)만큼 벌어질 수 있어요. 묶음이 크면 정답에 가까워지지만 데이터가 더 필요해서, 그 균형을 교차검증으로 찾아요.",
         why=why, whole=whole, steps=steps, code_file="examples/theory/learning_theory.py", practice=practice, libs=libs,
         libs_note="<code>inside</code>, <code>sample</code>, <code>area</code>, <code>true_err_rect</code>, <code>true_err_model</code>, <code>random_rects</code>, <code>line_can</code>, <code>rect_can</code>, <code>count_labelings</code>, <code>rademacher</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"ml-trees-cv.html\">트리와 앙상블, 교차검증</a>", "교차검증을 실제 데이터에"), ("<a href=\"ml-svm-lda-pca.html\">SVM, 판별분석, 차원 축소</a>", "마진 상한, 대리 손실")],
+        next_rows=[("<a href=\"ml-trees-cv.html\">트리와 앙상블, 교차검증</a>", "교차검증을 실제 데이터에"), ("<a href=\"ml-svm.html\">SVM, 커널, AdaBoost</a>", "마진 상한, 대리 손실")],
         sources=["다루는 범위: 부트캠프 머신러닝 기초(Day05~08)를 이론 쪽으로 넓힌 쪽이에요",
                  "함께 정리한 자료: Mohri, Rostamizadeh, Talwalkar, <i>Foundations of Machine Learning</i> 2판 2장(PAC 학습, 축 정렬 직사각형, 유한 가설 집합의 일관된 경우와 아닌 경우, Hoeffding, 오컴의 면도날, 애그노스틱 PAC, 베이즈 오차와 잡음, 3-항 DNF와 k-CNF), 3장(Rademacher 복잡도, 성장 함수, VC 차원과 산산조각, Radon 정리, Sauer 보조정리, VC 상한과 하한), 4장(추정 오차와 근사 오차, ERM, SRM, 교차검증과 k-fold, 규제, 볼록 대리 손실). 값과 그림은 이 예제로 계산했어요",
                  "데이터: 코드가 직접 만든 가상의 점 (정답 직사각형, 잡음 10%)",

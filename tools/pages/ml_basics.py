@@ -603,7 +603,7 @@ steps2 = [
            "<p>배깅은 트리를 따로따로(병렬로) 만들어 평균 내요. <b>부스팅</b>은 차례로 만들어요. 앞 트리들이 틀린 부분을 다음 트리가 집중해서 배워요. 처음에는 일부러 약한 모델(작은 트리)로 시작해요. 너무 강한 모델로 시작하면 다음 트리가 고칠 게 없어요.</p>"
            + K.table(["방식", "다음 트리가 배우는 것"], [["AdaBoost", "앞에서 틀린 행에 가중치를 키워서, 그 행을 더 신경 쓰게"],
                                                      ["<b>Gradient Boosting</b>", "지금까지 예측의 <b>잔차</b>(정답 − 예측)를 그대로 맞히게"]])
-           + "<p>AdaBoost를 직접 짜서 무게가 어떻게 바뀌는지, 트리를 늘리면 train 오차가 왜 빨리 0이 되는지, 그 뒤에 무엇이 바뀌는지는 <a href=\"ml-svm-lda-pca.html#s11\">SVM, 판별분석, 차원 축소</a> ⑪~⑬에서 봐요.</p>"
+           + "<p>AdaBoost를 직접 짜서 무게가 어떻게 바뀌는지, 트리를 늘리면 train 오차가 왜 빨리 0이 되는지, 그 뒤에 무엇이 바뀌는지는 <a href=\"ml-svm.html#s8\">SVM, 커널, AdaBoost</a> ⑧~⑩에서 봐요.</p>"
            + "<p>잔차를 맞히는 게 왜 \"Gradient\"인가? 비용이 제곱 오차 ½(y − f)²이면, 예측 f에 대한 기울기는 f − y예요. 그러니 잔차 y − f는 <b>기울기의 반대 방향</b>, 곧 비용을 줄이는 방향이에요. 트리를 하나 더하는 게 경사하강(<a href=\"ml-regression-classification.html#s4\">회귀와 분류</a> ④)의 한 걸음과 같고, 여기서도 learning rate를 곱해 조금씩 더해요(shrinkage). 분류면 로그 손실의 기울기를 써요.</p>"
            + K.out("f_gb")
            + K.table(["", "배깅 (랜덤 포레스트)", "부스팅 (XGBoost 등)"], [["만드는 순서", "따로따로, 병렬", "차례로, 앞의 실수를 이어서"], ["주로 줄이는 것", "분산 (흔들림)", "편향 (덜 배운 것)"],
@@ -804,7 +804,7 @@ steps3 = [
 practice3 = [("기준을 정할 때", "valid(또는 교차검증)로 정하고 test는 건드리지 않아요. 업무에서 FN, FP 비용을 먼저 물어요."),
              ("AUC는 높은데 F1이 낮다", "확률의 순서는 맞지만 기준이 안 맞는 거예요. ②처럼 기준을 조정해요."),
              ("묶음(군집)에 이름 붙이기", "K-Means는 숫자 번호만 줘요. 묶음마다 평균값을 보고 사람이 뜻을 붙여요. 크기 맞추기를 안 하면 큰 숫자 열로만 묶여요."),
-             ("열끼리 서로 닮았다 (군집)", "유클리드 거리는 닮은 열 두 개를 따로 세서 그 방향을 두 번 쳐 줘요. 열 사이 상관을 빼고 재는 마할라노비스 거리를 쓰거나, <a href=\"ml-svm-lda-pca.html#s6\">PCA</a>로 먼저 정리해요."),
+             ("열끼리 서로 닮았다 (군집)", "유클리드 거리는 닮은 열 두 개를 따로 세서 그 방향을 두 번 쳐 줘요. 열 사이 상관을 빼고 재는 마할라노비스 거리를 쓰거나, <a href=\"ml-lda-pca.html#s4\">PCA</a>로 먼저 정리해요."),
              ("데이터가 아주 크다 (계층적 군집)", "모든 점 쌍의 거리를 저장해서 점 수의 제곱만큼 메모리가 들어요. 수만 건이 넘으면 K-Means나 일부만 뽑아 계층적 군집을 하고, 그 결과를 K-Means의 시작 중심으로 써요."),
              ("eps를 정하기 어렵다 (DBSCAN)", "점마다 <code>min_samples</code>번째로 가까운 이웃까지 거리를 구해 정렬해 그리고, 확 꺾이는 곳을 eps로 써요. HDBSCAN은 eps 없이 여러 밀도를 한 번에 다뤄요.")]
 libs3 = [("①", "<code>pd.read_csv()</code>, <code>Pipeline</code>, <code>ColumnTransformer</code>, <code>LogisticRegression</code>", "읽기, 나누기, 전처리와 모델"), ("②", "<code>predict_proba()</code>, <code>confusion_matrix().ravel()</code>", "확률과 기준"),
@@ -814,7 +814,7 @@ K.build(ROOT / "topics" / "model" / "ml-metrics-clustering.html", title="평가�
         crumb=CRUMB,
         one_line="분류 모델은 사실 <b>확률</b>을 내고, \"실패\"라고 부를 <b>기준은 오류 비용으로</b> 정해요. 모델과 기준을 다 고른 뒤에 <b>test로 딱 한 번</b> 채점해요.",
         why=why3, whole=whole3, steps=steps3, code_file="examples/ml/metrics_clustering.py", practice=practice3, libs=libs3, libs_note="<code>part</code>, <code>build</code>, <code>cost_at</code>, <code>build_fe</code>, <code>cv_f1</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"ml-trees-cv.html\">트리와 앙상블, 교차검증</a>", "후보 모델과 교차검증"), ("<a href=\"ml-svm-lda-pca.html\">SVM, 판별분석, 차원 축소</a>", "다른 모델 셋과 같은 교차검증 비교"), ("<a href=\"dl-tensor-training.html\">딥러닝 기초</a>", "신경망으로 넘어가기")],
+        next_rows=[("<a href=\"ml-trees-cv.html\">트리와 앙상블, 교차검증</a>", "후보 모델과 교차검증"), ("<a href=\"ml-svm.html\">SVM, 커널, AdaBoost</a>", "여유 있게 가르는 모델들과 같은 교차검증 비교"), ("<a href=\"ml-lda-pca.html\">LDA와 PCA</a>", "분포로 가르기, 열 줄이기"), ("<a href=\"dl-tensor-training.html\">딥러닝 기초</a>", "신경망으로 넘어가기")],
         sources=["다루는 범위: Day08 (2026-10-28) 평가지표, 특성 설계, K-Means, 최종 평가",
                  "함께 정리한 자료: 경희대 Pattern Recognition and Machine Learning 4강(ROC 곡선), 10강(군집화). 분류와 군집의 차이, K-Means의 목적과 두 단계, 시작점 문제, 엘보 방법과 실루엣 식, 계층적 군집과 연결 방법, DBSCAN과 K-Means 비교, 마할라노비스 거리를 가져왔어요. 값과 그림은 이 예제로 다시 계산했어요",
                  DATA_SRC, "결과 값과 그림: <code>tools/pages/ml_basics.py</code>",
