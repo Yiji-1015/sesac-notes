@@ -1,59 +1,27 @@
 window.PAGE = {
  "code": [
   {
-   "t": "\"\"\"가상 문화센터 안내를 FastAPI와 LangChain으로 연결한다.\"\"\"",
-   "s": 1
-  },
-  {
    "t": "from contextlib import asynccontextmanager",
+   "s": 3
+  },
+  {
+   "t": "from fastapi import FastAPI",
    "s": 1
   },
   {
-   "t": "from dataclasses import dataclass",
-   "s": 1
-  },
-  {
-   "t": "from typing import Literal",
-   "s": 1
-  },
-  {
-   "t": "import json",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "from fastapi import APIRouter, Depends, FastAPI, Request",
-   "s": 1
+   "t": "from fastapi import Request",
+   "s": 3
   },
   {
    "t": "from fastapi.responses import JSONResponse",
-   "s": 1
+   "s": 4
   },
   {
    "t": "from fastapi.testclient import TestClient",
    "s": 1
   },
   {
-   "t": "from langchain_core.documents import Document",
-   "s": 1
-  },
-  {
-   "t": "from langchain_core.messages import AIMessage",
-   "s": 1
-  },
-  {
-   "t": "from langchain_core.prompts import ChatPromptTemplate",
-   "s": 1
-  },
-  {
-   "t": "from langchain_core.runnables import Runnable, RunnableLambda",
-   "s": 1
-  },
-  {
-   "t": "from pydantic import BaseModel, ConfigDict, Field, ValidationError",
+   "t": "from pydantic import BaseModel, Field",
    "s": 1
   },
   {
@@ -61,23 +29,19 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "",
+   "t": "# ① 답하는 함수를 주소에 연결하기",
    "s": 1
   },
   {
-   "t": "# ① 요청과 응답 계약 세우기",
+   "t": "NOTES = {\"신청 마감\": \"온라인 신청은 오후 6시에 마감해요.\",",
    "s": 1
   },
   {
-   "t": "class Contract(BaseModel):",
+   "t": "         \"문의 접수\": \"문의는 안내 데스크에서 접수해요.\",",
    "s": 1
   },
   {
-   "t": "    model_config = ConfigDict(extra=\"forbid\", strict=True, str_strip_whitespace=True)",
-   "s": 1
-  },
-  {
-   "t": "",
+   "t": "         \"행사 일정\": \"이번 달 행사는 넷째 주 토요일에 열려요.\"}",
    "s": 1
   },
   {
@@ -85,7 +49,59 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "class Question(Contract):",
+   "t": "class Rag:  # 실제로는 검색과 모델이 들어갈 자리",
+   "s": 1
+  },
+  {
+   "t": "    made = 0  # 지금까지 몇 번 준비했나",
+   "s": 1
+  },
+  {
+   "t": "    broken = False  # True면 모델이 답하지 않는 상황",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "    def __init__(self):",
+   "s": 1
+  },
+  {
+   "t": "        Rag.made += 1  # 실제로는 모델과 색인을 불러오느라 몇 초씩 걸려요",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "    def ask(self, question):",
+   "s": 1
+  },
+  {
+   "t": "        if Rag.broken:",
+   "s": 1
+  },
+  {
+   "t": "            raise TimeoutError(\"모델이 시간 안에 답하지 않았어요.\")",
+   "s": 1
+  },
+  {
+   "t": "        found = [title for title in NOTES if title in question]",
+   "s": 1
+  },
+  {
+   "t": "        return {\"answer\": NOTES[found[0]] if found else \"자료에 없어요.\", \"sources\": found}",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "class Question(BaseModel):  # 받을 모양",
    "s": 1
   },
   {
@@ -93,7 +109,19 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "    category: Literal[\"이용\", \"행사\"] = \"이용\"",
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "class Reply(BaseModel):  # 돌려줄 모양",
+   "s": 1
+  },
+  {
+   "t": "    answer: str",
+   "s": 1
+  },
+  {
+   "t": "    sources: list[str]",
    "s": 1
   },
   {
@@ -101,19 +129,7 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "class Source(Contract):",
-   "s": 1
-  },
-  {
-   "t": "    id: int",
-   "s": 1
-  },
-  {
-   "t": "    title: str",
+   "t": "app = FastAPI()",
    "s": 1
   },
   {
@@ -121,23 +137,15 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "",
+   "t": "@app.post(\"/ask\")",
    "s": 1
   },
   {
-   "t": "class Answer(Contract):",
+   "t": "def ask(body: Question) -> Reply:",
    "s": 1
   },
   {
-   "t": "    status: Literal[\"completed\", \"insufficient_evidence\"]",
-   "s": 1
-  },
-  {
-   "t": "    answer: str | None",
-   "s": 1
-  },
-  {
-   "t": "    sources: list[Source]",
+   "t": "    return Rag().ask(body.question)",
    "s": 1
   },
   {
@@ -145,31 +153,15 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "",
+   "t": "client = TestClient(app)  # 서버를 띄우지 않고 요청을 보내 보는 도구",
    "s": 1
   },
   {
-   "t": "INPUTS = {",
+   "t": "first = client.post(\"/ask\", json={\"question\": \"신청 마감 시간은 언제인가요?\"})",
    "s": 1
   },
   {
-   "t": "    \"정상\": {\"question\": \"  신청 마감 시간은 언제인가요?  \", \"category\": \"이용\"},",
-   "s": 1
-  },
-  {
-   "t": "    \"근거 없음\": {\"question\": \"주차 요금은 얼마인가요?\", \"category\": \"이용\"},",
-   "s": 1
-  },
-  {
-   "t": "    \"서버 설정 섞기\": {\"question\": \"신청 마감 시간은 언제인가요?\", \"context_k\": 99},",
-   "s": 1
-  },
-  {
-   "t": "    \"너무 짧은 질문\": {\"question\": \"  신청  \"},",
-   "s": 1
-  },
-  {
-   "t": "}",
+   "t": "no_answer = client.post(\"/ask\", json={\"question\": \"주차 요금은 얼마인가요?\"})",
    "s": 1
   },
   {
@@ -177,71 +169,15 @@ window.PAGE = {
    "s": 1
   },
   {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "def check_request(payload):",
-   "s": 1
-  },
-  {
-   "t": "    try:",
-   "s": 1
-  },
-  {
-   "t": "        return Question.model_validate(payload).question",
-   "s": 1
-  },
-  {
-   "t": "    except ValidationError as exc:",
-   "s": 1
-  },
-  {
-   "t": "        return exc.errors()[0][\"type\"]",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "input_checks = {name: check_request(payload) for name, payload in INPUTS.items()}",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "# ② 후보와 근거 나누기",
+   "t": "# ② 이상한 요청은 들어오기 전에 돌려보내기",
    "s": 2
   },
   {
-   "t": "ROWS = (",
+   "t": "bad = {\"질문이 빈 글자\": client.post(\"/ask\", json={\"question\": \"\"}),",
    "s": 2
   },
   {
-   "t": "    (1, \"이용\", \"온라인 신청\", \"온라인 신청 마감 시간은 오후 6시예요.\"),",
-   "s": 2
-  },
-  {
-   "t": "    (2, \"이용\", \"방문 신청\", \"방문 신청 마감 시간은 안내 데스크에 문의하세요.\"),",
-   "s": 2
-  },
-  {
-   "t": "    (3, \"이용\", \"문의 접수\", \"온라인 문의를 접수해요.\"),",
-   "s": 2
-  },
-  {
-   "t": "    (4, \"행사\", \"행사 신청\", \"행사 신청 마감 시간은 오후 4시예요.\"),",
-   "s": 2
-  },
-  {
-   "t": ")",
+   "t": "       \"질문 칸이 없음\": client.post(\"/ask\", json={\"q\": \"신청 마감 시간은 언제인가요?\"})}",
    "s": 2
   },
   {
@@ -249,187 +185,23 @@ window.PAGE = {
    "s": 2
   },
   {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "@dataclass(frozen=True)",
-   "s": 2
-  },
-  {
-   "t": "class Settings:",
-   "s": 2
-  },
-  {
-   "t": "    candidate_k: int = 3",
-   "s": 2
-  },
-  {
-   "t": "    context_k: int = 1",
-   "s": 2
-  },
-  {
-   "t": "    max_chars: int = 60",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "class Repository:",
-   "s": 2
-  },
-  {
-   "t": "    def search(self, req, limit):",
-   "s": 2
-  },
-  {
-   "t": "        # 작은 입력에서 검색 점수가 생기는 과정을 보이려고 단어 겹침을 쓴다.",
-   "s": 2
-  },
-  {
-   "t": "        words = set(req.question.rstrip(\"?\").split())",
-   "s": 2
-  },
-  {
-   "t": "        candidates = []",
-   "s": 2
-  },
-  {
-   "t": "        for id_, category, title, text in ROWS:",
-   "s": 2
-  },
-  {
-   "t": "            matched = words & set(f\"{title} {text}\".split())",
-   "s": 2
-  },
-  {
-   "t": "            if category == req.category and matched:",
-   "s": 2
-  },
-  {
-   "t": "                candidates.append((len(matched), id_, title, text))",
-   "s": 2
-  },
-  {
-   "t": "        candidates.sort(key=lambda row: (-row[0], -row[1]))",
-   "s": 2
-  },
-  {
-   "t": "        return [",
-   "s": 2
-  },
-  {
-   "t": "            Document(page_content=text, metadata={\"id\": id_, \"title\": title})",
-   "s": 2
-  },
-  {
-   "t": "            for _, id_, title, text in candidates[:limit]",
-   "s": 2
-  },
-  {
-   "t": "        ]",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "def select_context(candidates, settings):",
-   "s": 2
-  },
-  {
-   "t": "    ranked = sorted(candidates, key=lambda doc: \"오후\" not in doc.page_content)",
-   "s": 2
-  },
-  {
-   "t": "    parts, sources = [], {}",
-   "s": 2
-  },
-  {
-   "t": "    for doc in ranked[:settings.context_k]:",
-   "s": 2
-  },
-  {
-   "t": "        source = Source.model_validate(doc.metadata)",
-   "s": 2
-  },
-  {
-   "t": "        line = f\"[{source.id}] {doc.page_content}\"",
-   "s": 2
-  },
-  {
-   "t": "        if len(\"\\n\".join([*parts, line])) <= settings.max_chars:",
-   "s": 2
-  },
-  {
-   "t": "            parts.append(line)",
-   "s": 2
-  },
-  {
-   "t": "            sources[source.id] = source",
-   "s": 2
-  },
-  {
-   "t": "    return \"\\n\".join(parts), sources",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "question = Question.model_validate(INPUTS[\"정상\"])",
-   "s": 2
-  },
-  {
-   "t": "settings = Settings()",
-   "s": 2
-  },
-  {
-   "t": "candidates = Repository().search(question, settings.candidate_k)",
-   "s": 2
-  },
-  {
-   "t": "context, selected = select_context(candidates, settings)",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "# ③ LangChain으로 메시지와 답 잇기",
+   "t": "# ③ RAG는 한 번만 준비하기",
    "s": 3
   },
   {
-   "t": "PROMPT = ChatPromptTemplate.from_messages([",
+   "t": "Rag.made = 0",
    "s": 3
   },
   {
-   "t": "    (\"system\", \"자료로 답하고, 답과 출처 번호를 JSON으로 돌려주세요.\"),",
+   "t": "for _ in range(3):",
    "s": 3
   },
   {
-   "t": "    (\"human\", \"질문: {question}\\n자료:\\n{context}\"),",
+   "t": "    client.post(\"/ask\", json={\"question\": \"신청 마감 시간은 언제인가요?\"})",
    "s": 3
   },
   {
-   "t": "])",
+   "t": "made_each_time = Rag.made  # ①의 앱: 요청마다 준비",
    "s": 3
   },
   {
@@ -437,23 +209,19 @@ window.PAGE = {
    "s": 3
   },
   {
-   "t": "",
+   "t": "@asynccontextmanager",
    "s": 3
   },
   {
-   "t": "def demo_model(prompt_value):",
+   "t": "async def lifespan(app):",
    "s": 3
   },
   {
-   "t": "    return AIMessage(content=json.dumps({",
+   "t": "    app.state.rag = Rag()  # 서버가 켜질 때 한 번",
    "s": 3
   },
   {
-   "t": "        \"answer\": \"온라인 신청은 오후 6시에 마감해요.\", \"source_ids\": [1],",
-   "s": 3
-  },
-  {
-   "t": "    }, ensure_ascii=False))",
+   "t": "    yield  # 여기서 요청을 받아요. 아래에 쓰면 서버가 꺼질 때 실행돼요",
    "s": 3
   },
   {
@@ -461,15 +229,7 @@ window.PAGE = {
    "s": 3
   },
   {
-   "t": "",
-   "s": 3
-  },
-  {
-   "t": "def make_chain(model):",
-   "s": 3
-  },
-  {
-   "t": "    return PROMPT | RunnableLambda(model)",
+   "t": "app = FastAPI(lifespan=lifespan)",
    "s": 3
   },
   {
@@ -477,639 +237,311 @@ window.PAGE = {
    "s": 3
   },
   {
-   "t": "",
-   "s": 3
+   "t": "@app.exception_handler(TimeoutError)",
+   "s": 4
   },
   {
-   "t": "chain_input = {\"question\": question.question, \"context\": context}",
-   "s": 3
+   "t": "def too_slow(request: Request, exc: TimeoutError):",
+   "s": 4
   },
   {
-   "t": "messages = PROMPT.invoke(chain_input).to_messages()",
-   "s": 3
-  },
-  {
-   "t": "model_reply = make_chain(demo_model).invoke(chain_input)",
-   "s": 3
+   "t": "    return JSONResponse({\"detail\": \"지금은 답할 수 없어요. 잠시 뒤 다시 시도해 주세요.\"}, status_code=503)",
+   "s": 4
   },
   {
    "t": "",
    "s": 3
   },
   {
-   "t": "# ④ 서비스로 묶기: 근거가 없으면 모델을 부르지 않기",
-   "s": 4
+   "t": "@app.post(\"/ask\")",
+   "s": 3
   },
   {
-   "t": "class Draft(Contract):",
-   "s": 4
+   "t": "def ask_shared(body: Question, request: Request) -> Reply:",
+   "s": 3
   },
   {
-   "t": "    answer: str | None",
-   "s": 4
-  },
-  {
-   "t": "    source_ids: list[int]",
-   "s": 4
+   "t": "    return request.app.state.rag.ask(body.question)  # 준비해 둔 것을 꺼내 쓰기",
+   "s": 3
   },
   {
    "t": "",
-   "s": 4
+   "s": 3
+  },
+  {
+   "t": "Rag.made = 0",
+   "s": 3
+  },
+  {
+   "t": "with TestClient(app) as client:  # with로 열어야 lifespan이 실행돼요",
+   "s": 3
+  },
+  {
+   "t": "    for _ in range(3):",
+   "s": 3
+  },
+  {
+   "t": "        client.post(\"/ask\", json={\"question\": \"신청 마감 시간은 언제인가요?\"})",
+   "s": 3
+  },
+  {
+   "t": "made_once = Rag.made",
+   "s": 3
   },
   {
    "t": "",
+   "s": 3
+  },
+  {
+   "t": "# ④ 고장은 고장이라고 알리기",
    "s": 4
   },
   {
-   "t": "class ServiceError(Exception):",
+   "t": "Rag.broken = True",
    "s": 4
   },
   {
-   "t": "    pass",
+   "t": "with TestClient(app, raise_server_exceptions=False) as client:  # 서버에서 난 오류를 파이썬 예외 대신 HTTP 응답으로 받기",
    "s": 4
   },
   {
-   "t": "",
+   "t": "    down = client.post(\"/ask\", json={\"question\": \"신청 마감 시간은 언제인가요?\"})",
    "s": 4
   },
   {
-   "t": "",
+   "t": "Rag.broken = False",
    "s": 4
-  },
-  {
-   "t": "@dataclass",
-   "s": 4
-  },
-  {
-   "t": "class RagService:",
-   "s": 4
-  },
-  {
-   "t": "    repo: Repository",
-   "s": 4
-  },
-  {
-   "t": "    chain: Runnable",
-   "s": 4
-  },
-  {
-   "t": "    settings: Settings",
-   "s": 4
-  },
-  {
-   "t": "    model_calls: int = 0",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "    def ask(self, req):",
-   "s": 4
-  },
-  {
-   "t": "        candidates = self.repo.search(req, self.settings.candidate_k)",
-   "s": 4
-  },
-  {
-   "t": "        context, sources = select_context(candidates, self.settings)",
-   "s": 4
-  },
-  {
-   "t": "        empty = Answer(status=\"insufficient_evidence\", answer=None, sources=[])",
-   "s": 4
-  },
-  {
-   "t": "        if not sources:",
-   "s": 4
-  },
-  {
-   "t": "            return empty  # 줄 자료가 없으면 모델을 부르지 않아요",
-   "s": 4
-  },
-  {
-   "t": "        self.model_calls += 1",
-   "s": 4
-  },
-  {
-   "t": "        message = self.chain.invoke({\"question\": req.question, \"context\": context})",
-   "s": 4
-  },
-  {
-   "t": "        try:",
-   "s": 4
-  },
-  {
-   "t": "            reply = Draft.model_validate_json(message.content)",
-   "s": 4
-  },
-  {
-   "t": "        except ValidationError as exc:",
-   "s": 4
-  },
-  {
-   "t": "            raise ServiceError(\"invalid_model_output\") from exc",
-   "s": 4
-  },
-  {
-   "t": "        ids = reply.source_ids",
-   "s": 4
-  },
-  {
-   "t": "        if reply.answer is None and not ids:",
-   "s": 4
-  },
-  {
-   "t": "            return empty",
-   "s": 4
-  },
-  {
-   "t": "        if not reply.answer or not ids or not set(ids) <= sources.keys():",
-   "s": 4
-  },
-  {
-   "t": "            raise ServiceError(\"invalid_model_output\")  # 주지 않은 자료를 출처로 댔다",
-   "s": 4
-  },
-  {
-   "t": "        return Answer(status=\"completed\", answer=reply.answer, sources=[sources[id_] for id_ in ids])",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def wrong_source(_):",
-   "s": 4
-  },
-  {
-   "t": "    return AIMessage(content='{\"answer\":\"신청은 오후 6시에 마감해요.\",\"source_ids\":[2]}')",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def check_service(label, model):",
-   "s": 4
-  },
-  {
-   "t": "    service = RagService(Repository(), make_chain(model), settings)",
-   "s": 4
-  },
-  {
-   "t": "    try:",
-   "s": 4
-  },
-  {
-   "t": "        outcome = service.ask(Question.model_validate(INPUTS[label])).status",
-   "s": 4
-  },
-  {
-   "t": "    except ServiceError as exc:",
-   "s": 4
-  },
-  {
-   "t": "        outcome = str(exc)",
-   "s": 4
-  },
-  {
-   "t": "    return outcome, service.model_calls",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "service_cases = {",
-   "s": 4
-  },
-  {
-   "t": "    \"정상\": check_service(\"정상\", demo_model),",
-   "s": 4
-  },
-  {
-   "t": "    \"근거 없음\": check_service(\"근거 없음\", demo_model),",
-   "s": 4
-  },
-  {
-   "t": "    \"후보에만 있던 출처\": check_service(\"정상\", wrong_source),",
-   "s": 4
-  },
-  {
-   "t": "}",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "# ⑤ FastAPI 경로에 연결하고 HTTP로 확인하기",
-   "s": 5
-  },
-  {
-   "t": "def get_service(request: Request):",
-   "s": 5
-  },
-  {
-   "t": "    return request.app.state.rag",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "def create_app(model=demo_model):",
-   "s": 5
-  },
-  {
-   "t": "    @asynccontextmanager",
-   "s": 5
-  },
-  {
-   "t": "    async def lifespan(app):",
-   "s": 5
-  },
-  {
-   "t": "        app.state.rag = RagService(Repository(), make_chain(model), Settings())  # 앱이 열릴 때 한 번 조립",
-   "s": 5
-  },
-  {
-   "t": "        yield",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "    app = FastAPI(lifespan=lifespan)",
-   "s": 5
-  },
-  {
-   "t": "    router = APIRouter(prefix=\"/rag\")",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "    @app.exception_handler(ServiceError)",
-   "s": 5
-  },
-  {
-   "t": "    async def service_error(request: Request, exc: ServiceError):",
-   "s": 5
-  },
-  {
-   "t": "        return JSONResponse({\"code\": str(exc)}, status_code=500)",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "    @router.post(\"/ask\", response_model=Answer)",
-   "s": 5
-  },
-  {
-   "t": "    def ask(req: Question, service: RagService = Depends(get_service)):",
-   "s": 5
-  },
-  {
-   "t": "        return service.ask(req)",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "    app.include_router(router)",
-   "s": 5
-  },
-  {
-   "t": "    return app",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "def post(client, label):",
-   "s": 5
-  },
-  {
-   "t": "    response = client.post(\"/rag/ask\", json=INPUTS[label])",
-   "s": 5
-  },
-  {
-   "t": "    body = response.json()",
-   "s": 5
-  },
-  {
-   "t": "    result = body.get(\"status\") or body.get(\"code\") or body[\"detail\"][0][\"type\"]",
-   "s": 5
-  },
-  {
-   "t": "    return response.status_code, result, body.get(\"sources\", [])",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "with TestClient(create_app()) as client:",
-   "s": 5
-  },
-  {
-   "t": "    http_cases = {label: post(client, label) for label in INPUTS}",
-   "s": 5
-  },
-  {
-   "t": "with TestClient(create_app(model=wrong_source)) as client:",
-   "s": 5
-  },
-  {
-   "t": "    http_cases[\"후보에만 있던 출처\"] = post(client, \"정상\")",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "if __name__ == \"__main__\":",
-   "s": 5
-  },
-  {
-   "t": "    print(json.dumps(http_cases, ensure_ascii=False, indent=2))",
-   "s": 5
   }
  ],
  "names": {
-  "1": "요청과 응답 계약 세우기",
-  "2": "후보와 근거 나누기",
-  "3": "LangChain으로 메시지와 답 잇기",
-  "4": "서비스로 묶기: 근거가 없으면 모델을 부르지 않기",
-  "5": "FastAPI 경로에 연결하고 HTTP로 확인하기"
+  "1": "답하는 함수를 주소에 연결하기",
+  "2": "이상한 요청은 들어오기 전에 돌려보내기",
+  "3": "RAG는 한 번만 준비하기",
+  "4": "고장은 고장이라고 알리기"
  },
  "range": [
   1,
-  5
+  4
  ],
  "outs": {
-  "why": {
-   "title": "같은 경로에 보낸 두 요청",
+  "s1": {
+   "title": "① POST /ask",
    "cols": [
-    "질문",
-    "HTTP 상태",
-    "업무 상태"
+    "보낸 JSON",
+    "HTTP",
+    "받은 JSON"
    ],
    "rows": [
     [
-     "신청 마감 시간은 언제인가요?",
+     "<code>{&quot;question&quot;: &quot;신청 마감 시간은 언제인가요?&quot;}</code>",
      200,
-     "completed"
+     "<code>{&quot;answer&quot;: &quot;온라인 신청은 오후 6시에 마감해요.&quot;, &quot;sources&quot;: [&quot;신청 마감&quot;]}</code>"
     ],
     [
-     "주차 요금은 얼마인가요?",
+     "<code>{&quot;question&quot;: &quot;주차 요금은 얼마인가요?&quot;}</code>",
      200,
-     "insufficient_evidence"
+     "<code>{&quot;answer&quot;: &quot;자료에 없어요.&quot;, &quot;sources&quot;: []}</code>"
     ]
    ],
    "notes": [
-    "HTTP 상태는 요청을 어떻게 처리했는지, 업무 상태는 질문에 답할 수 있었는지를 알려줘요."
+    "파이썬 dict가 JSON이 되어 나갔어요. 이제 웹 화면이든 휴대폰 앱이든 이 주소로 물어볼 수 있어요.",
+    "자료에 답이 없어도 200이에요. 서버는 할 일을 제대로 했고, \"없다\"가 그 결과니까요."
    ]
   },
-  "s1": {
-   "title": "요청의 JSON을 검사한 결과",
+  "b2": {
+   "title": "길이를 정하지 않고 question: str만 쓰면",
    "cols": [
-    "요청",
-    "검사 뒤 질문 또는 오류 코드"
+    "보낸 질문",
+    "HTTP",
+    "RAG를 불렀나"
    ],
    "rows": [
     [
-     "정상",
-     "신청 마감 시간은 언제인가요?"
+     "빈 글자",
+     200,
+     "<span class=\"bad\">예</span>"
     ],
     [
-     "근거 없음",
-     "주차 요금은 얼마인가요?"
-    ],
-    [
-     "서버 설정 섞기",
-     "extra_forbidden"
-    ],
-    [
-     "너무 짧은 질문",
-     "string_too_short"
+     "100,000자",
+     200,
+     "<span class=\"bad\">예</span>"
     ]
    ],
    "notes": [
-    "<code>context_k</code>는 모델에 넣을 자료 수를 제한하는 서버 설정이에요."
+    "둘 다 RAG까지 갔어요. 진짜 모델이었다면 빈 질문에도, 책 한 권 길이의 질문에도 돈을 냈을 거예요."
    ]
   },
   "s2": {
-   "title": "검색 후보와 모델에 보낼 자료",
-   "lines": [
+   "title": "② 길이를 정해 두면",
+   "cols": [
+    "요청",
+    "HTTP",
+    "어디가",
+    "왜"
+   ],
+   "rows": [
     [
-     "검색 순서: [2, 1]",
-     1
+     "질문이 빈 글자",
+     422,
+     "<code>body.question</code>",
+     "<code>string_too_short</code> (5글자보다 짧아요)"
     ],
     [
-     "포함한 ID: [1]",
-     2,
-     "newf"
+     "질문 칸이 없음",
+     422,
+     "<code>body.question</code>",
+     "<code>missing</code> (꼭 있어야 할 칸이 없어요)"
     ],
     [
-     "[1] 온라인 신청 마감 시간은 오후 6시예요.",
-     3,
-     "newf"
+     "질문이 100,000자",
+     422,
+     "<code>body.question</code>",
+     "<code>string_too_long</code> (300글자보다 길어요)"
     ]
    ],
    "notes": [
-    "같은 단어 수인 후보는 이 예제에서 ID 내림차순으로 정렬해요.",
-    "오후 시각이 적힌 자료가 앞으로 오고, 설정한 개수만 고른 결과예요.",
-    "출처 번호와 본문을 같이 적어 다음 단계의 메시지에 넣어요."
-   ]
-  },
-  "try_budget": {
-   "title": "같은 후보에 글자 예산을 10으로 줄이면",
-   "lines": [
-    [
-     "포함한 ID: []",
-     1
-    ]
-   ],
-   "notes": [
-    "줄 하나가 한도를 넘으면 통째로 빼요."
+    "우리 함수는 실행되지 않았어요. FastAPI가 먼저 검사하고, 어느 칸이 왜 틀렸는지까지 적어서 돌려줬어요."
    ]
   },
   "s3": {
-   "title": "메시지 틀과 체인 실행 결과",
-   "lines": [
+   "title": "③ 질문을 세 번 보냈을 때 RAG를 준비한 횟수",
+   "cols": [
+    "",
+    "준비한 횟수",
+    "준비에 5초가 걸린다면"
+   ],
+   "rows": [
     [
-     "메시지 역할: ['system', 'human']",
-     1
+     "①의 앱 (요청마다 <code>Rag()</code>)",
+     "3번",
+     "질문마다 5초씩, 모두 15초"
     ],
     [
-     "모델 반환 타입: AIMessage",
-     2
-    ],
-    [
-     "{\"answer\": \"온라인 신청은 오후 6시에 마감해요.\", \"source_ids\": [1]}",
-     3,
-     "newf"
+     "lifespan을 쓴 앱",
+     "<b>1번</b>",
+     "켤 때 5초, 그 뒤로는 0초"
     ]
    ],
    "notes": [
-    "<code>system</code>은 규칙, <code>human</code>은 질문과 자료예요.",
-    "<code>AIMessage</code>는 모델 또는 이 예제의 대체 함수가 돌려주는 LangChain 객체예요.",
-    "<code>answer</code>와 <code>source_ids</code>는 다음 단계에서 검사할 초안이에요."
+    "준비한 횟수는 실제로 센 값이고, 5초는 이해를 돕는 가정이에요."
+   ]
+  },
+  "b4": {
+   "title": "모델이 답하지 않으면, ③까지의 앱은",
+   "lines": [
+    [
+     "HTTP → 500",
+     1,
+     "bad"
+    ],
+    [
+     "본문 → Internal Server Error",
+     2,
+     "bad"
+    ]
+   ],
+   "notes": [
+    "서버에 버그가 있을 때와 똑같은 번호예요.",
+    "무슨 일인지, 다시 해 봐도 되는지 알 수 없어요."
    ]
   },
   "s4": {
-   "title": "서비스를 바로 호출해 본 결과",
-   "cols": [
-    "상황",
-    "업무 상태 또는 오류",
-    "모델 호출"
-   ],
-   "rows": [
-    [
-     "정상",
-     "completed",
-     1
-    ],
-    [
-     "근거 없음",
-     "insufficient_evidence",
-     0
-    ],
-    [
-     "후보에만 있던 출처",
-     "invalid_model_output",
-     1
-    ]
-   ],
-   "notes": [
-    "근거가 없으면 모델을 0번 불러요. 줄 자료가 없는데 모델을 부르면 비용만 들고, 모델이 아는 척 지어낼 수도 있어요.",
-    "2번 자료는 검색 후보에는 있었지만 ②에서 고르지 않아 모델에게 준 적이 없어요. 그 번호를 출처로 대면 출력 오류예요."
-   ]
-  },
-  "s5": {
-   "title": "POST /rag/ask 실제 응답",
+   "title": "④ 네 가지 결과를 받는 쪽에서 보면",
    "cols": [
     "상황",
     "HTTP",
-    "업무 상태 또는 오류",
-    "출처"
+    "받은 것",
+    "받는 쪽이 할 일"
    ],
    "rows": [
     [
-     "정상",
+     "답을 찾음",
      200,
-     "completed",
-     "[1] 온라인 신청"
+     "온라인 신청은 오후 6시에 마감해요.",
+     "답을 보여 줘요"
     ],
     [
-     "근거 없음",
+     "자료에 답이 없음",
      200,
-     "insufficient_evidence",
-     "없음"
+     "자료에 없어요.",
+     "없다고 보여 줘요"
     ],
     [
-     "서버 설정 섞기",
+     "요청이 이상함",
      422,
-     "extra_forbidden",
-     "없음"
+     "어느 칸이 왜 틀렸는지",
+     "질문을 고쳐 보내요"
     ],
     [
-     "너무 짧은 질문",
-     422,
-     "string_too_short",
-     "없음"
-    ],
-    [
-     "후보에만 있던 출처",
-     500,
-     "invalid_model_output",
-     "없음"
+     "<b>모델이 고장</b>",
+     "<b>503</b>",
+     "지금은 답할 수 없어요. 잠시 뒤 다시 시도해 주세요.",
+     "잠시 뒤 다시 보내요"
     ]
    ],
    "notes": [
-    "근거가 없어도 HTTP는 200이에요. 요청은 제대로 처리됐고, 답할 자료가 없었다는 건 업무 상태(<code>insufficient_evidence</code>)로 알려요.",
-    "입력이 계약에 맞지 않으면 FastAPI가 서비스에 넘기기 전에 422로 돌려줘요. 서비스 코드는 실행되지 않아요.",
-    "모델이 약속을 어긴 답은 예외 처리 함수가 500으로 바꿔요. 요청자의 잘못이 아니라 서버 쪽 문제라서요."
+    "\"자료에 없어요\"와 \"지금은 답할 수 없어요\"가 다른 번호로 나가요. 고장까지 200으로 보내면, 모델이 하루 종일 멈춰 있어도 아무도 몰라요."
+   ]
+  },
+  "final": {
+   "title": "핵심과, 붙인 것",
+   "cols": [
+    "단계",
+    "하는 일",
+    "없으면"
+   ],
+   "rows": [
+    [
+     "<b>① 주소에 연결</b>",
+     "함수에 <code>@app.post</code>",
+     "다른 프로그램이 못 불러요"
+    ],
+    [
+     "② 이상한 요청",
+     "<code>Field</code>로 길이 정하기",
+     "빈 질문에도 모델 비용을 내요"
+    ],
+    [
+     "③ 한 번만 준비",
+     "<code>lifespan</code>",
+     "질문마다 몇 초씩 기다려요"
+    ],
+    [
+     "④ 고장 알리기",
+     "<code>exception_handler</code>",
+     "고장인지 버그인지 알 수 없어요"
+    ]
+   ],
+   "notes": [
+    "①만 있어도 API예요. ②~④는 여러 사람이 실제로 쓰기 시작하면 필요해져요."
    ]
   }
  },
  "flow": [
   [
    1,
-   "요청과 응답 계약 세우기",
-   "질문과 분류 검증",
-   "Question"
+   "핵심",
+   "함수를 주소에 연결",
+   "POST /ask"
   ],
   [
    2,
-   "후보와 근거 나누기",
-   "검색 후 다시 정렬",
-   "근거 [1]"
+   "이상한 요청",
+   "먼저 돌려보내기",
+   "422"
   ],
   [
    3,
-   "LangChain으로 메시지와 답 잇기",
-   "메시지 구성과 호출",
-   "AIMessage"
+   "한 번만 준비",
+   "lifespan",
+   "3번 → 1번"
   ],
   [
    4,
-   "서비스로 묶기: 근거가 없으면 모델을 부르지 않기",
-   "근거 없으면 모델 생략",
-   "completed"
-  ],
-  [
-   5,
-   "FastAPI 경로에 연결하고 HTTP로 확인하기",
-   "lifespan, Depends",
-   "HTTP 200"
+   "고장",
+   "다른 번호로 알리기",
+   "503"
   ]
  ],
- "env": "Python 3.13.5, fastapi 0.141.1, langchain-core 1.5.6, pydantic 2.13.4, httpx 0.28.1"
+ "env": "Python 3.13.16, fastapi 0.141.1, pydantic 2.13.4, httpx 0.28.1"
 };

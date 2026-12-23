@@ -296,7 +296,7 @@ practice = [("무엇부터 고칠지", "질문, 검색용 질문, 후보, 모델
             ("GPU 메모리와 시간", f"후보 수와 batch_size가 시간과 메모리를 정해요. 메모리가 모자라면(out of memory) 둘을 줄이거나 조각 길이를 줄여요. 이 PC에서는 이 쪽 전체에 최대 {VRAM:.1f}GB를 썼어요."),
             ("고장 났을 때", "재정렬 모델이나 GPU가 고장 나면 조용히 검색 순서로 답하지 말고 실패로 알려요. 검색 순서로 답하는 게 정해 둔 정책이라면 응답과 기록에 그렇게 표시해요."),
             ("판과 권한", "최신 여부와 열람 권한은 점수로 고를 수 없어요(④, ⑥). 조건으로 검색 전에 거르고, 여러 질문으로 찾을 때도 모든 검색에 같은 조건을 붙여요."),
-            ("서비스와 LangChain에 붙일 때", "다시 쓰기, 찾기, 재정렬은 각각 '입력 → 결과' 함수라서, LangChain을 쓴다면 함수마다 <code>RunnableLambda</code>로 감싸 <code>|</code>로 이으면 돼요(<a href=\"rag-service.html\">RAG 서비스</a> ②). 이때 검색용 질문과 원래 질문, 재정렬 전후 목록을 서로 다른 이름으로 남겨야 나중에 비교할 수 있어요."),
+            ("서비스와 LangChain에 붙일 때", "다시 쓰기, 찾기, 재정렬은 각각 '입력 → 결과' 함수라서, LangChain을 쓴다면 함수마다 <code>RunnableLambda</code>로 감싸 <code>|</code>로 이으면 돼요(<a href=\"rag-service.html#s3\">RAG 서비스 ③</a>). 이때 검색용 질문과 원래 질문, 재정렬 전후 목록을 서로 다른 이름으로 남겨야 나중에 비교할 수 있어요."),
             ("좋아졌는지 재기", "질문을 많이 모아 정답 조각을 미리 정하고, 정답 순위를 숫자 하나로 모으는 지표(Recall@k, MRR 등)로 설정끼리 비교해요(<a href=\"rag-eval.html\">RAG 평가</a>).")]
 libs = [("①", "<code>SentenceTransformer</code>, <code>encode</code>", "글을 벡터로 (sentence-transformers)"), ("①", "<code>np.argsort</code>", "큰 값부터의 순서 (NumPy)"),
         ("③", "<code>str.format</code>, <code>re.search</code>, <code>re.findall</code>, <code>json.loads</code>", "Prompt 채우기, 글에서 꺼내기, JSON 읽기 (표준 라이브러리)"),

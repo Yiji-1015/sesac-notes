@@ -1,220 +1,83 @@
-"""가상 문화센터 안내를 FastAPI와 LangChain으로 연결한다."""
-from contextlib import asynccontextmanager
-from dataclasses import dataclass
-from typing import Literal
-import json
+# FastAPI로 RAG 열기: 질문을 받아 답하는 함수를, 다른 프로그램이 부를 수 있는 주소로 만들어요. 이 파일 하나로 실행돼요.
+# 노트의 단계 번호가 이 파일의 번호 주석과 1:1로 맞아요.
+# RAG 자리에는 안내문 3개에서 제목을 맞춰 보는 작은 클래스를 넣었어요. 이 쪽의 주제는 RAG가 아니라 그 바깥이에요.
+# 줄 끝의 "#@N" 표시는 노트가 "이 줄은 N단계에서 추가됨"을 알기 위한 표시예요(실행과 무관).
 
-from fastapi import APIRouter, Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
-from fastapi.testclient import TestClient
-from langchain_core.documents import Document
-from langchain_core.messages import AIMessage
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import Runnable, RunnableLambda
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from contextlib import asynccontextmanager                       #@3
+from fastapi import FastAPI                                      #@1
+from fastapi import Request                                      #@3
+from fastapi.responses import JSONResponse                       #@4
+from fastapi.testclient import TestClient                        #@1
+from pydantic import BaseModel, Field                            #@1
 
+# ① 답하는 함수를 주소에 연결하기
+NOTES = {"신청 마감": "온라인 신청은 오후 6시에 마감해요.",
+         "문의 접수": "문의는 안내 데스크에서 접수해요.",
+         "행사 일정": "이번 달 행사는 넷째 주 토요일에 열려요."}
 
-# ① 요청과 응답 계약 세우기
-class Contract(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+class Rag:                                                       # 실제로는 검색과 모델이 들어갈 자리
+    made = 0                                                     # 지금까지 몇 번 준비했나
+    broken = False                                               # True면 모델이 답하지 않는 상황
 
+    def __init__(self):
+        Rag.made += 1                                            # 실제로는 모델과 색인을 불러오느라 몇 초씩 걸려요
 
-class Question(Contract):
+    def ask(self, question):
+        if Rag.broken:
+            raise TimeoutError("모델이 시간 안에 답하지 않았어요.")
+        found = [title for title in NOTES if title in question]
+        return {"answer": NOTES[found[0]] if found else "자료에 없어요.", "sources": found}
+
+class Question(BaseModel):                                       # 받을 모양
     question: str = Field(min_length=5, max_length=300)
-    category: Literal["이용", "행사"] = "이용"
 
+class Reply(BaseModel):                                          # 돌려줄 모양
+    answer: str
+    sources: list[str]
 
-class Source(Contract):
-    id: int
-    title: str
+app = FastAPI()
 
+@app.post("/ask")
+def ask(body: Question) -> Reply:
+    return Rag().ask(body.question)
 
-class Answer(Contract):
-    status: Literal["completed", "insufficient_evidence"]
-    answer: str | None
-    sources: list[Source]
+client = TestClient(app)                                         # 서버를 띄우지 않고 요청을 보내 보는 도구
+first = client.post("/ask", json={"question": "신청 마감 시간은 언제인가요?"})
+no_answer = client.post("/ask", json={"question": "주차 요금은 얼마인가요?"})
 
+# ② 이상한 요청은 들어오기 전에 돌려보내기
+bad = {"질문이 빈 글자": client.post("/ask", json={"question": ""}),
+       "질문 칸이 없음": client.post("/ask", json={"q": "신청 마감 시간은 언제인가요?"})}
 
-INPUTS = {
-    "정상": {"question": "  신청 마감 시간은 언제인가요?  ", "category": "이용"},
-    "근거 없음": {"question": "주차 요금은 얼마인가요?", "category": "이용"},
-    "서버 설정 섞기": {"question": "신청 마감 시간은 언제인가요?", "context_k": 99},
-    "너무 짧은 질문": {"question": "  신청  "},
-}
+# ③ RAG는 한 번만 준비하기
+Rag.made = 0
+for _ in range(3):
+    client.post("/ask", json={"question": "신청 마감 시간은 언제인가요?"})
+made_each_time = Rag.made                                        # ①의 앱: 요청마다 준비
 
+@asynccontextmanager
+async def lifespan(app):
+    app.state.rag = Rag()                                        # 서버가 켜질 때 한 번
+    yield                                                        # 여기서 요청을 받아요. 아래에 쓰면 서버가 꺼질 때 실행돼요
 
-def check_request(payload):
-    try:
-        return Question.model_validate(payload).question
-    except ValidationError as exc:
-        return exc.errors()[0]["type"]
+app = FastAPI(lifespan=lifespan)
 
+@app.exception_handler(TimeoutError)                             #@4
+def too_slow(request: Request, exc: TimeoutError):               #@4
+    return JSONResponse({"detail": "지금은 답할 수 없어요. 잠시 뒤 다시 시도해 주세요."}, status_code=503)   #@4
 
-input_checks = {name: check_request(payload) for name, payload in INPUTS.items()}
+@app.post("/ask")
+def ask_shared(body: Question, request: Request) -> Reply:
+    return request.app.state.rag.ask(body.question)              # 준비해 둔 것을 꺼내 쓰기
 
-# ② 후보와 근거 나누기
-ROWS = (
-    (1, "이용", "온라인 신청", "온라인 신청 마감 시간은 오후 6시예요."),
-    (2, "이용", "방문 신청", "방문 신청 마감 시간은 안내 데스크에 문의하세요."),
-    (3, "이용", "문의 접수", "온라인 문의를 접수해요."),
-    (4, "행사", "행사 신청", "행사 신청 마감 시간은 오후 4시예요."),
-)
+Rag.made = 0
+with TestClient(app) as client:                                  # with로 열어야 lifespan이 실행돼요
+    for _ in range(3):
+        client.post("/ask", json={"question": "신청 마감 시간은 언제인가요?"})
+made_once = Rag.made
 
-
-@dataclass(frozen=True)
-class Settings:
-    candidate_k: int = 3
-    context_k: int = 1
-    max_chars: int = 60
-
-
-class Repository:
-    def search(self, req, limit):
-        # 작은 입력에서 검색 점수가 생기는 과정을 보이려고 단어 겹침을 쓴다.
-        words = set(req.question.rstrip("?").split())
-        candidates = []
-        for id_, category, title, text in ROWS:
-            matched = words & set(f"{title} {text}".split())
-            if category == req.category and matched:
-                candidates.append((len(matched), id_, title, text))
-        candidates.sort(key=lambda row: (-row[0], -row[1]))
-        return [
-            Document(page_content=text, metadata={"id": id_, "title": title})
-            for _, id_, title, text in candidates[:limit]
-        ]
-
-
-def select_context(candidates, settings):
-    ranked = sorted(candidates, key=lambda doc: "오후" not in doc.page_content)
-    parts, sources = [], {}
-    for doc in ranked[:settings.context_k]:
-        source = Source.model_validate(doc.metadata)
-        line = f"[{source.id}] {doc.page_content}"
-        if len("\n".join([*parts, line])) <= settings.max_chars:
-            parts.append(line)
-            sources[source.id] = source
-    return "\n".join(parts), sources
-
-
-question = Question.model_validate(INPUTS["정상"])
-settings = Settings()
-candidates = Repository().search(question, settings.candidate_k)
-context, selected = select_context(candidates, settings)
-
-# ③ LangChain으로 메시지와 답 잇기
-PROMPT = ChatPromptTemplate.from_messages([
-    ("system", "자료로 답하고, 답과 출처 번호를 JSON으로 돌려주세요."),
-    ("human", "질문: {question}\n자료:\n{context}"),
-])
-
-
-def demo_model(prompt_value):
-    return AIMessage(content=json.dumps({
-        "answer": "온라인 신청은 오후 6시에 마감해요.", "source_ids": [1],
-    }, ensure_ascii=False))
-
-
-def make_chain(model):
-    return PROMPT | RunnableLambda(model)
-
-
-chain_input = {"question": question.question, "context": context}
-messages = PROMPT.invoke(chain_input).to_messages()
-model_reply = make_chain(demo_model).invoke(chain_input)
-
-# ④ 서비스로 묶기: 근거가 없으면 모델을 부르지 않기
-class Draft(Contract):
-    answer: str | None
-    source_ids: list[int]
-
-
-class ServiceError(Exception):
-    pass
-
-
-@dataclass
-class RagService:
-    repo: Repository
-    chain: Runnable
-    settings: Settings
-    model_calls: int = 0
-
-    def ask(self, req):
-        candidates = self.repo.search(req, self.settings.candidate_k)
-        context, sources = select_context(candidates, self.settings)
-        empty = Answer(status="insufficient_evidence", answer=None, sources=[])
-        if not sources:
-            return empty                                 # 줄 자료가 없으면 모델을 부르지 않아요
-        self.model_calls += 1
-        message = self.chain.invoke({"question": req.question, "context": context})
-        try:
-            reply = Draft.model_validate_json(message.content)
-        except ValidationError as exc:
-            raise ServiceError("invalid_model_output") from exc
-        ids = reply.source_ids
-        if reply.answer is None and not ids:
-            return empty
-        if not reply.answer or not ids or not set(ids) <= sources.keys():
-            raise ServiceError("invalid_model_output")   # 주지 않은 자료를 출처로 댔다
-        return Answer(status="completed", answer=reply.answer, sources=[sources[id_] for id_ in ids])
-
-
-def wrong_source(_):
-    return AIMessage(content='{"answer":"신청은 오후 6시에 마감해요.","source_ids":[2]}')
-
-
-def check_service(label, model):
-    service = RagService(Repository(), make_chain(model), settings)
-    try:
-        outcome = service.ask(Question.model_validate(INPUTS[label])).status
-    except ServiceError as exc:
-        outcome = str(exc)
-    return outcome, service.model_calls
-
-
-service_cases = {
-    "정상": check_service("정상", demo_model),
-    "근거 없음": check_service("근거 없음", demo_model),
-    "후보에만 있던 출처": check_service("정상", wrong_source),
-}
-
-# ⑤ FastAPI 경로에 연결하고 HTTP로 확인하기
-def get_service(request: Request):
-    return request.app.state.rag
-
-
-def create_app(model=demo_model):
-    @asynccontextmanager
-    async def lifespan(app):
-        app.state.rag = RagService(Repository(), make_chain(model), Settings())   # 앱이 열릴 때 한 번 조립
-        yield
-
-    app = FastAPI(lifespan=lifespan)
-    router = APIRouter(prefix="/rag")
-
-    @app.exception_handler(ServiceError)
-    async def service_error(request: Request, exc: ServiceError):
-        return JSONResponse({"code": str(exc)}, status_code=500)
-
-    @router.post("/ask", response_model=Answer)
-    def ask(req: Question, service: RagService = Depends(get_service)):
-        return service.ask(req)
-
-    app.include_router(router)
-    return app
-
-
-def post(client, label):
-    response = client.post("/rag/ask", json=INPUTS[label])
-    body = response.json()
-    result = body.get("status") or body.get("code") or body["detail"][0]["type"]
-    return response.status_code, result, body.get("sources", [])
-
-
-with TestClient(create_app()) as client:
-    http_cases = {label: post(client, label) for label in INPUTS}
-with TestClient(create_app(model=wrong_source)) as client:
-    http_cases["후보에만 있던 출처"] = post(client, "정상")
-
-if __name__ == "__main__":
-    print(json.dumps(http_cases, ensure_ascii=False, indent=2))
+# ④ 고장은 고장이라고 알리기
+Rag.broken = True
+with TestClient(app, raise_server_exceptions=False) as client:   # 서버에서 난 오류를 파이썬 예외 대신 HTTP 응답으로 받기
+    down = client.post("/ask", json={"question": "신청 마감 시간은 언제인가요?"})
+Rag.broken = False

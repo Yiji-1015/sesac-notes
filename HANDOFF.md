@@ -183,8 +183,7 @@
 ### Day31 (2026-11-30) FastAPI & LangChain Integration
 
 - 백엔드 > 검색과 RAG의 <code>topics/backend/rag-api.html</code>. 원고는 <code>tools/pages/rag_api.py</code>, 독립 예제는 <code>examples/rag_api/service.py</code>, 용어는 <code>terms/day31.json</code>이에요.
-- 가상 문화센터 질문에서 검색 후보와 실제 근거를 분리하고, LangChain 체인과 FastAPI를 이어요. FastAPI <code>lifespan</code>으로 서비스를 공유하고, 요청별로 실행 기록을 만들어요.
-- <code>TestClient</code>로 정상 답, 근거 없음, 입력 오류, 잘못된 출처, 검색 장애, 모델 시간 초과를 비교해요. 검색에는 로컬 단어 겹침과 규칙 재정렬을, 모델에는 미리 정한 답을 써요.
+- 2026-12-23에 다시 씀: RAG는 제목을 맞춰 보는 작은 클래스로 두고, 주제는 그 바깥이에요. ① <code>@app.post</code>, ② <code>Field</code>와 422, ③ <code>lifespan</code>, ④ <code>exception_handler</code>와 503. ④의 처리 함수는 ③의 앱 안에 <code>#@4</code> 줄로 끼워요(앱이 첫 요청을 받은 뒤에 등록하면 적용되지 않아서).
 - 원본은 <code>강의자료-원본/Day31_20261130.html</code>이에요. 실습 venv에서 <code>python tools/pages/rag_api.py</code>로 생성해요. 외부 모델 키와 DB 서버 없이 실행돼요.
 
 ### Day29 (2026-11-26) AI Agent Fundamentals와 Tool Calling
@@ -220,6 +219,7 @@
 
 ### Day26 (2026-11-23) Basic RAG와 LangChain
 
+- 2026-12-23에 RAG 서비스를 다시 씀: ①~⑤(찾기, 넣기, 답하기, 답이 없을 때, 출처 확인). 아래의 단계 설명은 예전 것이에요.
 - `topics/backend/rag-service.html` "RAG 서비스" (생성기 `tools/pages/rag_service.py`, 예제 `examples/rag/rag_service.py`, 162줄). RAG 지도의 "질문에 답할 때" 줄 끝(검사와 출처)
 - ① 찾기, ② Document와 Runnable, ③ 근거 고르기(후보 수, 넣을 수, 글자 예산, 넣은 조각만 출처로), ④ Prompt, ⑤ 모델 자리의 가짜 함수(`RunnableLambda(fake_llm)`, AIMessage), ⑥ 답 검사(Pydantic `Answer`, 출처 번호, status 조합, 여섯 가지 답), ⑦ 서비스(정보 부족과 RagError 구분)
 - 검색 대상은 인덱싱 쪽의 가람 도서관 조각 12개, e5로 메모리에서 검색. 키도 비용도 없어요

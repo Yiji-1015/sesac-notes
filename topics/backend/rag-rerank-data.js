@@ -1146,32 +1146,32 @@ window.PAGE = {
     ],
     [
      "검색",
-     "14.6 ms",
+     "21.7 ms",
      "질문 2개(원래 질문과 '철회'로 바꾼 질문)를 e5로 벡터로 만들고 26개와 비교 (GPU)"
     ],
     [
      "재정렬",
-     "46.5 ms",
+     "39.7 ms",
      "후보마다 (질문, 본문) 짝을 Cross-Encoder로 (GPU)"
     ],
     [
      "재정렬, 후보 5개",
-     "32.4 ms",
+     "22.3 ms",
      ""
     ],
     [
      "재정렬, 후보 10개",
-     "46.9 ms",
+     "51.4 ms",
      ""
     ],
     [
      "재정렬, 후보 17개",
-     "103.6 ms",
+     "98.2 ms",
      ""
     ]
    ],
    "notes": [
-    "이 셋 중에는 재정렬이 가장 오래 걸려요. 후보 17개는 104 ms로, 5개나 10개(32 ms, 47 ms)보다 확 늘어요. 짝을 한 번에 16개씩(batch_size) 묶어 계산해서, 16개를 넘으면 한 묶음을 더 돌리거든요.",
+    "이 셋 중에는 재정렬이 가장 오래 걸려요. 후보 17개는 98 ms로, 5개나 10개(22 ms, 51 ms)보다 확 늘어요. 짝을 한 번에 16개씩(batch_size) 묶어 계산해서, 16개를 넘으면 한 묶음을 더 돌리거든요.",
     "실제 서비스에서는 다시 쓰기와 답변에 LLM 호출이 들어가서 보통 그쪽이 더 길어요. 그래서 짧고 뜻이 분명한 질문은 다시 쓰기를 건너뛰는 정책을 쓰기도 해요(건너뛴 사실은 기록해요).",
     "GPU 작업은 명령만 걸어 두고 바로 다음 줄로 넘어갈 수 있어요. 그래서 재기 전후에 <code>torch.cuda.synchronize()</code>로 끝날 때까지 기다려요. 시간은 실행할 때마다 조금씩 달라요(NVIDIA GeForce RTX 5080 Laptop GPU)."
    ]
@@ -1221,5 +1221,5 @@ window.PAGE = {
    "3/6 → 6/6"
   ]
  ],
- "env": "Python 3.13.16, torch 2.14.0+cu130, sentence-transformers 6.3.0, transformers 5.22.2, NVIDIA GeForce RTX 5080 Laptop GPU, intfloat/multilingual-e5-small, BAAI/bge-reranker-v2-m3"
+ "env": "Python 3.13.16, torch 2.14.1+cu130, sentence-transformers 6.3.0, transformers 5.22.2, NVIDIA GeForce RTX 5080 Laptop GPU, intfloat/multilingual-e5-small, BAAI/bge-reranker-v2-m3"
 };

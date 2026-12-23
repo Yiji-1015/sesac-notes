@@ -273,8 +273,8 @@
           <a class="item" href="topics/backend/document-reading.html"><b>문서 읽기</b><small>여러 형식의 파일에서 본문만 꺼내고 잡음 정리. 인코딩, HTML, PDF, OCR, NFC</small></a>
           <a class="item" href="topics/backend/chunking.html"><b>Chunking</b><small>글을 검색할 조각으로 나누기. 제목 분할, 토큰 한도, 조각 ID, 검사</small></a>
           <a class="item" href="topics/backend/indexing.html"><b>인덱싱</b><small>조각을 DB에 넣고 검색하기. pgvector, 판 번호, 확인 후 공개</small></a>
-          <a class="item" href="topics/backend/rag-service.html"><b>RAG 서비스</b><small>찾은 조각으로 출처가 붙은 답 만들기. LangChain Runnable과 Document, 근거 고르기, Prompt, 답 검사, 정보 부족과 실패 구분</small></a>
-          <a class="item" href="topics/backend/rag-api.html"><b>FastAPI로 RAG 서비스 연결하기</b><small>요청과 응답 계약, 검색과 근거, LangChain 체인, 서비스로 묶기, lifespan과 Depends, HTTP 응답</small></a>
+          <a class="item" href="topics/backend/rag-service.html"><b>RAG 서비스</b><small>찾고, 넣고, 답하기. 자료에 답이 없을 때, 출처가 진짜인지 확인하기</small></a>
+          <a class="item" href="topics/backend/rag-api.html"><b>FastAPI로 RAG 서비스 연결하기</b><small>답하는 함수를 주소로 열기. 이상한 요청 422, lifespan으로 한 번만 준비, 고장은 503</small></a>
           <a class="item" href="topics/backend/rag-rerank.html"><b>RAG 검색 고치기</b><small>실패를 자리별로 나누기, 질문 다시 쓰기, 후보 수와 판 조건, 용어 넓히기와 여러 질문, Cross-Encoder 재정렬, 하나씩 켜서 비교</small></a>
           <a class="item" href="topics/backend/rag-eval.html"><b>RAG 평가</b><small>정답 묶음, Hit@k, Recall@k, Precision@k, MRR, nDCG, 충실성과 정보 부족, 설정 비교와 실패 유형, 품질 기준</small></a>
         </div>
@@ -317,6 +317,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/23</td><td>겹치던 RAG 두 쪽을 나눠 다시 씀: <a href="topics/backend/rag-service.html">RAG 서비스</a>는 ①~③에서 "찾고, 넣고, 답하기"를 끝내고 ④ 답이 없을 때, ⑤ 읽지 않은 자료를 출처로 댈 때만 막아요(7단계에서 5단계로). <a href="topics/backend/rag-api.html">FastAPI로 RAG 서비스 연결하기</a>는 RAG를 다시 만들지 않고, 함수를 주소로 여는 것과 이상한 요청, 매번 준비하기, 고장만 다뤄요. 글자 예산, 상태값 조합 검사, 실행 기록은 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/agent-tool-control.html">Agent 도구 실행 제어</a>를 핵심부터 다시 씀: ①에서 도구를 쓰는 Agent를 끝까지 돌리고, ②~⑤는 모델이 저지르는 사고(틀린 입력, 잘못 알아듣고 지우기, 같은 도구 반복, 하지 않고 했다고 답하기)를 몇 줄씩으로 막아요. 결과 출력 계약과 호출 기록 대조 같은 큰 검사 코드는 뺐고, 한꺼번에 요청하기와 도구 고장은 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/collection-pipeline.html">수집 파이프라인</a>을 핵심부터 다시 씀: ①에서 "받기, 확인, 저장"을 끝내고, ②~⑤는 그게 없으면 나는 사고(하나가 깨지면 전부 멈춤, 0건과 실패가 똑같아 보임, 매일 전부 다시 받음, 실패 원인을 못 봄)를 몇 줄씩으로 막아요. 실행 폴더, 실행 모드, 지문 검증은 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td>"SVM, 판별분석, 차원 축소" 한 쪽(①~⑬)을 두 쪽으로 나눴어요: <a href="topics/model/ml-svm.html">SVM, 커널, AdaBoost</a>(①~⑩)와 <a href="topics/model/ml-lda-pca.html">LDA와 PCA</a>(①~⑤). 코드도 쪽마다 따로 실행되는 파일로 나눴고, 계산 결과는 그대로예요.</td></tr>

@@ -1,199 +1,138 @@
-"""Day31 주제 페이지와 단계별 실행 결과를 만든다."""
+"""백엔드 > 검색과 RAG > FastAPI로 RAG 서비스 연결하기 (Day31 2026-11-30).
+주제는 RAG 바깥이다. ①에서 답하는 함수를 주소로 열고, ②~④는 이상한 요청, 매번 준비하기, 고장을 다룬다.
+실행: python tools/pages/rag_api.py
+"""
 from html import escape
 from importlib.metadata import version
+import json
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import pagekit as K
-import stepcode as S
+import pagekit as K  # noqa: E402
+import stepcode as S  # noqa: E402
 
-EXAMPLE = K.ROOT / "examples" / "rag_api" / "service.py"
-PAGE = K.ROOT / "topics" / "backend" / "rag-api.html"
-code = S.parse(EXAMPLE.read_text(encoding="utf-8"))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+EX = K.ROOT / "examples" / "rag_api"
+FILE = "service.py"
+code = S.parse((EX / FILE).read_text(encoding="utf-8"))
 names = S.names(code)
-env = ", ".join([f"Python {sys.version.split()[0]}"] + [
-    f"{package} {version(package)}" for package in ("fastapi", "langchain-core", "pydantic", "httpx")
-])
+runs = {k: S.run(code, k, EX, filename=FILE) for k in range(1, 5)}
+env = ", ".join([f"Python {sys.version.split()[0]}"] + [f"{p} {version(p)}" for p in ("fastapi", "pydantic", "httpx")])
+j = lambda x: f"<code>{escape(json.dumps(x, ensure_ascii=False))}</code>"  # noqa: E731
+Q = "신청 마감 시간은 언제인가요?"
+outs = {}
 
+# ---------- ① ----------
+ns = runs[1]
+a, b = ns["first"], ns["no_answer"]
+S.claim((a.status_code, b.status_code) == (200, 200) and a.json()["sources"] == ["신청 마감"] and b.json() == {"answer": "자료에 없어요.", "sources": []}, "① 답이 있든 없든 200")
+outs["s1"] = S.table("① POST /ask", ["보낸 JSON", "HTTP", "받은 JSON"], [[j({"question": Q}), a.status_code, j(a.json())], [j({"question": "주차 요금은 얼마인가요?"}), b.status_code, j(b.json())]],
+                     ["파이썬 dict가 JSON이 되어 나갔어요. 이제 웹 화면이든 휴대폰 앱이든 이 주소로 물어볼 수 있어요.",
+                      "자료에 답이 없어도 200이에요. 서버는 할 일을 제대로 했고, \"없다\"가 그 결과니까요."])
+# ---------- ② ----------
+loose = S.run(code, 1, EX, [("Field(min_length=5, max_length=300)", "Field()")], filename=FILE)
+long_q = "가" * 100_000
+lr = [loose["client"].post("/ask", json={"question": q}) for q in ("", long_q)]
+strict_long = runs[2]["client"].post("/ask", json={"question": long_q})
+S.claim([r.status_code for r in lr] == [200, 200] and strict_long.status_code == 422, "② 길이를 정하지 않으면 빈 질문도 10만 자도 RAG까지 간다")
+outs["b2"] = S.table("길이를 정하지 않고 question: str만 쓰면", ["보낸 질문", "HTTP", "RAG를 불렀나"], [["빈 글자", lr[0].status_code, "<span class=\"bad\">예</span>"], [f"{len(long_q):,}자", lr[1].status_code, "<span class=\"bad\">예</span>"]],
+                     ["둘 다 RAG까지 갔어요. 진짜 모델이었다면 빈 질문에도, 책 한 권 길이의 질문에도 돈을 냈을 거예요."])
+bad = runs[2]["bad"]
+det = {k: v.json()["detail"][0] for k, v in bad.items()}
+S.claim([v.status_code for v in bad.values()] == [422, 422] and [d["type"] for d in det.values()] == ["string_too_short", "missing"], "② 422와 이유")
+KO = {"string_too_short": "5글자보다 짧아요", "missing": "꼭 있어야 할 칸이 없어요", "string_too_long": "300글자보다 길어요"}
+rows = [[k, v.status_code, f"<code>{'.'.join(det[k]['loc'])}</code>", f"<code>{det[k]['type']}</code> ({KO[det[k]['type']]})"] for k, v in bad.items()]
+d = strict_long.json()["detail"][0]
+rows.append([f"질문이 {len(long_q):,}자", strict_long.status_code, f"<code>{'.'.join(d['loc'])}</code>", f"<code>{d['type']}</code> ({KO[d['type']]})"])
+outs["s2"] = S.table("② 길이를 정해 두면", ["요청", "HTTP", "어디가", "왜"], rows, ["우리 함수는 실행되지 않았어요. FastAPI가 먼저 검사하고, 어느 칸이 왜 틀렸는지까지 적어서 돌려줬어요."])
+# ---------- ③ ----------
+ns = runs[3]
+S.claim((ns["made_each_time"], ns["made_once"]) == (3, 1), "③ 요청 3번에 준비 3번 → 1번")
+outs["s3"] = S.table("③ 질문을 세 번 보냈을 때 RAG를 준비한 횟수", ["", "준비한 횟수", "준비에 5초가 걸린다면"], [["①의 앱 (요청마다 <code>Rag()</code>)", f"{ns['made_each_time']}번", f"질문마다 5초씩, 모두 {5 * ns['made_each_time']}초"], ["lifespan을 쓴 앱", f"<b>{ns['made_once']}번</b>", "켤 때 5초, 그 뒤로는 0초"]],
+                     ["준비한 횟수는 실제로 센 값이고, 5초는 이해를 돕는 가정이에요."])
+# ---------- ④ ----------
+from fastapi.testclient import TestClient  # noqa: E402
+ns["Rag"].broken = True
+with TestClient(ns["app"], raise_server_exceptions=False) as client:   # ③까지의 앱, 처리 함수 없음
+    before = client.post("/ask", json={"question": Q})
+after = runs[4]["down"]
+S.claim((before.status_code, before.text) == (500, "Internal Server Error") and after.status_code == 503, "④ 500에서 503으로")
+outs["b4"] = S.box("모델이 답하지 않으면, ③까지의 앱은", [(f"HTTP → {before.status_code}", 1, "bad"), (f"본문 → {before.text}", 2, "bad")],
+                   ["서버에 버그가 있을 때와 똑같은 번호예요.", "무슨 일인지, 다시 해 봐도 되는지 알 수 없어요."])
+outs["s4"] = S.table("④ 네 가지 결과를 받는 쪽에서 보면", ["상황", "HTTP", "받은 것", "받는 쪽이 할 일"], [
+    ["답을 찾음", a.status_code, escape(a.json()["answer"]), "답을 보여 줘요"], ["자료에 답이 없음", b.status_code, escape(b.json()["answer"]), "없다고 보여 줘요"],
+    ["요청이 이상함", bad["질문이 빈 글자"].status_code, "어느 칸이 왜 틀렸는지", "질문을 고쳐 보내요"], ["<b>모델이 고장</b>", f"<b>{after.status_code}</b>", escape(after.json()["detail"]), "잠시 뒤 다시 보내요"],
+], ["\"자료에 없어요\"와 \"지금은 답할 수 없어요\"가 다른 번호로 나가요. 고장까지 200으로 보내면, 모델이 하루 종일 멈춰 있어도 아무도 몰라요."])
+outs["final"] = S.table("핵심과, 붙인 것", ["단계", "하는 일", "없으면"], [
+    ["<b>① 주소에 연결</b>", "함수에 <code>@app.post</code>", "다른 프로그램이 못 불러요"], ["② 이상한 요청", "<code>Field</code>로 길이 정하기", "빈 질문에도 모델 비용을 내요"],
+    ["③ 한 번만 준비", "<code>lifespan</code>", "질문마다 몇 초씩 기다려요"], ["④ 고장 알리기", "<code>exception_handler</code>", "고장인지 버그인지 알 수 없어요"],
+], ["①만 있어도 API예요. ②~④는 여러 사람이 실제로 쓰기 시작하면 필요해져요."])
+flow = [[1, "핵심", "함수를 주소에 연결", "POST /ask"], [2, "이상한 요청", "먼저 돌려보내기", "422"], [3, "한 번만 준비", "lifespan", "3번 → 1번"], [4, "고장", "다른 번호로 알리기", "503"]]
+S.save(K.ROOT / "topics" / "backend" / "rag-api-data.js", {"code": code, "names": names, "range": [1, 4], "outs": outs, "flow": flow, "env": env})
 
-def run(stage):
-    return S.run(code, stage, EXAMPLE.parent, filename=EXAMPLE.name)
-
-
-first, search, chain, service, http = (run(i) for i in names)
-inputs = first["INPUTS"]
-checks = first["input_checks"]
-S.claim(checks["정상"] == inputs["정상"]["question"].strip(), "① 질문 양쪽 공백을 제거한다")
-S.claim(checks["서버 설정 섞기"] == "extra_forbidden" and checks["너무 짧은 질문"] == "string_too_short",
-        "① 서버 설정 필드와 짧은 질문을 각각 거절한다")
-candidates = [doc.metadata["id"] for doc in search["candidates"]]
-selected = list(search["selected"])
-tiny, tiny_sources = search["select_context"](search["candidates"], search["Settings"](max_chars=10))
-S.claim(candidates == [2, 1] and selected == [1] and not tiny_sources and not tiny,
-        "② 정렬 뒤 1번만 들어가고 예산 10자에는 근거가 없다")
-messages = chain["messages"]
-reply = chain["model_reply"]
-S.claim([message.type for message in messages] == ["system", "human"] and
-        search["context"] in messages[-1].content, "③ 사용자 메시지에 선택한 근거를 담는다")
-cases = service["service_cases"]
-S.claim(cases == {
-    "정상": ("completed", 1),
-    "근거 없음": ("insufficient_evidence", 0),
-    "후보에만 있던 출처": ("invalid_model_output", 1),
-}, "④ 근거가 비면 모델을 부르지 않고, 주지 않은 출처는 출력 오류")
-http_cases = http["http_cases"]
-S.claim({label: outcome[:2] for label, outcome in http_cases.items()} == {
-    "정상": (200, "completed"), "근거 없음": (200, "insufficient_evidence"),
-    "서버 설정 섞기": (422, "extra_forbidden"), "너무 짧은 질문": (422, "string_too_short"),
-    "후보에만 있던 출처": (500, "invalid_model_output"),
-}, "⑤ 정상 결과, 입력 오류, 모델 출력 오류에 서로 다른 상태를 준다")
-sources = http_cases["정상"][2]
-S.claim([source["id"] for source in sources] == selected and
-        all(not outcome[2] for label, outcome in http_cases.items() if label != "정상"),
-        "⑤ 정상 응답의 출처는 실제로 넣은 자료이고 나머지는 출처가 없다")
-
-outs = {
-    "why": S.table("같은 경로에 보낸 두 요청", ["질문", "HTTP 상태", "업무 상태"], [
-        [escape(inputs[label]["question"].strip()), http_cases[label][0], http_cases[label][1]]
-        for label in ("정상", "근거 없음")
-    ], ["HTTP 상태는 요청을 어떻게 처리했는지, 업무 상태는 질문에 답할 수 있었는지를 알려줘요."]),
-    "s1": S.table("요청의 JSON을 검사한 결과", ["요청", "검사 뒤 질문 또는 오류 코드"],
-                  [[label, escape(value)] for label, value in checks.items()],
-                  ["<code>context_k</code>는 모델에 넣을 자료 수를 제한하는 서버 설정이에요."]),
-    "s2": S.box("검색 후보와 모델에 보낼 자료", [
-        (f"검색 순서: {candidates}", 1),
-        (f"포함한 ID: {selected}", 2, "newf"),
-        (search["context"], 3, "newf"),
-    ], ["같은 단어 수인 후보는 이 예제에서 ID 내림차순으로 정렬해요.",
-        "오후 시각이 적힌 자료가 앞으로 오고, 설정한 개수만 고른 결과예요.",
-        "출처 번호와 본문을 같이 적어 다음 단계의 메시지에 넣어요."]),
-    "try_budget": S.box("같은 후보에 글자 예산을 10으로 줄이면", [
-        (f"포함한 ID: {list(tiny_sources)}", 1),
-    ], ["줄 하나가 한도를 넘으면 통째로 빼요."]),
-    "s3": S.box("메시지 틀과 체인 실행 결과", [
-        (f"메시지 역할: {[message.type for message in messages]}", 1),
-        (f"모델 반환 타입: {type(reply).__name__}", 2),
-        (reply.content, 3, "newf"),
-    ], ["<code>system</code>은 규칙, <code>human</code>은 질문과 자료예요.",
-        "<code>AIMessage</code>는 모델 또는 이 예제의 대체 함수가 돌려주는 LangChain 객체예요.",
-        "<code>answer</code>와 <code>source_ids</code>는 다음 단계에서 검사할 초안이에요."]),
-    "s4": S.table("서비스를 바로 호출해 본 결과", ["상황", "업무 상태 또는 오류", "모델 호출"], [
-        [label, status, calls_] for label, (status, calls_) in cases.items()
-    ], [f"근거가 없으면 모델을 {cases['근거 없음'][1]}번 불러요. 줄 자료가 없는데 모델을 부르면 비용만 들고, 모델이 아는 척 지어낼 수도 있어요.",
-        "2번 자료는 검색 후보에는 있었지만 ②에서 고르지 않아 모델에게 준 적이 없어요. 그 번호를 출처로 대면 출력 오류예요."]),
-    "s5": S.table("POST /rag/ask 실제 응답", ["상황", "HTTP", "업무 상태 또는 오류", "출처"], [
-        [label, status, outcome, ", ".join(f"[{source['id']}] {escape(source['title'])}" for source in items) or "없음"]
-        for label, (status, outcome, items) in http_cases.items()
-    ], ["근거가 없어도 HTTP는 200이에요. 요청은 제대로 처리됐고, 답할 자료가 없었다는 건 업무 상태(<code>insufficient_evidence</code>)로 알려요.",
-        "입력이 계약에 맞지 않으면 FastAPI가 서비스에 넘기기 전에 422로 돌려줘요. 서비스 코드는 실행되지 않아요.",
-        "모델이 약속을 어긴 답은 예외 처리 함수가 500으로 바꿔요. 요청자의 잘못이 아니라 서버 쪽 문제라서요."]),
-}
-
-why = (
-    "<p>문화센터 안내 API에 질문을 보내면 서버가 <b>RAG</b>로 답해요. "
-    "RAG는 질문과 가까운 자료를 찾아 모델에게 함께 주는 방식이에요. "
-    "아래 안내문이 이 예제에서 검색하는 자료 전체예요.</p>"
-    + K.table(["ID", "분류", "제목", "본문"], search["ROWS"])
-    + "<p>요청의 <code>question</code>은 질문이고 <code>category</code>는 검색할 분류예요. "
-      "두 값은 서버에 JSON으로 보내요.</p>"
-    + K.table(["상황", "요청 JSON"], [
-        [label, f"<code>{escape(http['json'].dumps(payload, ensure_ascii=False))}</code>"]
-        for label, payload in inputs.items()
-    ])
-    + "<p>이 쪽의 질문은 하나예요. <b>질문을 받는 API 안에서 검색, 모델, 답을 어떻게 잇나?</b> 요청 처리가 성공해도 질문에 답할 자료가 없을 수 있어요. "
-      "아래는 같은 분류의 문서를 검색하는 두 요청을 실제로 보낸 결과예요.</p>"
-    + K.out("why")
-)
-
+why = f"""<p><b>이 쪽의 질문은 하나예요. 내 파이썬 안에서만 도는 RAG를, 다른 프로그램이 쓰게 하려면?</b></p>
+<p>질문을 넣으면 답이 나오는 함수를 만들었다고 해 볼게요(<a href="rag-service.html">RAG 서비스</a>의 <code>ask</code>처럼요). 그런데 이 함수는 내 파이썬 안에서만 부를 수 있어요. 웹 화면이나 휴대폰 앱에서 쓰려면 <b>주소</b>가 있어야 해요. 그 주소로 질문을 보내면 답이 돌아오게 하는 것이 <b>API</b>이고, 파이썬에서 이걸 쉽게 만들어 주는 게 <b>FastAPI</b>예요.</p>
+<p>이 쪽에서는 RAG를 다시 만들지 않아요. RAG 자리에는 안내문 3개에서 제목이 질문에 들어 있는지만 보는 작은 클래스를 넣었어요. 진짜 RAG로 바꿔도 바깥 코드는 그대로예요.</p>
+{K.table(["안내문 제목", "내용"], runs[1]["NOTES"].items())}"""
+whole = f"""<p>①이 핵심이고 나머지는 그 위에 붙인 거예요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>{K.out("final")}"""
 steps = [
-    K.step(1, names[1], "클라이언트가 보낼 값과 서버가 돌려줄 값의 모양을 정해요.",K.idea("RAG를 다른 프로그램이 쓰려면 HTTP로 부를 수 있는 <b>API</b>가 있어야 해요. 그 첫 일은 주고받을 모양을 약속하는 거예요.", "클라이언트가 보낼 것(질문, 분류)과 서버가 돌려줄 것(답, 상태, 출처)을 Pydantic 클래스로 적어요. 모양이 어긋난 요청은 서버가 들어오는 문에서 바로 돌려보내요.")
-           + 
-           "<p>질문 양쪽 공백을 뺀 뒤 길이를 검사해요. 서버가 관리하는 검색 상한을 요청에서 받으면 "
-           "클라이언트가 비용과 응답 길이를 정하게 돼요. 허용한 필드만 받아요.</p>"
+    K.step(1, names[1], "주고받을 모양을 정하고, 함수 위에 <code>@app.post(\"/ask\")</code>를 붙여요.",
+           K.idea("식당 주방(RAG)은 있는데 주문받는 창구가 없는 상태예요. 창구를 열고, 주문서에 무엇을 적는지와 무엇을 내주는지를 정해요.",
+                  "주문서가 <code>Question</code>, 내주는 접시가 <code>Reply</code>예요. 창구는 주문을 주방에 넘기고 나온 것을 내줄 뿐, 요리를 하지 않아요.")
+           + "<p>그래서 <code>ask</code> 함수는 한 줄이에요. JSON을 파이썬 객체로 바꾸고, 결과를 다시 JSON으로 바꾸는 일은 타입 힌트를 보고 FastAPI가 해요.</p>"
            + K.result("s1")
-           + K.code_table([("ConfigDict(extra='forbid', strict=True)", "선언되지 않은 필드를 거절하고 자료형을 바꿔 끼우지 않아요."),
-                           ("Answer", "업무 상태, 답, 출처 속 필드를 정의한 응답 모델이에요.")]), "s1"),
-    K.step(2, names[2], "검색한 후보를 다시 정렬한 뒤 모델이 읽을 자료를 골라요.",K.idea("검색한 후보를 그대로 쓰지 않고, 순서를 다시 정한 뒤 위쪽 몇 개만 모델에게 줘요. 이 예제는 간단한 규칙으로 정렬하지만, 실제로는 RAG 검색 고치기 쪽의 재정렬 모델이 들어갈 자리예요.", "몇 개를 고를지, 글자 수를 얼마까지 줄지가 여기서 정해져요. 고른 조각은 나중에 출처를 확인할 기준이 돼요.")
-           + 
-           "<p><b>Repository</b>는 자료를 읽는 코드를 모은 객체예요. 여기서는 단어가 겹치는 자료를 먼저 찾고, "
-           "동점일 때 ID가 큰 후보를 앞에 둬요. <b>재정렬</b>은 같은 후보 안에서 시각이 적힌 자료를 앞으로 옮겨요. "
-           "<code>candidate_k</code>는 검색 후보 수, <code>context_k</code>는 모델에 넣을 수, "
-           "<code>max_chars</code>는 자료 전체의 글자 예산이에요.</p>"
-           + K.code_table([("Document(page_content=..., metadata=...)", "본문과 서버가 확인한 출처 정보를 들고 다니는 LangChain 객체예요."),
-                           ("select_context(candidates, settings)", "실제로 넣은 자료와 그 출처를 함께 돌려줘요.")])
-           + K.kicker("이 단계까지 실행하면") + K.out("s2")
-           + K.try_("글자 예산을 10자로 줄이면 어느 자료가 들어갈까요?", "try_budget")),
-    K.step(3, names[3], "질문과 자료로 메시지를 만든 뒤 모델 자리에 준비한 함수를 호출해요.",K.idea("고른 자료와 질문으로 메시지를 만들고 모델을 불러요. RAG 서비스 쪽의 Prompt 틀을 그대로 써요.", "여기서도 모델 자리에는 정해진 답을 주는 함수를 끼워 둬요. API가 제대로 이어졌는지 확인하는 데는 진짜 모델이 필요 없어요.")
-           + 
-           "<p>메시지 틀인 <code>ChatPromptTemplate</code>에 질문과 자료를 채워요. <b>Runnable</b>은 "
-           "입력을 받아 결과를 만드는 실행 단위예요. <code>|</code>로 연결하면 앞 출력이 뒤 입력으로 넘어가고 "
-           "<code>invoke</code>에서 실행돼요. 이 예제의 모델 자리는 같은 답을 돌려주는 함수예요.</p>"
+           + K.code_table([("@app.post(\"/ask\")", "POST로 /ask에 온 요청을 이 함수가 처리해요"), ("body: Question", "요청의 JSON을 이 모양으로 읽기"), ("-> Reply", "이 모양으로 돌려주기. 여기 없는 칸은 나가지 않아요"),
+                           ("TestClient(app)", "서버를 켜지 않고 코드로 요청 보내 보기. 실제로는 <code>uvicorn service:app</code>으로 켜요")]), "s1"),
+    K.step(2, names[2], "질문의 길이를 정해 두면, 어긋난 요청은 RAG까지 가지 않아요. ①에 이미 있는 <code>Field</code>가 하는 일이에요.",
+           K.idea("창구에서 주문서를 먼저 훑어보고, 빈 주문서면 주방에 보내지 않고 돌려줘요.", "RAG는 부를 때마다 돈과 시간이 들어요. 답할 수 없는 게 뻔한 요청은 창구에서 거르는 게 싸요.")
+           + K.out("b2")
+           + "<p>누구나 부를 수 있는 주소라서, 보내는 쪽이 늘 제대로 보낼 거라고 믿을 수 없어요. <code>Field(min_length=5, max_length=300)</code>이 그 선이에요.</p>"
+           + K.result("s2")
+           + K.code_table([("Field(min_length=5, max_length=300)", "글자 수의 아래와 위"), ("422", "\"읽기는 했는데 내용이 약속과 달라요\". 보낸 쪽이 고쳐야 해요")]), "s2"),
+    K.step(3, names[3], "시간이 걸리는 준비는 서버가 켜질 때 한 번만 하고, 요청이 오면 꺼내 써요.",
+           K.idea("손님이 올 때마다 오븐을 새로 데우는 식당은 없어요. 문 열기 전에 한 번 데워 두고 하루 종일 써요.",
+                  "RAG도 모델과 색인을 불러오는 데 몇 초씩 걸려요. ①은 요청마다 <code>Rag()</code>를 새로 만들었어요.")
+           + "<p>FastAPI에는 \"켜질 때\"와 \"꺼질 때\" 할 일을 적는 자리가 있어요. <code>lifespan</code> 함수에서 <code>yield</code> 위가 켜질 때, 아래가 꺼질 때예요. 만든 것은 <code>app.state</code>에 두고, 요청에서는 <code>request.app.state</code>로 꺼내요.</p>"
            + K.result("s3")
-           + K.code_table([("PROMPT.invoke(values).to_messages()", "모델을 부르기 전에 완성한 메시지를 꺼내요."),
-                           ("PROMPT | RunnableLambda(model)", "메시지 틀 뒤에 모델 역할을 할 함수를 이어요.")]), "s3"),
-    K.step(4, names[4], "검색, 자료 고르기, 모델 호출, 출처 확인을 서비스 객체 하나로 묶어요.",K.idea("검색, 고르기, 모델 호출, 출처 확인을 각각 부르면 API 코드가 길고 복잡해져요.", "그래서 넷을 서비스 객체 하나에 묶어요. API는 이 객체에 질문을 넘기고 답을 받기만 해요. HTTP 일과 RAG 일이 나뉘어서 각각 따로 테스트할 수 있어요.")
-           + 
-           "<p>①~③의 부품을 <code>RagService.ask</code> 하나로 이어요. API 코드는 이 함수만 부르면 돼서, HTTP와 RAG 로직이 섞이지 않아요.</p>"
-           "<p>두 가지를 정해요. 넣을 자료가 없으면 모델을 부르지 않고 <code>insufficient_evidence</code>를 돌려줘요. "
-           "자료를 보냈다면 모델이 낸 JSON의 모양과, <code>source_ids</code>가 실제로 넣은 자료의 번호인지 확인해요(<a href='prompt-contract.html'>Prompt와 출력 계약</a> ④와 같은 생각이에요).</p>"
+           + K.code_table([("FastAPI(lifespan=lifespan)", "켜고 끌 때 이 함수를 실행"), ("app.state.rag = Rag()", "앱에 물건을 매달아 두기. 이름은 자유예요"), ("with TestClient(app) as client", "<code>with</code>에 들어갈 때 켜지고 나올 때 꺼져요. <code>with</code> 없이 쓰면 lifespan이 실행되지 않아요")]), "s3"),
+    K.step(4, names[4], "모델이 멈추면, 버그와 구별되는 번호와 안내를 돌려줘요. ③의 앱에 처리 함수 하나를 끼워 넣어요.",
+           K.idea("재료가 떨어졌으면 \"오늘은 그 메뉴가 안 돼요\"라고 말해 줘야 해요. 아무 말 없이 문을 닫거나, 빈 접시를 내주면 손님은 무슨 일인지 몰라요.",
+                  "HTTP에서는 번호가 그 말을 대신해요. 4로 시작하면 보낸 쪽이 고칠 일, 5로 시작하면 서버 쪽 일이에요.")
+           + K.out("b4")
+           + "<p><code>@app.exception_handler(TimeoutError)</code>는 \"처리 중에 이 오류가 나면 이렇게 답해라\"예요. 주소가 여러 개여도 한 번만 적으면 돼요. 503은 \"지금은 잠시 안 돼요\"라는 뜻이라, 받는 쪽이 조금 뒤 다시 보내도 된다는 걸 알 수 있어요.</p>"
            + K.result("s4")
-           + K.code_table([("Draft.model_validate_json(message.content)", "모델의 JSON을 읽고 필드와 자료형을 검사해요."),
-                           ("set(ids) <= sources.keys()", "출처가 모두 실제로 모델에게 준 자료에 있는지 확인해요."),
-                           ("raise ServiceError(\"invalid_model_output\")", "약속을 어긴 답에 이름을 붙여 올려요. ⑤에서 HTTP 응답으로 바꿔요.")]), "s4"),
-    K.step(5, names[5], "앱이 열릴 때 서비스를 한 번 조립해 두고, POST /rag/ask 경로가 그 서비스를 받아 답하게 해요. 그리고 실제 HTTP 요청으로 확인해요.",K.idea("서비스를 만드는 데는 시간이 걸려요. 모델과 색인을 불러와야 하니까요. 요청마다 새로 만들면 매번 느려요.", "그래서 앱이 켜질 때 한 번 만들어 두고, 요청이 오면 그걸 꺼내 써요. 마지막으로 실제 HTTP 요청을 보내서 처음부터 끝까지 이어지는지 확인해요.")
-           + 
-           "<p>서비스(검색기와 체인)는 요청마다 새로 만들 필요가 없어요. <code>lifespan</code>에서 앱이 열릴 때 한 번 만들어 <code>app.state</code>에 두고, "
-           "경로 함수는 <code>Depends(get_service)</code>로 그 서비스를 받아요. <b>Dependency Injection</b>은 이렇게 함수에 필요한 객체를 FastAPI가 넣어 주도록 선언하는 방식이에요.</p>"
-           "<p><b>TestClient</b>는 서버를 따로 띄우지 않고 FastAPI에 HTTP 형식으로 요청해요. 입력 오류는 FastAPI가, 서비스가 올린 오류는 예외 처리 함수가 HTTP 응답으로 바꿔요.</p>"
-           + K.result("s5")
-           + K.code_table([("FastAPI(lifespan=lifespan)", "<code>yield</code> 앞에서 앱이 쓸 객체를 준비해요."),
-                           ("Depends(get_service)", "현재 앱의 서비스를 꺼내 경로 함수에 전달해요."),
-                           ("response_model=Answer", "정상 응답이 ①의 응답 모양인지 FastAPI가 검증해요."),
-                           ("with TestClient(create_app()) as client", "앱 시작과 종료를 거쳐 요청을 보내 봐요.")]), "s5"),
+           + K.code_table([("@app.exception_handler(TimeoutError)", "이 종류의 오류만 맡아요. 예상 못 한 버그는 그대로 500으로 나가게 둬요"), ("JSONResponse({…}, status_code=503)", "본문과 번호를 직접 정해 돌려주기"),
+                           ("raise_server_exceptions=False", "시험할 때, 서버 오류를 파이썬 예외가 아니라 HTTP 응답으로 받아 보기")]), "s4"),
 ]
-flow = [
-    [1, names[1], "질문과 분류 검증", "Question"],
-    [2, names[2], "검색 후 다시 정렬", f"근거 {selected}"],
-    [3, names[3], "메시지 구성과 호출", type(reply).__name__],
-    [4, names[4], "근거 없으면 모델 생략", http_cases["정상"][1]],
-    [5, names[5], "lifespan, Depends", f"HTTP {http_cases['정상'][0]}"],
+practice = [
+    ("진짜 RAG 끼우기", "<code>Rag.__init__</code>에서 검색 모델과 색인을 불러오고, <code>Rag.ask</code>에서 <a href=\"rag-service.html#s3\">RAG 서비스 ③</a>의 순서를 실행해요. 바깥의 주소, 모양, 오류 처리는 그대로 써요."),
+    ("출처가 잘못된 답", "<a href=\"rag-service.html#s5\">RAG 서비스 ⑤</a>처럼 모델이 준 적 없는 자료를 출처로 댔을 때도 200으로 내보내지 않아요. 전용 오류를 만들어 ④처럼 502(뒤에서 일하는 쪽이 이상한 답을 줌) 같은 번호로 바꿔요."),
+    ("설정은 요청으로 받지 않기", "몇 개를 찾을지, 어떤 모델을 쓸지를 요청에서 받으면 보내는 사람이 비용을 정하게 돼요. 서버 설정에 둬요. 모르는 칸이 섞인 요청을 아예 거절하려면 <code>ConfigDict(extra=\"forbid\")</code>를 써요."),
+    ("시험할 때 바꿔 끼우기", "<code>Depends</code>로 RAG를 받게 하면, 테스트에서만 가짜 RAG로 바꿀 수 있어요(<code>app.dependency_overrides</code>). 주소가 늘어나면 이 방식이 편해요."),
+    ("오래 걸리는 답", "모델이 답을 쓰는 몇 초 동안 빈 화면을 보여 주기보다, 쓰는 대로 조금씩 보내는 방법(스트리밍)이 있어요. 외부 모델을 부를 때는 시간 제한을 꼭 걸어요. 그래야 ④의 오류가 나고, 한없이 기다리지 않아요."),
+    ("서버를 여러 개 띄우면", "프로세스마다 lifespan이 따로 실행돼요. 넷을 띄우면 모델도 네 번 올라가니 메모리를 확인해요."),
+    ("느린 곳 찾기", "요청마다 번호를 붙이고 찾기와 답하기에 걸린 시간을 남겨요. 이 기록은 <code>app.state</code>가 아니라 요청 안에서 만들어야 동시에 온 요청끼리 섞이지 않아요. 키와 질문 원문은 남기지 않아요."),
 ]
-
 K.build(
-    PAGE, title="FastAPI로 RAG 서비스 연결하기", h1="FastAPI로 RAG 서비스 연결하기",
+    K.ROOT / "topics" / "backend" / "rag-api.html", title="FastAPI로 RAG 서비스 연결하기", h1="FastAPI로 RAG 서비스 연결하기",
     track="백엔드", crumb="백엔드 &gt; 검색과 RAG",
-    one_line="FastAPI는 HTTP 요청을 검사해 서비스에 넘기고, LangChain은 질문과 자료를 모델 호출로 이어요. 서비스가 답과 출처를 확인해 API 응답을 만들어요.",
-    why=why, whole=('<p>질문이 들어오면 검색과 답 생성, 출처 검증을 정해 둔 순서로 실행해요. '
-                   '마지막에는 요청자가 받는 업무 상태와 출처를 HTTP 응답에서 확인해요.</p>'
-                   '<div class="flow" id="flow"></div>'),
-    steps=steps, code_file=EXAMPLE.relative_to(K.ROOT).as_posix(),
-    practice=[
-        ("환경과 접속", "배포 환경에 따라 바뀌는 DB 주소, 모델 이름, 검색 상한은 서버 설정으로 주입해요. 키와 연결 주소는 응답이나 기록에 넣지 않아요."),
-        ("공유 객체의 수명", "서버 프로세스마다 서비스가 따로 생겨요. 모델을 첫 요청에서 지연 로딩하면 시작 시간은 줄고 첫 응답이 느려질 수 있어요. 연결 풀은 공유하고 DB 연결은 조회하는 동안만 빌려요."),
-        ("검색과 답 품질", "벡터 검색은 <a href='embedding.html'>Embedding과 Vector Search</a>, Cross-Encoder로 후보를 다시 정렬하는 방법은 <a href='rag-rerank.html'>RAG 검색 고치기</a>에서 다뤄요. 출처 번호를 확인한 뒤에도 답이 본문과 맞는지 따로 평가해요."),
-        ("검색과 모델의 장애", "검색 DB가 멈추거나(<code>OSError</code>) 모델이 시간 안에 답하지 않으면(<code>TimeoutError</code>) 서비스에서 <code>search_unavailable</code>, <code>model_timeout</code>처럼 이름을 붙여 올리고, 예외 처리 함수에서 503, 504로 바꿔요. 요청자는 \"내 잘못(4xx)\"인지 \"서버 쪽 일시 문제(5xx)\"인지 구분할 수 있어요."),
-        ("실행 기록", "요청마다 요청 ID를 만들고, 검색, 자료 고르기, 모델, 검증 단계별 시간과 모델 호출 수를 남기면 느린 곳과 실패한 곳을 찾을 수 있어요. 서비스 객체는 앱 전체가 함께 쓰고(Application Scope) 기록은 요청 안에서 만들어야(Request Scope) 동시 요청의 기록이 섞이지 않아요. 여러 워커를 쓰면 각 워커가 따로 자원을 준비하는지도 확인해요."),
-    ],
+    one_line="답하는 함수에 <b>주소를 붙이면</b> 다른 프로그램이 쓸 수 있는 API가 돼요. API는 요청을 받아 RAG에 넘기고 결과를 돌려줄 뿐이고, 이상한 요청과 고장을 <b>다른 번호로</b> 알려 줘요.",
+    why=why, whole=whole, steps=steps, code_file=f"examples/rag_api/{FILE}", practice=practice,
     libs=[
-        ("①, ④", "<code>BaseModel</code>, <code>model_validate_json</code>", "Pydantic으로 입력과 모델 초안 검사"),
-        ("②, ③", "<code>Document</code>, <code>ChatPromptTemplate</code>, <code>RunnableLambda</code>", "LangChain의 자료, 메시지 틀, 실행 단계"),
-        ("⑤", "<code>FastAPI</code>, <code>APIRouter</code>, <code>Depends</code>, <code>TestClient</code>", "API 등록과 의존성 연결, HTTP 요청 검증"),
+        ("①", "<code>FastAPI</code>, <code>@app.post</code>", "주소와 함수 연결 (fastapi)"), ("①", "<code>BaseModel</code>, <code>Field</code>", "주고받을 모양과 길이 (Pydantic)"),
+        ("①", "<code>TestClient</code>", "서버 없이 요청 보내기 (fastapi, httpx)"), ("③", "<code>asynccontextmanager</code>, <code>app.state</code>", "켤 때 준비, 끌 때 정리"), ("④", "<code>exception_handler</code>, <code>JSONResponse</code>", "오류를 HTTP 응답으로"),
     ],
     next_rows=[
-        ("<a href='fastapi.html'>FastAPI 지식 관리 API</a>", "HTTP 요청과 Pydantic 검증"),
-        ("<a href='rag-service.html'>RAG 서비스</a>", "넣은 출처와 답이 맞는지 확인하는 방법"),
-        ("<a href='agent-tool-control.html'>Agent 도구 실행 제어</a>", "서비스를 여러 업무 도구 중 하나로 연결할 때"),
+        ("<a href=\"rag-service.html\">RAG 서비스</a>", "이 안에 들어갈 RAG 만들기"), ("<a href=\"fastapi.html\">FastAPI 지식 관리 API</a>", "주소를 여러 개 만들고 데이터를 넣고 고치기"),
+        ("<a href=\"service-flow.html\">로직 밖에서 서비스를 완성하기</a>", "설정, DB, 오류 처리를 갖춘 서비스 전체"),
     ],
     sources=[
-        "Day31 (2026-11-30) FastAPI &amp; LangChain Integration. 검색 후보와 실제 근거, LangChain 체인, 서비스 조립, 업무 상태와 HTTP 응답. 객체 수명(Scope), 실행 기록, 장애 코드는 🛠️ 실제로 할 때에 정리했어요",
-        "예제: <code>examples/rag_api/service.py</code>. 가상 안내문, 로컬 단어 검색과 규칙 재정렬, 미리 정한 모델 답을 사용해요. HTTP 처리, 상태 분기, 출처 검사는 실제 실행했어요",
-        "공식 문서: <a href='https://fastapi.tiangolo.com/advanced/events/'>Lifespan</a>, "
-        "<a href='https://fastapi.tiangolo.com/tutorial/dependencies/'>FastAPI Dependencies</a>, "
-        "<a href='https://fastapi.tiangolo.com/tutorial/testing/'>FastAPI Testing</a>, "
-        "<a href='https://reference.langchain.com/python/langchain-core/runnables/base/Runnable'>LangChain Runnable</a>",
+        "다루는 범위: Day31 (2026-11-30) FastAPI &amp; LangChain Integration. 요청과 응답의 모양, lifespan으로 한 번 준비하기, 오류를 HTTP로 바꾸기. RAG 부분은 RAG 서비스 쪽에 모으고, 의존성 바꿔 끼우기, 실행 기록은 🛠️ 실제로 할 때에 정리했어요",
+        f"예제: <code>examples/rag_api/{FILE}</code> (이 파일 하나로 실행돼요). 안내문은 이 노트용 가상 자료예요",
+        f"결과 값: <code>tools/pages/rag_api.py</code>가 실제로 요청을 보내 받은 결과 ({env}). RAG 자리는 제목을 맞춰 보는 작은 클래스예요",
+        "공식 문서: <a href=\"https://fastapi.tiangolo.com/tutorial/body/\">Request Body</a>, <a href=\"https://fastapi.tiangolo.com/advanced/events/\">Lifespan</a>, "
+        "<a href=\"https://fastapi.tiangolo.com/tutorial/handling-errors/\">Handling Errors</a>, <a href=\"https://fastapi.tiangolo.com/tutorial/testing/\">Testing</a>",
     ],
 )
-S.save(PAGE.with_name(PAGE.stem + "-data.js"), {
-    "code": code, "names": names, "range": [1, len(names)], "outs": outs, "flow": flow, "env": env,
-})
