@@ -1,119 +1,243 @@
 window.PAGE = {
  "code": [
   {
-   "t": "from pathlib import Path",
-   "s": 1
-  },
-  {
-   "t": "import json",
-   "s": 1
-  },
-  {
    "t": "import os",
+   "s": 4
+  },
+  {
+   "t": "import tempfile",
    "s": 1
   },
   {
-   "t": "",
+   "t": "from fastapi import FastAPI, HTTPException",
    "s": 1
   },
   {
-   "t": "# ① 실행 설정을 한곳에서 읽기",
+   "t": "from fastapi.responses import JSONResponse",
+   "s": 3
+  },
+  {
+   "t": "from fastapi.testclient import TestClient",
    "s": 1
   },
   {
-   "t": "from dotenv import dotenv_values",
+   "t": "from pydantic import BaseModel, Field",
    "s": 1
   },
   {
-   "t": "",
+   "t": "from sqlalchemy import ForeignKey, create_engine, func, select",
    "s": 1
-  },
-  {
-   "t": "ROOT = Path(__file__).resolve().parent",
-   "s": 1
-  },
-  {
-   "t": "config = dotenv_values(ROOT / \".env\")",
-   "s": 1
-  },
-  {
-   "t": "DB_FILE = Path(os.environ.get(\"SERVICE_DEMO_DB\", config.get(\"SERVICE_DEMO_DB\") or \"out/service.sqlite3\"))",
-   "s": 1
-  },
-  {
-   "t": "if not DB_FILE.is_absolute():",
-   "s": 1
-  },
-  {
-   "t": "    DB_FILE = ROOT / DB_FILE",
-   "s": 1
-  },
-  {
-   "t": "DB_FILE.parent.mkdir(parents=True, exist_ok=True)",
-   "s": 1
-  },
-  {
-   "t": "",
-   "s": 1
-  },
-  {
-   "t": "# ② DB 준비와 검증을 서버에서 분리하기",
-   "s": 2
-  },
-  {
-   "t": "from sqlalchemy import create_engine, event, select, func, ForeignKey, String, text",
-   "s": 2
   },
   {
    "t": "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker",
-   "s": 2
+   "s": 1
   },
   {
    "t": "",
-   "s": 2
+   "s": 1
   },
   {
-   "t": "engine = create_engine(",
-   "s": 2
+   "t": "# ① 한 함수에 다 넣기",
+   "s": 1
   },
   {
-   "t": "    \"sqlite:///\" + DB_FILE.as_posix(),",
-   "s": 2
+   "t": "DB_URL = f\"sqlite:///{tempfile.mkdtemp()}/notes.db\"",
+   "s": 1
   },
   {
-   "t": "    connect_args={\"check_same_thread\": False},",
-   "s": 2
+   "t": "DB_URL = os.environ.get(\"NOTES_DB_URL\", DB_URL)",
+   "s": 4
   },
   {
-   "t": "    pool_size=2, max_overflow=0, pool_timeout=2,",
-   "s": 2
+   "t": "engine = create_engine(DB_URL)",
+   "s": 1
   },
   {
-   "t": ")",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "@event.listens_for(engine, \"connect\")",
-   "s": 2
-  },
-  {
-   "t": "def enable_foreign_keys(connection, _):",
-   "s": 2
-  },
-  {
-   "t": "    connection.execute(\"PRAGMA foreign_keys=ON\")",
-   "s": 2
+   "t": "Sessions = sessionmaker(engine)",
+   "s": 1
   },
   {
    "t": "",
-   "s": 2
+   "s": 1
   },
   {
    "t": "class Base(DeclarativeBase):",
+   "s": 1
+  },
+  {
+   "t": "    pass",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "class Note(Base):  # 노트",
+   "s": 1
+  },
+  {
+   "t": "    __tablename__ = \"notes\"",
+   "s": 1
+  },
+  {
+   "t": "    id: Mapped[int] = mapped_column(primary_key=True)",
+   "s": 1
+  },
+  {
+   "t": "    title: Mapped[str] = mapped_column(unique=True)",
+   "s": 1
+  },
+  {
+   "t": "    content: Mapped[str]",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "class Change(Base):  # 누가 언제 바꿨는지 따질 때 볼 기록",
+   "s": 1
+  },
+  {
+   "t": "    __tablename__ = \"changes\"",
+   "s": 1
+  },
+  {
+   "t": "    id: Mapped[int] = mapped_column(primary_key=True)",
+   "s": 1
+  },
+  {
+   "t": "    note_id: Mapped[int] = mapped_column(ForeignKey(\"notes.id\"))",
+   "s": 1
+  },
+  {
+   "t": "    action: Mapped[str]",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "Base.metadata.create_all(engine)",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "class NoteIn(BaseModel):",
+   "s": 1
+  },
+  {
+   "t": "    title: str = Field(min_length=1, max_length=80)",
+   "s": 1
+  },
+  {
+   "t": "    content: str = Field(min_length=1)",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "app = FastAPI()",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "@app.post(\"/notes\", status_code=201)",
+   "s": 1
+  },
+  {
+   "t": "def post_note(body: NoteIn):",
+   "s": 1
+  },
+  {
+   "t": "    with Sessions() as db:",
+   "s": 1
+  },
+  {
+   "t": "        if db.scalar(select(Note).where(Note.title == body.title)):",
+   "s": 1
+  },
+  {
+   "t": "            raise HTTPException(409, \"같은 제목이 이미 있어요.\")",
+   "s": 1
+  },
+  {
+   "t": "        note = Note(title=body.title, content=body.content)",
+   "s": 1
+  },
+  {
+   "t": "        db.add(note)",
+   "s": 1
+  },
+  {
+   "t": "        db.commit()  # 저장해야 note.id가 정해져요",
+   "s": 1
+  },
+  {
+   "t": "        db.add(Change(note_id=note.id, action=\"등록\"))",
+   "s": 1
+  },
+  {
+   "t": "        db.commit()",
+   "s": 1
+  },
+  {
+   "t": "        return {\"id\": note.id}",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "def counts():  # DB에 정말 들어 있는 수",
+   "s": 1
+  },
+  {
+   "t": "    with Sessions() as db:",
+   "s": 1
+  },
+  {
+   "t": "        return {\"노트\": db.scalar(select(func.count(Note.id))), \"기록\": db.scalar(select(func.count(Change.id)))}",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "client = TestClient(app)",
+   "s": 1
+  },
+  {
+   "t": "first = client.post(\"/notes\", json={\"title\": \"환경 준비\", \"content\": \"가상환경을 만들어요.\"})",
+   "s": 1
+  },
+  {
+   "t": "after_first = counts()",
+   "s": 1
+  },
+  {
+   "t": "",
+   "s": 1
+  },
+  {
+   "t": "# ② 함께 저장하거나, 함께 취소하기",
+   "s": 2
+  },
+  {
+   "t": "class TitleTaken(Exception):",
    "s": 2
   },
   {
@@ -125,1356 +249,378 @@ window.PAGE = {
    "s": 2
   },
   {
-   "t": "class Note(Base):",
+   "t": "def add_note(db, title, content):  # 노트를 등록하는 업무. commit은 하지 않아요",
    "s": 2
   },
   {
-   "t": "    __tablename__ = \"notes\"",
+   "t": "    if db.scalar(select(Note).where(Note.title == title)):",
    "s": 2
   },
   {
-   "t": "    id: Mapped[int] = mapped_column(primary_key=True)",
+   "t": "        raise TitleTaken(title)",
    "s": 2
   },
   {
-   "t": "    title: Mapped[str] = mapped_column(String(80), unique=True)",
+   "t": "    note = Note(title=title, content=content)",
    "s": 2
-  },
-  {
-   "t": "    content: Mapped[str]",
-   "s": 2
-  },
-  {
-   "t": "    revision: Mapped[int] = mapped_column(default=1)",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "class Change(Base):",
-   "s": 2
-  },
-  {
-   "t": "    __tablename__ = \"changes\"",
-   "s": 2
-  },
-  {
-   "t": "    id: Mapped[int] = mapped_column(primary_key=True)",
-   "s": 2
-  },
-  {
-   "t": "    note_id: Mapped[int] = mapped_column(ForeignKey(\"notes.id\", ondelete=\"CASCADE\"))",
-   "s": 2
-  },
-  {
-   "t": "    action: Mapped[str]",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "SessionLocal = sessionmaker(engine, expire_on_commit=False, autoflush=False)",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "def prepare():",
-   "s": 2
-  },
-  {
-   "t": "    Base.metadata.create_all(engine)",
-   "s": 2
-  },
-  {
-   "t": "    with SessionLocal.begin() as db:",
-   "s": 2
-  },
-  {
-   "t": "        if not db.scalar(select(func.count()).select_from(Note)):",
-   "s": 2
-  },
-  {
-   "t": "            note = Note(title=\"환경 준비\", content=\"같은 Python으로 설치하고 실행해요.\")",
-   "s": 2
-  },
-  {
-   "t": "            db.add(note)",
-   "s": 2
-  },
-  {
-   "t": "            db.flush()",
-   "s": 2
-  },
-  {
-   "t": "            db.add(Change(note_id=note.id, action=\"created\"))",
-   "s": 2
-  },
-  {
-   "t": "    return verify()",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "def verify():",
-   "s": 2
-  },
-  {
-   "t": "    with SessionLocal() as db:",
-   "s": 2
-  },
-  {
-   "t": "        return {",
-   "s": 2
-  },
-  {
-   "t": "            \"notes\": db.scalar(select(func.count()).select_from(Note)),",
-   "s": 2
-  },
-  {
-   "t": "            \"changes\": db.scalar(select(func.count()).select_from(Change)),",
-   "s": 2
-  },
-  {
-   "t": "            \"orphans\": db.scalar(select(func.count()).select_from(Change).where(",
-   "s": 2
-  },
-  {
-   "t": "                ~Change.note_id.in_(select(Note.id)))),",
-   "s": 2
-  },
-  {
-   "t": "        }",
-   "s": 2
-  },
-  {
-   "t": "",
-   "s": 2
-  },
-  {
-   "t": "# ③ 요청마다 Session을 빌리고 돌려주기",
-   "s": 3
-  },
-  {
-   "t": "def get_db():",
-   "s": 3
-  },
-  {
-   "t": "    with SessionLocal() as db:",
-   "s": 3
-  },
-  {
-   "t": "        yield db",
-   "s": 3
-  },
-  {
-   "t": "",
-   "s": 3
-  },
-  {
-   "t": "# ④ 입력 계약과 저장 담당을 정하기",
-   "s": 4
-  },
-  {
-   "t": "from pydantic import BaseModel, ConfigDict, Field",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "class NoteWrite(BaseModel):",
-   "s": 4
-  },
-  {
-   "t": "    model_config = ConfigDict(str_strip_whitespace=True, extra=\"forbid\")",
-   "s": 4
-  },
-  {
-   "t": "    title: str = Field(min_length=1, max_length=80)",
-   "s": 4
-  },
-  {
-   "t": "    content: str = Field(min_length=1, max_length=2000)",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "class NoteRead(NoteWrite):",
-   "s": 4
-  },
-  {
-   "t": "    id: int",
-   "s": 4
-  },
-  {
-   "t": "    revision: int",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "class DomainError(Exception):",
-   "s": 4
-  },
-  {
-   "t": "    def __init__(self, status, code, message):",
-   "s": 4
-  },
-  {
-   "t": "        super().__init__(message)",
-   "s": 4
-  },
-  {
-   "t": "        self.status, self.code, self.message = status, code, message",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def as_dict(note):",
-   "s": 4
-  },
-  {
-   "t": "    return {\"id\": note.id, \"title\": note.title,",
-   "s": 4
-  },
-  {
-   "t": "            \"content\": note.content, \"revision\": note.revision}",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def require_note(db, note_id):",
-   "s": 4
-  },
-  {
-   "t": "    note = db.get(Note, note_id)",
-   "s": 4
-  },
-  {
-   "t": "    if note is None:",
-   "s": 4
-  },
-  {
-   "t": "        raise DomainError(404, \"NOTE_NOT_FOUND\", \"해당 노트가 없어요.\")",
-   "s": 4
-  },
-  {
-   "t": "    return note",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def record_change(db, note, action):",
-   "s": 4
-  },
-  {
-   "t": "    db.add(Change(note_id=note.id, action=action))",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def insert_note(db, payload):",
-   "s": 4
-  },
-  {
-   "t": "    note = Note(**payload.model_dump())",
-   "s": 4
   },
   {
    "t": "    db.add(note)",
+   "s": 2
+  },
+  {
+   "t": "    db.flush()  # DB에 보내 id만 받아요. 아직 확정은 아니에요",
+   "s": 2
+  },
+  {
+   "t": "    db.add(Change(note_id=note.id, action=\"등록\"))",
+   "s": 2
+  },
+  {
+   "t": "    return {\"id\": note.id}",
+   "s": 2
+  },
+  {
+   "t": "",
+   "s": 2
+  },
+  {
+   "t": "with Sessions.begin() as db:  # 블록이 끝나면 한꺼번에 확정, 오류가 나면 모두 취소",
+   "s": 2
+  },
+  {
+   "t": "    second = add_note(db, \"서버 실행\", \"uvicorn으로 켜요.\")",
+   "s": 2
+  },
+  {
+   "t": "after_second = counts()",
+   "s": 2
+  },
+  {
+   "t": "",
+   "s": 2
+  },
+  {
+   "t": "# ③ 업무와 HTTP를 나누기",
+   "s": 3
+  },
+  {
+   "t": "app = FastAPI()",
+   "s": 3
+  },
+  {
+   "t": "",
+   "s": 3
+  },
+  {
+   "t": "@app.post(\"/notes\", status_code=201)",
+   "s": 3
+  },
+  {
+   "t": "def post_note(body: NoteIn):",
+   "s": 3
+  },
+  {
+   "t": "    with Sessions.begin() as db:",
+   "s": 3
+  },
+  {
+   "t": "        return add_note(db, body.title, body.content)",
+   "s": 3
+  },
+  {
+   "t": "",
+   "s": 3
+  },
+  {
+   "t": "@app.exception_handler(TitleTaken)",
+   "s": 3
+  },
+  {
+   "t": "def title_taken(request, exc):  # 업무 오류를 HTTP 번호로 바꾸는 곳",
+   "s": 3
+  },
+  {
+   "t": "    return JSONResponse({\"detail\": f\"같은 제목이 이미 있어요: {exc}\"}, status_code=409)",
+   "s": 3
+  },
+  {
+   "t": "",
+   "s": 3
+  },
+  {
+   "t": "def import_notes(rows):  # 같은 업무를 HTTP 없이. 여러 개를 한 묶음으로",
+   "s": 3
+  },
+  {
+   "t": "    with Sessions.begin() as db:",
+   "s": 3
+  },
+  {
+   "t": "        for title, content in rows:",
+   "s": 3
+  },
+  {
+   "t": "            add_note(db, title, content)",
+   "s": 3
+  },
+  {
+   "t": "",
+   "s": 3
+  },
+  {
+   "t": "client = TestClient(app)",
+   "s": 3
+  },
+  {
+   "t": "again = client.post(\"/notes\", json={\"title\": \"환경 준비\", \"content\": \"또 등록해요.\"})",
+   "s": 3
+  },
+  {
+   "t": "ROWS = [(\"질문 작성\", \"오류 글을 함께 적어요.\"), (\"파일 보관\", \"개인 폴더에 둬요.\"), (\"환경 준비\", \"이미 있는 제목이에요.\")]",
+   "s": 3
+  },
+  {
+   "t": "try:",
+   "s": 3
+  },
+  {
+   "t": "    import_notes(ROWS)",
+   "s": 3
+  },
+  {
+   "t": "except TitleTaken as e:",
+   "s": 3
+  },
+  {
+   "t": "    import_error = str(e)",
+   "s": 3
+  },
+  {
+   "t": "after_import = counts()",
+   "s": 3
+  },
+  {
+   "t": "",
+   "s": 3
+  },
+  {
+   "t": "# ④ 설정은 밖에서 받기",
    "s": 4
   },
   {
-   "t": "    db.flush()",
+   "t": "used_db = engine.url.database  # 지금 어느 DB를 쓰고 있나",
    "s": 4
-  },
-  {
-   "t": "    return note",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def replace_note(db, note, payload):",
-   "s": 4
-  },
-  {
-   "t": "    note.title, note.content = payload.title, payload.content",
-   "s": 4
-  },
-  {
-   "t": "    note.revision += 1",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "def remove_note_row(db, note):",
-   "s": 4
-  },
-  {
-   "t": "    db.delete(note)",
-   "s": 4
-  },
-  {
-   "t": "",
-   "s": 4
-  },
-  {
-   "t": "# ⑤ Service가 트랜잭션을 책임지기",
-   "s": 5
-  },
-  {
-   "t": "from sqlalchemy.exc import IntegrityError",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "def create_note(db, payload):",
-   "s": 5
-  },
-  {
-   "t": "    try:",
-   "s": 5
-  },
-  {
-   "t": "        with db.begin():",
-   "s": 5
-  },
-  {
-   "t": "            note = insert_note(db, payload)",
-   "s": 5
-  },
-  {
-   "t": "            record_change(db, note, \"created\")",
-   "s": 5
-  },
-  {
-   "t": "            result = as_dict(note)",
-   "s": 5
-  },
-  {
-   "t": "        return result",
-   "s": 5
-  },
-  {
-   "t": "    except IntegrityError as exc:",
-   "s": 5
-  },
-  {
-   "t": "        # 이 SQLite 예제에서 확인한 제목 UNIQUE 위반만 업무 오류로 바꿔요.",
-   "s": 5
-  },
-  {
-   "t": "        if \"UNIQUE constraint failed: notes.title\" not in str(exc.orig):",
-   "s": 5
-  },
-  {
-   "t": "            raise",
-   "s": 5
-  },
-  {
-   "t": "        raise DomainError(409, \"TITLE_CONFLICT\", \"같은 제목이 이미 있어요.\") from exc",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "def update_note(db, note_id, payload):",
-   "s": 5
-  },
-  {
-   "t": "    try:",
-   "s": 5
-  },
-  {
-   "t": "        with db.begin():",
-   "s": 5
-  },
-  {
-   "t": "            note = require_note(db, note_id)",
-   "s": 5
-  },
-  {
-   "t": "            replace_note(db, note, payload)",
-   "s": 5
-  },
-  {
-   "t": "            record_change(db, note, \"updated\")",
-   "s": 5
-  },
-  {
-   "t": "            result = as_dict(note)",
-   "s": 5
-  },
-  {
-   "t": "        return result",
-   "s": 5
-  },
-  {
-   "t": "    except IntegrityError as exc:",
-   "s": 5
-  },
-  {
-   "t": "        if \"UNIQUE constraint failed: notes.title\" not in str(exc.orig):",
-   "s": 5
-  },
-  {
-   "t": "            raise",
-   "s": 5
-  },
-  {
-   "t": "        raise DomainError(409, \"TITLE_CONFLICT\", \"같은 제목이 이미 있어요.\") from exc",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "def delete_note(db, note_id):",
-   "s": 5
-  },
-  {
-   "t": "    with db.begin():",
-   "s": 5
-  },
-  {
-   "t": "        remove_note_row(db, require_note(db, note_id))",
-   "s": 5
-  },
-  {
-   "t": "",
-   "s": 5
-  },
-  {
-   "t": "# ⑥ Router와 Health를 앱에 연결하기",
-   "s": 6
-  },
-  {
-   "t": "from contextlib import asynccontextmanager",
-   "s": 6
-  },
-  {
-   "t": "from fastapi import FastAPI, APIRouter, Depends, Request, Response",
-   "s": 6
-  },
-  {
-   "t": "from fastapi.exceptions import RequestValidationError",
-   "s": 6
-  },
-  {
-   "t": "from fastapi.responses import JSONResponse",
-   "s": 6
-  },
-  {
-   "t": "from sqlalchemy.exc import SQLAlchemyError",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@asynccontextmanager",
-   "s": 6
-  },
-  {
-   "t": "async def lifespan(app):",
-   "s": 6
-  },
-  {
-   "t": "    try:",
-   "s": 6
-  },
-  {
-   "t": "        yield",
-   "s": 6
-  },
-  {
-   "t": "    finally:",
-   "s": 6
-  },
-  {
-   "t": "        engine.dispose()",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "app = FastAPI(title=\"백엔드 외전: 작은 노트 서비스\", lifespan=lifespan)",
-   "s": 6
-  },
-  {
-   "t": "router = APIRouter(prefix=\"/notes\", tags=[\"notes\"])",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@app.exception_handler(DomainError)",
-   "s": 6
-  },
-  {
-   "t": "async def domain_error(request: Request, exc: DomainError):",
-   "s": 6
-  },
-  {
-   "t": "    return JSONResponse(status_code=exc.status, content={",
-   "s": 6
-  },
-  {
-   "t": "        \"error\": {\"code\": exc.code, \"message\": exc.message}})",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@app.exception_handler(RequestValidationError)",
-   "s": 6
-  },
-  {
-   "t": "async def invalid_input(request: Request, exc: RequestValidationError):",
-   "s": 6
-  },
-  {
-   "t": "    return JSONResponse(status_code=422, content={",
-   "s": 6
-  },
-  {
-   "t": "        \"error\": {\"code\": \"INVALID_INPUT\", \"message\": \"입력 필드를 확인해 주세요.\"}})",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@app.get(\"/live\")",
-   "s": 6
-  },
-  {
-   "t": "def live():",
-   "s": 6
-  },
-  {
-   "t": "    return {\"status\": \"ok\"}",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@app.get(\"/health\")",
-   "s": 6
-  },
-  {
-   "t": "def health():",
-   "s": 6
-  },
-  {
-   "t": "    try:",
-   "s": 6
-  },
-  {
-   "t": "        with SessionLocal() as db:",
-   "s": 6
-  },
-  {
-   "t": "            db.execute(text(\"SELECT 1\"))",
-   "s": 6
-  },
-  {
-   "t": "            db.execute(select(Note.id).limit(1))",
-   "s": 6
-  },
-  {
-   "t": "            db.execute(select(Change.id).limit(1))",
-   "s": 6
-  },
-  {
-   "t": "        return {\"status\": \"ok\", \"db\": \"ready\"}",
-   "s": 6
-  },
-  {
-   "t": "    except SQLAlchemyError:",
-   "s": 6
-  },
-  {
-   "t": "        raise DomainError(503, \"DB_UNAVAILABLE\", \"DB 연결과 테이블 준비를 확인해 주세요.\")",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@router.get(\"\", response_model=list[NoteRead])",
-   "s": 6
-  },
-  {
-   "t": "def list_notes(db=Depends(get_db)):",
-   "s": 6
-  },
-  {
-   "t": "    return [as_dict(note) for note in db.scalars(select(Note).order_by(Note.id))]",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@router.get(\"/{note_id}\", response_model=NoteRead)",
-   "s": 6
-  },
-  {
-   "t": "def read_note(note_id: int, db=Depends(get_db)):",
-   "s": 6
-  },
-  {
-   "t": "    return as_dict(require_note(db, note_id))",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@router.post(\"\", status_code=201, response_model=NoteRead)",
-   "s": 6
-  },
-  {
-   "t": "def post_note(payload: NoteWrite, db=Depends(get_db)):",
-   "s": 6
-  },
-  {
-   "t": "    return create_note(db, payload)",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@router.put(\"/{note_id}\", response_model=NoteRead)",
-   "s": 6
-  },
-  {
-   "t": "def put_note(note_id: int, payload: NoteWrite, db=Depends(get_db)):",
-   "s": 6
-  },
-  {
-   "t": "    return update_note(db, note_id, payload)",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "@router.delete(\"/{note_id}\", status_code=204)",
-   "s": 6
-  },
-  {
-   "t": "def remove_note(note_id: int, db=Depends(get_db)):",
-   "s": 6
-  },
-  {
-   "t": "    delete_note(db, note_id)",
-   "s": 6
-  },
-  {
-   "t": "    return Response(status_code=204)",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "app.include_router(router)",
-   "s": 6
-  },
-  {
-   "t": "",
-   "s": 6
-  },
-  {
-   "t": "# ⑦ 클라이언트의 검증 순서를 파일로 공유하기",
-   "s": 7
-  },
-  {
-   "t": "def export_postman():",
-   "s": 7
-  },
-  {
-   "t": "    def request(name, method, path, expected, checks=(), body=None, before=()):",
-   "s": 7
-  },
-  {
-   "t": "        req = {\"method\": method, \"url\": \"{{base_url}}\" + path}",
-   "s": 7
-  },
-  {
-   "t": "        if body is not None:",
-   "s": 7
-  },
-  {
-   "t": "            req[\"header\"] = [{\"key\": \"Content-Type\", \"value\": \"application/json\"}]",
-   "s": 7
-  },
-  {
-   "t": "            req[\"body\"] = {\"mode\": \"raw\", \"raw\": json.dumps(body, ensure_ascii=False),",
-   "s": 7
-  },
-  {
-   "t": "                           \"options\": {\"raw\": {\"language\": \"json\"}}}",
-   "s": 7
-  },
-  {
-   "t": "        scripts = [{\"listen\": \"test\", \"script\": {\"type\": \"text/javascript\", \"exec\": [",
-   "s": 7
-  },
-  {
-   "t": "            f'pm.test(\"HTTP {expected}\", () => pm.response.to.have.status({expected}));',",
-   "s": 7
-  },
-  {
-   "t": "            *checks]}}]",
-   "s": 7
-  },
-  {
-   "t": "        if before:",
-   "s": 7
-  },
-  {
-   "t": "            scripts.insert(0, {\"listen\": \"prerequest\", \"script\": {",
-   "s": 7
-  },
-  {
-   "t": "                \"type\": \"text/javascript\", \"exec\": list(before)}})",
-   "s": 7
-  },
-  {
-   "t": "        return {\"name\": name, \"request\": req, \"event\": scripts}",
-   "s": 7
-  },
-  {
-   "t": "",
-   "s": 7
-  },
-  {
-   "t": "    payload = {\"title\": \"DB 세션을 서비스에 연결하기\", \"content\": \"요청마다 Session을 열고 닫아요.\"}",
-   "s": 7
-  },
-  {
-   "t": "    changed = {**payload, \"content\": \"Service가 저장과 기록을 함께 확정해요.\"}",
-   "s": 7
-  },
-  {
-   "t": "    remember = [",
-   "s": 7
-  },
-  {
-   "t": "        'pm.test(\"입력값과 응답 일치\", () => {',",
-   "s": 7
-  },
-  {
-   "t": "        '  const b = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));',",
-   "s": 7
-  },
-  {
-   "t": "        '  const r = pm.response.json();',",
-   "s": 7
-  },
-  {
-   "t": "        '  pm.expect(r.title).to.eql(b.title); pm.expect(r.content).to.eql(b.content);',",
-   "s": 7
-  },
-  {
-   "t": "        '});',",
-   "s": 7
-  },
-  {
-   "t": "        'if (pm.response.code === 201 || pm.response.code === 200) {',",
-   "s": 7
-  },
-  {
-   "t": "        '  pm.environment.set(\"created_id\", String(pm.response.json().id));',",
-   "s": 7
-  },
-  {
-   "t": "        '  pm.environment.set(\"expected_note\", JSON.stringify(pm.response.json()));',",
-   "s": 7
-  },
-  {
-   "t": "        '}']",
-   "s": 7
-  },
-  {
-   "t": "    same = ['pm.test(\"다른 요청으로 다시 읽은 저장값 일치\", () => {',",
-   "s": 7
-  },
-  {
-   "t": "            '  pm.expect(pm.response.json()).to.eql(JSON.parse(pm.environment.get(\"expected_note\")));',",
-   "s": 7
-  },
-  {
-   "t": "            '});']",
-   "s": 7
-  },
-  {
-   "t": "    has_id = ['if (!pm.environment.get(\"created_id\")) { throw new Error(\"먼저 등록 요청을 성공시켜 주세요.\"); }']",
-   "s": 7
-  },
-  {
-   "t": "    items = [",
-   "s": 7
-  },
-  {
-   "t": "        request(\"01 DB 준비 확인\", \"GET\", \"/health\", 200, [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"DB ready\", () => pm.expect(pm.response.json().db).to.eql(\"ready\"));']),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"02 시작 상태 기록\", \"GET\", \"/notes\", 200, [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"시작 데이터 배열\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));',",
-   "s": 7
-  },
-  {
-   "t": "            'pm.environment.set(\"baseline_count\", String(pm.response.json().length));'], before=[",
-   "s": 7
-  },
-  {
-   "t": "            'if (pm.environment.get(\"created_id\")) { throw new Error(\"이전 생성 ID를 먼저 확인하고 정리해 주세요.\"); }']),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"03 등록하고 ID 저장\", \"POST\", \"/notes\", 201, remember + [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"첫 revision\", () => pm.expect(pm.response.json().revision).to.eql(1));'], payload),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"04 저장값 재조회\", \"GET\", \"/notes/{{created_id}}\", 200, same, before=has_id),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"05 중복 제목 거부\", \"POST\", \"/notes\", 409, [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"충돌 코드\", () => pm.expect(pm.response.json().error.code).to.eql(\"TITLE_CONFLICT\"));'], payload),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"06 잘못된 수정 거부\", \"PUT\", \"/notes/{{created_id}}\", 422, [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"입력 오류 코드\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_INPUT\"));'],",
-   "s": 7
-  },
-  {
-   "t": "            {\"title\": payload[\"title\"]}, before=has_id),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"07 실패 후 원래 값 유지\", \"GET\", \"/notes/{{created_id}}\", 200, same, before=has_id),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"08 정상 수정\", \"PUT\", \"/notes/{{created_id}}\", 200, remember + [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"revision 증가\", () => pm.expect(pm.response.json().revision).to.eql(2));'], changed, before=has_id),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"09 수정값 재조회\", \"GET\", \"/notes/{{created_id}}\", 200, same, before=has_id),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"10 이번 생성 데이터 삭제\", \"DELETE\", \"/notes/{{created_id}}\", 204, [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"본문 없음\", () => pm.expect(pm.response.text()).to.eql(\"\"));'], before=has_id),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"11 삭제 후 404 확인\", \"GET\", \"/notes/{{created_id}}\", 404, [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"미존재 코드\", () => pm.expect(pm.response.json().error.code).to.eql(\"NOTE_NOT_FOUND\"));',",
-   "s": 7
-  },
-  {
-   "t": "            'if (pm.response.code === 404) { pm.environment.unset(\"created_id\"); pm.environment.unset(\"expected_note\"); }'], before=has_id),",
-   "s": 7
-  },
-  {
-   "t": "        request(\"12 시작 수량 복귀\", \"GET\", \"/notes\", 200, [",
-   "s": 7
-  },
-  {
-   "t": "            'pm.test(\"시작 수량과 일치\", () => pm.expect(pm.response.json().length).to.eql(Number(pm.environment.get(\"baseline_count\"))));']),",
-   "s": 7
-  },
-  {
-   "t": "    ]",
-   "s": 7
-  },
-  {
-   "t": "    collection = {\"info\": {\"name\": \"백엔드 외전 - 노트 서비스\", \"schema\":",
-   "s": 7
-  },
-  {
-   "t": "        \"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"}, \"item\": items}",
-   "s": 7
-  },
-  {
-   "t": "    environment = {\"id\": \"c8416540-f1da-4ed8-a57a-2fa6b3aa71e7\", \"name\": \"노트 서비스 - Local\",",
-   "s": 7
-  },
-  {
-   "t": "        \"values\": [{\"key\": key, \"value\": value, \"enabled\": True, \"type\": \"default\"}",
-   "s": 7
-  },
-  {
-   "t": "                   for key, value in [(\"base_url\", \"http://127.0.0.1:8015\"), (\"created_id\", \"\"),",
-   "s": 7
-  },
-  {
-   "t": "                                      (\"expected_note\", \"\"), (\"baseline_count\", \"\")]],",
-   "s": 7
-  },
-  {
-   "t": "        \"_postman_variable_scope\": \"environment\"}",
-   "s": 7
-  },
-  {
-   "t": "    for name, data in [(\"service.postman_collection.json\", collection),",
-   "s": 7
-  },
-  {
-   "t": "                       (\"service.postman_environment.json\", environment)]:",
-   "s": 7
-  },
-  {
-   "t": "        (ROOT / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + \"\\n\", encoding=\"utf-8\")",
-   "s": 7
-  },
-  {
-   "t": "    return collection, environment",
-   "s": 7
-  },
-  {
-   "t": "",
-   "s": 7
-  },
-  {
-   "t": "if __name__ == \"__main__\":",
-   "s": 7
-  },
-  {
-   "t": "    import argparse",
-   "s": 7
-  },
-  {
-   "t": "    parser = argparse.ArgumentParser()",
-   "s": 7
-  },
-  {
-   "t": "    parser.add_argument(\"command\", choices=[\"prepare\", \"verify\", \"postman\", \"serve\"])",
-   "s": 7
-  },
-  {
-   "t": "    args = parser.parse_args()",
-   "s": 7
-  },
-  {
-   "t": "    if args.command == \"serve\":",
-   "s": 7
-  },
-  {
-   "t": "        import uvicorn",
-   "s": 7
-  },
-  {
-   "t": "        uvicorn.run(app, host=\"127.0.0.1\", port=8015)",
-   "s": 7
-  },
-  {
-   "t": "    elif args.command == \"postman\":",
-   "s": 7
-  },
-  {
-   "t": "        export_postman()",
-   "s": 7
-  },
-  {
-   "t": "        print(\"Postman Collection / Environment JSON 생성 완료\")",
-   "s": 7
-  },
-  {
-   "t": "    else:",
-   "s": 7
-  },
-  {
-   "t": "        print(json.dumps(prepare() if args.command == \"prepare\" else verify(), ensure_ascii=False))",
-   "s": 7
   }
  ],
  "names": {
-  "1": "실행 설정을 한곳에서 읽기",
-  "2": "DB 준비와 검증을 서버에서 분리하기",
-  "3": "요청마다 Session을 빌리고 돌려주기",
-  "4": "입력 계약과 저장 담당을 정하기",
-  "5": "Service가 트랜잭션을 책임지기",
-  "6": "Router와 Health를 앱에 연결하기",
-  "7": "클라이언트의 검증 순서를 파일로 공유하기"
+  "1": "한 함수에 다 넣기",
+  "2": "함께 저장하거나, 함께 취소하기",
+  "3": "업무와 HTTP를 나누기",
+  "4": "설정은 밖에서 받기"
  },
  "range": [
   1,
-  7
+  4
  ],
  "outs": {
   "s1": {
-   "title": "임시 폴더에서 설정 읽기",
+   "title": "① 노트 하나 등록",
    "lines": [
     [
-     "DB 파일: out/service.sqlite3",
+     "POST /notes → 201 {\"id\": 1}",
      1
+    ],
+    [
+     "DB에 들어 있는 것 → 노트 1, 기록 1",
+     2,
+     "newf"
     ]
    ],
    "notes": [
-    "이번 실행의 service.py가 있는 임시 폴더 아래예요. 실제 사용자 DB를 읽거나 바꾸지 않아요."
+    "201은 \"만들었어요\"예요.",
+    "응답만 믿지 않고 DB를 직접 세어 봤어요. 노트와 변경 기록이 짝이 맞아요. 여기까지는 아무 문제가 없어요."
+   ]
+  },
+  "b2": {
+   "title": "①에서 기록을 저장하다가 오류가 나면",
+   "lines": [
+    [
+     "POST /notes → 500",
+     1,
+     "bad"
+    ],
+    [
+     "그런데 DB에 늘어난 것 → 노트 1, 기록 0",
+     2,
+     "bad"
+    ],
+    [
+     "그래서 다시 보내면 → 409 같은 제목이 이미 있어요.",
+     3,
+     "bad"
+    ]
+   ],
+   "notes": [
+    "사용자는 등록에 실패했다고 봐요.",
+    "노트는 이미 저장됐어요. 기록만 없어요.",
+    "실패했다고 해서 다시 했더니 이미 있대요. 사용자로서는 어쩔 수가 없어요."
    ]
   },
   "s2": {
-   "title": "준비 후 실제 DB를 다시 조회",
-   "lines": [
-    [
-     "{\"notes\": 1, \"changes\": 1, \"orphans\": 0}",
-     1
-    ],
-    [
-     "prepare를 한 번 더 실행: {\"notes\": 1, \"changes\": 1, \"orphans\": 0}",
-     2
-    ]
-   ],
-   "notes": [
-    "노트 1건, 연결된 변경 기록 1건이에요. orphans는 부모 노트가 없는 기록 수예요.",
-    "기존 데이터를 지우지 않고, 빈 테이블에만 시작 데이터를 넣었어요. 스키마 변경 기능은 아니에요."
-   ]
-  },
-  "s3": {
-   "title": "두 요청의 Session 수명 실험",
-   "lines": [
-    [
-     "서로 다른 Session인가: True",
-     1
-    ],
-    [
-     "둘 다 SELECT한 동안 빌린 연결: 2",
-     2
-    ],
-    [
-     "둘 다 닫은 뒤 빌린 연결: 0",
-     3
-    ]
-   ],
-   "notes": [
-    "Session은 요청마다 새 객체예요.",
-    "이 실험은 두 Session을 동시에 열어 두었어요. 실제 HTTP 동시 부하 시험은 아니에요.",
-    "연결을 풀에 돌려줬어요. DB 서버의 연결 자체를 매번 끊는다는 뜻은 아니에요."
-   ]
-  },
-  "autobegin": {
-   "title": "SELECT를 먼저 넣으면?",
-   "lines": [
-    [
-     "SELECT 뒤 in_transaction(): True",
-     1
-    ],
-    [
-     "이어서 begin(): A transaction is already begun on this Session.",
-     2
-    ],
-    [
-     "rollback 뒤 새 begin에서 SELECT: 1",
-     3
-    ]
-   ],
-   "notes": [
-    "SQLAlchemy는 SELECT에도 트랜잭션을 자동으로 시작해요. 이를 autobegin이라고 해요.",
-    "같은 Session에 새 begin을 겹쳐 시작해서 실패했어요.",
-    "실험은 rollback으로 끝냈어요. 실제 get_db에서는 조회를 빼고 Service에 트랜잭션 시작을 맡겨요."
-   ]
-  },
-  "s4": {
-   "title": "HTTP에 연결하기 전 입력 계약만 검사",
-   "lines": [
-    [
-     "{\"title\": \"DB 세션을 서비스에 연결하기\", \"content\": \"요청마다 Session을 열고 닫아요.\"}",
-     1
-    ],
-    [
-     "content를 빼면: ValidationError (content)",
-     2
-    ]
-   ],
-   "notes": [
-    "양끝 공백을 제거한 입력이에요. ORM 객체나 DB 행은 아직 만들지 않았어요.",
-    "이 검사는 DB 없이 가능해요. 다음 단계의 저장 성공을 대신하지는 않아요."
-   ]
-  },
-  "why_state": {
-   "title": "같은 기록 실패를 서로 다른 저장 순서에 넣은 결과",
+   "title": "② 같은 자리에서 똑같이 오류를 냈을 때 DB에 남은 것",
    "cols": [
-    "저장 방식",
-    "실패 후 남은 새 노트",
-    "실패 후 남은 새 기록"
+    "",
+    "노트",
+    "기록"
    ],
    "rows": [
     [
-     "노트를 먼저 확정하고 기록을 따로 저장",
-     1,
+     "① <code>commit</code> 두 번",
+     "<span class=\"bad\">1개 남음</span>",
      0
     ],
     [
-     "노트와 기록을 하나로 묶어서 저장",
+     "② 한 묶음",
      0,
      0
     ]
    ],
    "notes": [
-    "같은 노트 입력을 사용하고 기록 함수에 의도적으로 예외를 냈어요. 각 실험 뒤 실제 DB를 다시 조회했어요."
+    "노트를 DB에 보낸 뒤에 오류가 났는데도 노트까지 취소됐어요. 아직 확정하지 않았기 때문이에요.",
+    "아무것도 남지 않았으니 다시 보내면 처음부터 제대로 돼요."
    ]
   },
-  "s5": {
-   "title": "실제 INSERT 뒤 두 번째 작업에 예외 주입",
+  "b3": {
+   "title": "①의 post_note로 노트 3개를 한꺼번에 넣으면 (셋째 제목이 이미 있음)",
    "lines": [
     [
-     "트랜잭션 안에서 조회한 새 제목: DB 세션을 서비스에 연결하기",
-     1
+     "HTTPException: 409",
+     1,
+     "bad"
     ],
     [
-     "실패 전 수량: {\"notes\": 1, \"changes\": 1, \"orphans\": 0}",
-     2
-    ],
-    [
-     "실패 후 다른 Session의 수량: {\"notes\": 1, \"changes\": 1, \"orphans\": 0}",
-     3
-    ],
-    [
-     "다음 정상 등록의 응답: {\"id\": 2, \"title\": \"DB 세션을 서비스에 연결하기\", \"content\": \"요청마다 Session을 열고 닫아요.\", \"revision\": 1}",
-     4
+     "DB에 늘어난 것 → 노트 2, 기록 2",
+     2,
+     "bad"
     ]
    ],
    "notes": [
-    "flush 후 같은 Session에서는 새 노트를 읽을 수 있었어요. 아직 commit은 하지 않았어요.",
-    "시작 데이터예요.",
-    "변경 기록 함수에 의도적으로 RuntimeError를 냈어요. with db.begin()이 노트 INSERT까지 롤백했어요.",
-    "실패한 작업이 반쯤 남지 않았고 다음 요청도 정상 저장됐어요. 실제 DB 장애나 PostgreSQL 동시성 시험은 아니에요."
+    "웹 요청이 아닌데 HTTP 오류가 튀어나왔어요.",
+    "앞의 둘은 이미 저장됐어요. 제목을 고쳐서 다시 돌리면 이번에는 첫째부터 중복이라고 멈춰요."
    ]
   },
-  "health": {
-   "title": "같은 서버, DB 준비 전후",
-   "lines": [
-    [
-     "준비 전 GET /live: 200 {\"status\": \"ok\"}",
-     1
-    ],
-    [
-     "준비 전 GET /health: 503 {\"error\": {\"code\": \"DB_UNAVAILABLE\", \"message\": \"DB 연결과 테이블 준비를 확인해 주세요.\"}}",
-     2
-    ],
-    [
-     "prepare 뒤 GET /health: 200 {\"status\": \"ok\", \"db\": \"ready\"}",
-     3
-    ]
-   ],
-   "notes": [
-    "프로세스가 요청에 답했어요.",
-    "DB 파일은 열리지만 테이블이 없어서 서비스를 사용할 준비가 안 됐어요.",
-    "연결과 두 테이블 조회까지 확인했어요. 데이터 전체 무결성이나 LLM, 검색 품질을 보증하는 검사는 아니에요."
-   ]
-  },
-  "s6": {
-   "title": "같은 노트에 서로 다른 HTTP 요청을 보낸 결과",
+  "s3": {
+   "title": "③ 업무 함수 하나를 두 곳에서",
    "cols": [
-    "보낸 요청",
-    "실제 상태",
-    "확인"
+    "부르는 쪽",
+    "한 묶음의 크기",
+    "제목이 겹치면",
+    "DB에 늘어난 것"
    ],
    "rows": [
     [
-     "POST 등록",
-     201,
-     "{&quot;title&quot;: &quot;DB 세션을 서비스에 연결하기&quot;, &quot;content&quot;: &quot;요청마다 Session을 열고 닫아요.&quot;, &quot;id&quot;: 2, &quot;revision&quot;: 1}"
+     "<code>POST /notes</code>",
+     "노트 1개",
+     "409 <code>{&quot;detail&quot;: &quot;같은 제목이 이미 있어요: 환경 준비&quot;}</code>",
+     "없음"
     ],
     [
-     "같은 제목 POST",
-     409,
-     "TITLE_CONFLICT"
-    ],
-    [
-     "content 없는 PUT",
-     422,
-     "INVALID_INPUT"
-    ],
-    [
-     "실패 뒤 GET",
-     200,
-     "최초 POST 응답과 모든 필드가 같음"
-    ],
-    [
-     "정상 PUT 뒤 GET",
-     200,
-     "{&quot;title&quot;: &quot;DB 세션을 서비스에 연결하기&quot;, &quot;content&quot;: &quot;Service가 저장과 기록을 함께 확정해요.&quot;, &quot;id&quot;: 2, &quot;revision&quot;: 2}"
-    ],
-    [
-     "DELETE",
-     204,
-     "본문 0바이트"
-    ],
-    [
-     "삭제 뒤 GET",
-     404,
-     "NOTE_NOT_FOUND"
+     "<code>import_notes</code>",
+     "노트 3개",
+     "<code>TitleTaken(환경 준비)</code>",
+     "없음. 앞의 둘도 함께 취소"
     ]
    ],
    "notes": [
-    "시작 {\"notes\": 1, \"changes\": 1, \"orphans\": 0}에서 종료 {\"notes\": 1, \"changes\": 1, \"orphans\": 0}로 돌아왔어요. 이번 노트의 변경 기록도 외래 키 CASCADE로 지웠어요."
+    "어디까지 한 묶음인지는 부르는 쪽이 정해요. 그래서 <code>add_note</code> 안에서는 확정(commit)하지 않아요.",
+    "같은 오류도 웹에서는 409로, 스크립트에서는 파이썬 예외로 받아요."
    ]
   },
-  "s7": {
-   "title": "실제로 생성한 클라이언트 파일",
-   "lines": [
+  "s4": {
+   "title": "④ 환경 변수 NOTES_DB_URL에 test.db를 적고 실행하면",
+   "cols": [
+    "",
+    "실제로 쓴 DB"
+   ],
+   "rows": [
     [
-     "Collection: 요청 12개, pm.test 블록 26개",
-     1
+     "③까지의 코드",
+     "<span class=\"bad\">notes.db</span> (환경 변수를 안 봐요)"
     ],
     [
-     "Environment: {\"base_url\": \"http://127.0.0.1:8015\", \"created_id\": \"\", \"expected_note\": \"\", \"baseline_count\": \"\"}",
-     2
+     "④의 코드",
+     "<b>test.db</b>"
+    ],
+    [
+     "④의 코드, 환경 변수 없이",
+     "notes.db"
     ]
    ],
    "notes": [
-    "파일 안의 요청과 검사 개수예요. 파일을 만들었다는 사실만으로 API 검증을 통과한 것은 아니에요.",
-    "base_url은 서버 주소이고, 나머지는 실행 중 채울 값이에요. 서버의 .env와는 다른 설정이에요."
+    "③까지는 주소가 코드에 박혀 있어서, 시험 삼아 돌려도 늘 같은 DB에 써요. 그게 진짜 DB였다면 시험용 노트가 섞였을 거예요.",
+    "코드를 한 글자도 고치지 않고 실행할 때 정한 DB로 바뀌었어요."
    ]
   },
-  "newman": {
-   "title": "검증 범위",
-   "lines": [
-    "이 빌드는 Python TestClient로 API와 실제 SQLite 저장값을 확인했어요."
+  "final": {
+   "title": "떼어 낸 것과 이유",
+   "cols": [
+    "단계",
+    "떼어 낸 것",
+    "그대로 두면"
+   ],
+   "rows": [
+    [
+     "<b>① 한 함수에 다 넣기</b>",
+     "없음. 돌아가는 API",
+     "작을 때는 이걸로 충분해요"
+    ],
+    [
+     "② 함께 저장하기",
+     "언제 확정(commit)하나",
+     "실패했다면서 반만 저장돼요"
+    ],
+    [
+     "③ 업무와 HTTP",
+     "노트 등록 규칙",
+     "웹 말고 다른 곳에서 못 써요"
+    ],
+    [
+     "④ 설정",
+     "DB 주소",
+     "시험이 진짜 DB에 써요"
+    ]
    ],
    "notes": [
-    "실제 TCP 서버와 Collection 검사도 실행하려면 빌드 명령에 --newman을 붙여요."
+    "나누는 것 자체가 목적이 아니에요. 사고가 날 자리에서만 떼어 내요."
    ]
   }
  },
  "flow": [
   [
    1,
-   "설정",
-   ".env",
-   "실행 조건"
+   "시작",
+   "한 함수에 다 넣기",
+   "POST /notes"
   ],
   [
    2,
-   "DB 준비",
-   "prepare",
-   "스키마와 시작 데이터"
+   "함께 저장",
+   "트랜잭션",
+   "모두 아니면 전무"
   ],
   [
    3,
-   "요청 자원",
-   "Session",
-   "생성하고 반납"
+   "업무와 HTTP",
+   "add_note",
+   "두 곳에서 사용"
   ],
   [
    4,
-   "역할",
-   "계약과 저장",
-   "입력과 DB"
-  ],
-  [
-   5,
-   "업무",
-   "트랜잭션",
-   "함께 확정하거나 취소"
-  ],
-  [
-   6,
-   "앱",
-   "Router / Health",
-   "HTTP로 연결"
-  ],
-  [
-   7,
-   "검증",
-   "Postman",
-   "저장값과 정리"
+   "설정",
+   "환경 변수",
+   "DB 주소"
   ]
  ],
- "env": "Python 3.13.5, fastapi 0.141.1, SQLAlchemy 2.0.52, pydantic 2.13.4, httpx 0.28.1, uvicorn 0.52.1, SQLite (임시 파일)"
+ "env": "Python 3.13.16, fastapi 0.141.1, SQLAlchemy 2.1.8, pydantic 2.13.4, httpx 0.28.1, SQLite (임시 파일)"
 };

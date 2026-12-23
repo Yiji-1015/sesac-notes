@@ -110,7 +110,7 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 - [Agent 도구 실행 제어](https://yiji-1015.github.io/sesac-notes/topics/backend/agent-tool-control.html): Agent 도구 실행 제어: 모델은 요청하고, 앱이 막는다
 
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > 외전: 서비스를 완성하는 흐름
-- [로직 밖에서 서비스를 완성하기](https://yiji-1015.github.io/sesac-notes/topics/backend/service-flow.html): 로직 밖에서 서비스를 완성하기
+- [로직 밖에서 서비스를 완성하기](https://yiji-1015.github.io/sesac-notes/topics/backend/service-flow.html): 로직 밖에서 서비스를 완성하기: 왜 나눌까
 - [만들 때 지킬 것: 원칙 13개](https://yiji-1015.github.io/sesac-notes/topics/backend/principles.html): 만들 때 지킬 것: 결과를 믿을 수 있게 하는 원칙 13개
 
 ### 🛠️ 백엔드 > 🔭 수업 밖에서 더 본 것 > LLM 답 채점

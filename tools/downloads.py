@@ -66,7 +66,7 @@ PAGES = {
     "backend/rag-eval": ("rag_eval/evaluate.py", [ING, RAG + "*"], [E5, RERANK]),
     "backend/rag-rerank": ("rag_rerank/search_fix.py", [ING, RAG + "more_chunks.json"], [E5, RERANK]),
     "backend/rag-service": ("rag/rag_service.py", [ING], [E5]),
-    "backend/service-flow": ("service_flow/service.py", [".env.example", ".gitignore", "README.md", "requirements.txt", "*.json"], []),
+    "backend/service-flow": ("service_flow/service.py", [], []),
     "backend/simd-speed": ("speed/simd_numpy.py", [], []),
     "backend/upsert": ("upsert/sync_quakes.py", ["data/*", "source.md"], [PG]),
     "backend/web-collection": ("web_collect/scrape.py", ["fake_site.py"], []),
@@ -161,8 +161,6 @@ def content(p):
 def commands(page):
     main = ROOT / "examples" / PAGES[page][0]
     run = SERVERS.get(PAGES[page][0])
-    if page == "backend/service-flow":
-        return ["pip install -r requirements.txt", "Copy-Item .env.example .env", "python service.py prepare", "python service.py serve"], ""
     pk = packages(main)
     cmds = [f"pip install {' '.join(pk)}"] if pk else []
     if run:
