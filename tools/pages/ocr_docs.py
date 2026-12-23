@@ -90,7 +90,7 @@ steps = [
            K.result("s6")
            + K.code_table([("re.fullmatch(r\"DOC\\d{2}\", doc_id)", "\"DOC + 숫자 두 자리\"와 정확히 같은지"), ("sum(it[\"amount\"] for it in items) != total", "항목 합과 합계 비교"), ("problems or [\"통과\"]", "문제가 없으면 통과")]), "s6"),
 ]
-practice = [("한국어 문서", "Tesseract는 <code>kor</code> 언어 데이터를 따로 받아야 해요. 한국어는 띄어쓰기 설정(<code>preserve_interword_spaces=1</code>)도 중요해요 (<a href=\"../backend/document-reading.html\">문서 읽기</a> ⑤)."),
+practice = [("한국어 문서", "Tesseract는 <code>kor</code> 언어 데이터를 따로 받아야 해요. 한국어는 띄어쓰기 설정(<code>preserve_interword_spaces=1</code>)도 중요해요 (<a href=\"../backend/document-reading.html\">문서 읽기</a> ④)."),
             ("VLM으로 읽기", "그림을 보고 답하는 모델(VLM)에게 \"합계가 얼마야?\"라고 물을 수도 있어요. 편하지만 그럴듯하게 지어낼 수 있어서, OCR 글과 박스로 <b>근거가 있는지</b> 확인하고, 안 맞으면 사람에게 보내요 (<a href=\"../../notes/day16.html\">옛 Day16 노트</a>)."),
             ("기기에서 빠르게", "카메라 기기(Jetson 등)에서는 모델을 ONNX로 내보내고 TensorRT로 최적화해서 돌려요. 바꾼 뒤 결과가 같은지 꼭 비교해요."),
             ("검산 규칙", "합계, 날짜 범위, 사업자 번호 형식처럼 문서 안에서 서로 맞아야 하는 값을 찾아 규칙으로 만들어요. 규칙에 걸린 비율을 기록하면 OCR 품질 변화도 보여요.")]

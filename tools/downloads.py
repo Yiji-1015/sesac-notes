@@ -47,7 +47,7 @@ PAGES = {
     "backend/clean-beans": ("clean/clean_beans.py", ["data/dry_bean_received.csv", "data/source.json"], []),
     "backend/collection-pipeline": ("pipeline/collect_pipeline.py", ["sources/*"], []),
     "backend/data-formats": ("formats/read_formats.py", ["data/*"], []),
-    "backend/document-reading": ("ingest/read_docs.py", ["raw/*"], [TESS]),
+    "backend/document-reading": ("ingest/read_docs.py", ["raw/*"], [TESS + " 한국어 데이터 <code>kor.traineddata</code>를 둔 폴더는 <code>TESSDATA</code>에 적어요."]),
     "backend/embedding": ("search/embed_search.py", [], [E5, PGV]),
     "backend/excel-report": ("excel_report/read_report.py", ["data/*"], []),
     "backend/fastapi": ("api/main.py", ["data/knowledge.json"], []),

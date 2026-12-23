@@ -240,7 +240,7 @@ steps = [
 ]
 practice = [
     ("파일이 잘려서 왔다", "전체 목록이라고 믿고 지우면 멀쩡한 행이 사라져요. 지우기 전에 사라진 행의 비율을 보고, 평소보다 크면(예: 5% 넘게) 멈추고 사람이 확인해요."),
-    ("지운 기록도 필요하다", "행을 지우는 대신 <code>deleted_at</code> 열에 시각을 적어요. 조회할 때는 <code>deleted_at IS NULL</code>인 행만 봐요. 옛 값까지 모두 남기려면 고치지 말고 판 번호를 붙여 새 행을 넣어요(<a href=\"indexing.html\">인덱싱</a>)."),
+    ("지운 기록도 필요하다", "행을 지우는 대신 <code>deleted_at</code> 열에 시각을 적어요. 조회할 때는 <code>deleted_at IS NULL</code>인 행만 봐요. 옛 값까지 모두 남기려면 고치지 말고 판 번호를 붙여 새 행을 넣어요."),
     ("파일이 너무 커서 매번 다 받기 어렵다", "마지막으로 받은 시각 뒤에 바뀐 것만 받아요(<b>Watermark</b>, <a href=\"collection-pipeline.html\">수집 파이프라인</a> ④). 이때는 사라진 행을 알 수 없으니, 가끔 전체를 받아 맞춰요."),
     ("상대 DB의 변경을 바로 따라가야 한다", "<b>CDC</b>(Change Data Capture)는 DB가 남기는 변경 기록에서 넣기, 고치기, 지우기를 차례로 읽어 와요. 지운 것도 알 수 있지만 따로 운영할 도구가 필요해요."),
     ("언제 돌릴까", "하루치를 모아 한 번에 처리하면 <b>Batch</b>, 생길 때마다 계속 처리하면 <b>Streaming</b>이에요. 결제 이상 탐지처럼 몇 초 안에 알아야 하는 일이 아니면 Batch가 만들고 고치기 쉬워요."),
@@ -253,7 +253,7 @@ libs = [("①②", "<code>psycopg.connect</code>, <code>cursor.copy</code>, <cod
 K.build(ROOT / "topics" / "backend" / "upsert.html", title="바뀐 데이터만 DB에 반영하기", h1="바뀐 데이터만 DB에 반영하기: COPY, Staging, Upsert", track="백엔드", crumb="백엔드 &gt; 데이터베이스",
         one_line="다시 받은 파일은 <b>임시 표(Staging)</b>에 먼저 넣고, 어제와 비교해 <b>새로 생기거나 바뀐 행만 Upsert</b>해요. 값까지 대조한 뒤에 확정해요.",
         why=why, whole=whole, steps=steps, code_file="examples/upsert/sync_quakes.py", practice=practice, libs=libs, libs_note="<code>copy_csv</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"postgres.html\">PostgreSQL 입문</a>", "기본 키, 제약 조건, 트랜잭션"), ("<a href=\"collection-pipeline.html\">수집 파이프라인</a>", "파일을 받아 원본과 기록을 남기기"), ("<a href=\"indexing.html\">인덱싱</a>", "문서 조각과 벡터를 판 번호로 관리하기")],
+        next_rows=[("<a href=\"postgres.html\">PostgreSQL 입문</a>", "기본 키, 제약 조건, 트랜잭션"), ("<a href=\"collection-pipeline.html\">수집 파이프라인</a>", "파일을 받아 원본과 기록을 남기기"), ("<a href=\"indexing.html\">인덱싱</a>", "문서가 바뀌면 그 문서의 조각을 한 번에 바꾸기")],
         sources=["다루는 범위: 2부 Day04 (2026-12-23) ETL Data Pipeline 중 INSERT와 Batch와 COPY, Staging, Upsert, 증분 적재, 멱등성, 적재 후 검증, ETL과 ELT, CDC, 저장소와 도구의 역할",
                  "데이터: <code>examples/upsert/data/</code>. <code>today.csv</code>는 USGS FDSN Event API 응답(퍼블릭 도메인, 2024-01-01~2024-01-08, 규모 4.5 이상)에서 다섯 열을 옮겼어요. <code>yesterday.csv</code>는 <code>make_files.py</code>가 today.csv의 값을 일부러 바꿔 만든 연습용 파일이라, 실제로 그렇게 수정된 기록이 아니에요",
                  "결과 값: <code>tools/pages/upsert_quakes.py</code>가 실제 PostgreSQL에서 실행해 만든 <code>topics/backend/upsert-data.js</code>",

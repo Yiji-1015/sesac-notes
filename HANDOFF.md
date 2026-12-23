@@ -152,6 +152,12 @@
 - 그림은 글자가 바뀐 두 장(`roc_curve.png`의 "①의 로지스틱", `tree_depth3.png`의 "②의 깊이 3 트리")만 새로 올렸어요. 다른 그림은 다시 그려도 화소가 같아서 그대로 뒀어요
 - 빌드: `HF_HUB_OFFLINE=1 C:/practice_assignment/.venv/Scripts/python.exe tools/pages/ml_basics.py`, 같은 식으로 `ml_more.py`, `ml_theory.py` (GPU와 DB 필요 없음)
 
+### 인덱싱과 문서 읽기를 핵심부터 다듬음 (2026-12-23)
+
+- 인덱싱: ① 벡터, ② 넣기, ③ 검색, ④ 바뀐 문서를 한 묶음으로 바꾸기. 판 번호, 개수 확인, 공개는 빼고 "실제로 할 때"에 글로만. 손으로 쓴 HTML과 `tools/io_indexing.py`를 없애고 `tools/pages/indexing.py` 하나로 만들어요(`NOTES_PG_ENV` 필요, 노트 전용 DB를 만들었다 지워요)
+- 문서 읽기: manifest와 SHA-256을 빼서 ①~⑦이 ①~⑥이 됐어요. `out/units.json`은 바이트까지 그대로라 Chunking 쪽은 바뀌지 않아요. HTML은 여전히 손으로 고치고, 값은 `tools/io_ingest.py`가 만들어요
+- 아래 11/30 기록의 단계 번호와 `io_indexing.py`는 옛 것이에요
+
 ### 문서 읽기, Chunking, 인덱싱을 쪽마다 혼자 서게 나눔 (2026-11-30)
 
 - 사용자 질문: 메인의 "문서 적재 (3쪽, 코드 하나로 이어짐)"이 꼭 있어야 하나, 안 이어지게 할 수 없나. RAG 네 쪽과 같은 이유(STYLE.md 5.1 "쪽 하나로 서요")로 나눴어요

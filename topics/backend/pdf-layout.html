@@ -24,7 +24,7 @@
 <div class="out" data-out="why"></div>
 <p>1쪽을 위에서 아래로 읽으면 두 단이 한 줄씩 섞여요.</p>
 <div class="out" data-out="why_mixed"></div>
-<p>글자를 꺼내는 기본 방법과 스캔 PDF를 OCR로 읽는 방법은 <a href="document-reading.html">문서 읽기</a> ④와 ⑤에 있어요. 여기서는 글자의 <b>위치</b>까지 받아서 순서와 표를 되살려요.</p>
+<p>글자를 꺼내는 기본 방법과 스캔 PDF를 OCR로 읽는 방법은 <a href="document-reading.html">문서 읽기</a> ③과 ④에 있어요. 여기서는 글자의 <b>위치</b>까지 받아서 순서와 표를 되살려요.</p>
       <h2 id="whole">🗺️ 통째로 한 번</h2>
       <p>상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div><div class="out" data-out="final"></div>
       <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
@@ -42,7 +42,7 @@ python read_layout.py</code></pre></details></div><!-- /run -->
         </aside>
       </div>
       <h2 id="practice">🛠️ 실제로 할 때</h2>
-      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>표를 뽑은 뒤 확인</td><td>행 수와 열 수가 맞아도 값이 깨질 수 있어요(⑤). 숫자 열이 숫자로 바뀌는지, 값이 가능한 범위인지(규모는 10보다 작아요), 합계가 있으면 맞는지 확인하고, 몇 행은 원본과 눈으로 대 봐요.</td></tr><tr><td>어느 쪽을 사람이 볼까</td><td>쪽마다 글자 수를 세어, 0이거나 유난히 적은 쪽은 원본을 열어 봐요. 스캔한 쪽일 수도 있고, 빈 쪽이나 그림만 있는 쪽일 수도 있어요. 스캔이면 OCR로 읽어요(<a href="document-reading.html">문서 읽기</a> ⑤).</td></tr><tr><td>위치도 저장</td><td>쪽 번호와 네모 좌표를 글과 함께 저장하면, 검색 답변에서 원본의 그 자리를 네모로 보여 줄 수 있어요. 잘못 읽은 글을 찾을 때도 바로 원본과 대 볼 수 있어요.</td></tr><tr><td>표는 표로</td><td>되살린 표를 본문 글에 섞지 않고 CSV나 DB 표로 따로 둬요. 검색에 쓸 때는 행마다 '열 이름: 값'으로 풀어 써요(<a href="document-reading.html">문서 읽기</a> ③).</td></tr><tr><td>되풀이로 찾기의 한계</td><td>쪽이 한두 장이면 되풀이를 볼 수 없어요. 표지처럼 머리말이 없는 쪽이 있으면 '모든 쪽' 대신 '절반이 넘는 쪽'으로 기준을 낮춰요. 홀수 쪽과 짝수 쪽의 머리말이 다른 책도 이렇게 찾아요.</td></tr></table>
+      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>표를 뽑은 뒤 확인</td><td>행 수와 열 수가 맞아도 값이 깨질 수 있어요(⑤). 숫자 열이 숫자로 바뀌는지, 값이 가능한 범위인지(규모는 10보다 작아요), 합계가 있으면 맞는지 확인하고, 몇 행은 원본과 눈으로 대 봐요.</td></tr><tr><td>어느 쪽을 사람이 볼까</td><td>쪽마다 글자 수를 세어, 0이거나 유난히 적은 쪽은 원본을 열어 봐요. 스캔한 쪽일 수도 있고, 빈 쪽이나 그림만 있는 쪽일 수도 있어요. 스캔이면 OCR로 읽어요(<a href="document-reading.html">문서 읽기</a> ④).</td></tr><tr><td>위치도 저장</td><td>쪽 번호와 네모 좌표를 글과 함께 저장하면, 검색 답변에서 원본의 그 자리를 네모로 보여 줄 수 있어요. 잘못 읽은 글을 찾을 때도 바로 원본과 대 볼 수 있어요.</td></tr><tr><td>표는 표로</td><td>되살린 표를 본문 글에 섞지 않고 CSV나 DB 표로 따로 둬요. 검색에 쓸 때는 행마다 '열 이름: 값'으로 풀어 써요(<a href="document-reading.html">문서 읽기</a> ②).</td></tr><tr><td>되풀이로 찾기의 한계</td><td>쪽이 한두 장이면 되풀이를 볼 수 없어요. 표지처럼 머리말이 없는 쪽이 있으면 '모든 쪽' 대신 '절반이 넘는 쪽'으로 기준을 낮춰요. 홀수 쪽과 짝수 쪽의 머리말이 다른 책도 이렇게 찾아요.</td></tr></table>
       <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
       <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr><tr><td>①②</td><td><code>pymupdf.open</code>, <code>page.get_text("words")</code>, <code>page.get_text(sort=True)</code></td><td>PDF 열기, 단어와 좌표, 순서 (PyMuPDF)</td></tr><tr><td>③④</td><td><code>page.get_text("blocks")</code>, <code>collections.Counter</code>, <code>sorted(key=)</code></td><td>글 덩어리, 되풀이 세기, 순서 정하기</td></tr><tr><td>⑤</td><td><code>page.find_tables()</code>, <code>table.extract()</code>, <code>pd.DataFrame</code></td><td>표 찾기, 표로 만들기 (PyMuPDF, pandas)</td></tr></table>
       <p><code>spot</code>, <code>reading_order</code>는 이 파일 안에서 정의한 함수예요.</p>

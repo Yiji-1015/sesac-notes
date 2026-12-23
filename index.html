@@ -272,7 +272,7 @@
           <a class="item" href="topics/backend/embedding.html"><b>Embedding과 Vector Search</b><small>유사도, 정규화, Sentence Transformers, pgvector, HNSW</small></a>
           <a class="item" href="topics/backend/document-reading.html"><b>문서 읽기</b><small>여러 형식의 파일에서 본문만 꺼내고 잡음 정리. 인코딩, HTML, PDF, OCR, NFC</small></a>
           <a class="item" href="topics/backend/chunking.html"><b>Chunking</b><small>글을 검색할 조각으로 나누기. 제목 분할, 토큰 한도, 조각 ID, 검사</small></a>
-          <a class="item" href="topics/backend/indexing.html"><b>인덱싱</b><small>조각을 DB에 넣고 검색하기. pgvector, 판 번호, 확인 후 공개</small></a>
+          <a class="item" href="topics/backend/indexing.html"><b>인덱싱</b><small>조각을 벡터로 바꿔 DB에 넣고 가까운 순으로 찾기. pgvector, 문서가 바뀌면 한 번에 바꾸기</small></a>
           <a class="item" href="topics/backend/rag-service.html"><b>RAG 서비스</b><small>찾고, 넣고, 답하기. 자료에 답이 없을 때, 출처가 진짜인지 확인하기</small></a>
           <a class="item" href="topics/backend/rag-api.html"><b>FastAPI로 RAG 서비스 연결하기</b><small>답하는 함수를 주소로 열기. 이상한 요청 422, lifespan으로 한 번만 준비, 고장은 503</small></a>
           <a class="item" href="topics/backend/rag-rerank.html"><b>RAG 검색 고치기</b><small>실패를 자리별로 나누기, 질문 다시 쓰기, 후보 수와 판 조건, 용어 넓히기와 여러 질문, Cross-Encoder 재정렬, 하나씩 켜서 비교</small></a>
@@ -317,6 +317,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/23</td><td><a href="topics/backend/indexing.html">인덱싱</a>과 <a href="topics/backend/document-reading.html">문서 읽기</a>를 다듬음: 인덱싱은 벡터, 넣기, 검색을 먼저 끝내고 문서가 바뀌는 날은 ④에서만 다뤄요(판 번호와 공개 절차는 "실제로 할 때"로). 문서 읽기는 파일 지문과 상태 기록표를 빼고 첫 단계부터 글을 읽어요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/service-flow.html">로직 밖에서 서비스를 완성하기</a>를 다시 씀: 이미 나눠 놓은 코드 대신, 한 함수에 다 넣은 API에서 시작해 사고(반만 저장됨, 다른 곳에서 못 씀, 테스트가 진짜 DB에 씀)가 날 때마다 하나씩 떼어 내요. Postman 검증 파일을 만드는 코드는 뺐고, 준비 명령, Health, 요청 순서 검사는 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td>겹치던 RAG 두 쪽을 나눠 다시 씀: <a href="topics/backend/rag-service.html">RAG 서비스</a>는 ①~③에서 "찾고, 넣고, 답하기"를 끝내고 ④ 답이 없을 때, ⑤ 읽지 않은 자료를 출처로 댈 때만 막아요(7단계에서 5단계로). <a href="topics/backend/rag-api.html">FastAPI로 RAG 서비스 연결하기</a>는 RAG를 다시 만들지 않고, 함수를 주소로 여는 것과 이상한 요청, 매번 준비하기, 고장만 다뤄요. 글자 예산, 상태값 조합 검사, 실행 기록은 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/agent-tool-control.html">Agent 도구 실행 제어</a>를 핵심부터 다시 씀: ①에서 도구를 쓰는 Agent를 끝까지 돌리고, ②~⑤는 모델이 저지르는 사고(틀린 입력, 잘못 알아듣고 지우기, 같은 도구 반복, 하지 않고 했다고 답하기)를 몇 줄씩으로 막아요. 결과 출력 계약과 호출 기록 대조 같은 큰 검사 코드는 뺐고, 한꺼번에 요청하기와 도구 고장은 "실제로 할 때"로 내렸어요.</td></tr>
