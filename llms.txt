@@ -75,6 +75,7 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > 데이터베이스
 - [PostgreSQL 입문](https://yiji-1015.github.io/sesac-notes/topics/backend/postgres.html): PostgreSQL 기초: 지식을 테이블에 저장하고 꺼내기
 - [FastAPI와 PostgreSQL 연동](https://yiji-1015.github.io/sesac-notes/topics/backend/fastapi-postgres.html): FastAPI와 PostgreSQL 연동: API 요청을 DB 행으로
+- [바뀐 데이터만 DB에 반영하기](https://yiji-1015.github.io/sesac-notes/topics/backend/upsert.html): 바뀐 데이터만 DB에 반영하기: COPY, Staging, Upsert
 
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > 데이터 수집
 - [데이터 형식](https://yiji-1015.github.io/sesac-notes/topics/backend/data-formats.html): 데이터 형식: 파일을 열어 구조 확인하기

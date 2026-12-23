@@ -14021,5 +14021,149 @@ window.GLOSSARY = [
   "keyDays": [
    35
   ]
+ },
+ {
+  "term": "Upsert",
+  "aliases": [
+   "업서트"
+  ],
+  "full": "Update + Insert",
+  "short": "같은 키의 행이 없으면 넣고, 있으면 고치는 일이에요. PostgreSQL에서는 INSERT … ON CONFLICT DO UPDATE로 써요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": [
+   36
+  ]
+ },
+ {
+  "term": "Staging 표",
+  "aliases": [
+   "스테이징 표"
+  ],
+  "full": "Staging Table (임시로 받아 두는 표)",
+  "short": "받은 데이터를 본 표에 바로 넣지 않고 먼저 넣어 두는 표예요. 여기서 확인하고 비교한 뒤 본 표에 반영해요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": [
+   36
+  ]
+ },
+ {
+  "term": "ETL",
+  "aliases": [],
+  "full": "Extract, Transform, Load",
+  "short": "데이터를 꺼내고, 고치고, 저장소에 넣는 흐름이에요. 넣기 전에 고쳐요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": [
+   36
+  ]
+ },
+ {
+  "term": "ELT",
+  "aliases": [],
+  "full": "Extract, Load, Transform",
+  "short": "데이터를 먼저 저장소에 넣고, 그 안에서 SQL로 고치는 흐름이에요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": [
+   36
+  ]
+ },
+ {
+  "term": "CDC",
+  "aliases": [
+   "Change Data Capture"
+  ],
+  "full": "Change Data Capture (변경 데이터 캡처)",
+  "short": "DB가 남기는 변경 기록을 읽어 넣기, 고치기, 지우기를 다른 곳에 차례로 전달하는 방식이에요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Data Warehouse",
+  "aliases": [
+   "데이터 웨어하우스"
+  ],
+  "full": "Data Warehouse",
+  "short": "여러 곳의 데이터를 분석하기 좋게 정리해 모아 둔 DB예요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Data Lake",
+  "aliases": [
+   "데이터 레이크"
+  ],
+  "full": "Data Lake",
+  "short": "원본 파일을 형식 그대로 모아 두는 저장소예요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Airflow",
+  "aliases": [
+   "Apache Airflow"
+  ],
+  "full": "Apache Airflow",
+  "short": "여러 작업을 정해진 시각과 순서로 실행하고 결과를 지켜보는 도구예요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Kafka",
+  "aliases": [
+   "Apache Kafka"
+  ],
+  "full": "Apache Kafka",
+  "short": "계속 생기는 이벤트를 쌓아 두고 여러 프로그램에 전달하는 도구예요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": []
+ },
+ {
+  "term": "Spark",
+  "aliases": [
+   "Apache Spark"
+  ],
+  "full": "Apache Spark",
+  "short": "큰 데이터를 여러 컴퓨터가 나눠 계산하게 하는 도구예요.",
+  "analogy": "",
+  "first": 36,
+  "days": [
+   36
+  ],
+  "keyDays": []
  }
 ];

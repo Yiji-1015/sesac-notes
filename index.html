@@ -228,7 +228,7 @@
       <h2>🛠️ 백엔드</h2>
       <p>모델을 서비스로 감싸는 것. 저장, 호출, 검색, 오류 처리가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~03</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~04</small></div>
         <div class="cats">
         <div class="cat">
           <h3>API 서버</h3>
@@ -240,6 +240,7 @@
           <p>데이터를 안전하게 저장하고 꺼내기</p>
           <a class="item" href="topics/backend/postgres.html"><b>PostgreSQL 입문</b><small>SQL 조회, 기본 키와 외래 키, JOIN, 제약 조건, 트랜잭션, 인덱스</small></a>
           <a class="item" href="topics/backend/fastapi-postgres.html"><b>FastAPI와 PostgreSQL 연동</b><small>SQLAlchemy ORM, Session, 트랜잭션, Alembic</small></a>
+          <a class="item" href="topics/backend/upsert.html"><b>바뀐 데이터만 DB에 반영하기</b><small>COPY, Staging 표, Upsert, 신규와 변경 나누기, 값까지 대조하기</small></a>
         </div>
         <div class="cat">
           <h3>데이터 수집</h3>
@@ -315,6 +316,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/23</td><td>2부 Day04 ETL Data Pipeline에서 새 내용만 한 쪽으로: <a href="topics/backend/upsert.html">바뀐 데이터만 DB에 반영하기</a>(넣는 방법 세 가지의 시간 비교, 임시 표에 먼저 받기, Upsert, 행 수는 같은데 값이 다른 경우). 테이블과 제약 조건, Embedding과 pgvector, manifest와 해시는 기존 쪽에 있어서 새로 쓰지 않았어요.</td></tr>
         <tr><td class="when">12/22</td><td>2부 Day03 비정형 데이터 전처리에서 이미 있는 내용을 빼고 새 내용만 세 쪽으로: <a href="topics/backend/pdf-layout.html">PDF 배치 읽기</a>(좌표로 두 단의 읽는 순서와 선 없는 표 되살리기, 자동 표 찾기가 숫자를 깨뜨린 경우), <a href="topics/backend/excel-report.html">보고서형 Excel 읽기</a>(병합된 칸, 두 줄 제목, 저장하면 사라지는 계산 결과), <a href="topics/model/image-label.html">사진과 라벨을 입력 크기로</a>(Resize, Padding, Crop과 함께 네모, 마스크 옮기기). <a href="topics/backend/chunking.html">Chunking</a>에는 겹치게 나누기를 한 줄 더했어요. HTML 읽기, OCR과 CER, 이진화, 신호, DICOM, 해시와 manifest는 기존 쪽에 있어서 새로 쓰지 않았어요.</td></tr>
         <tr><td class="when">12/21</td><td>2부 Day02 정형 데이터 전처리로 새 카테고리 "데이터 전처리" 세 쪽: <a href="topics/backend/clean-beans.html">표 살펴보고 고치기</a>(UCI Dry Bean 콩 13,611알, 원본에 있던 중복 68쌍과 품종 전체가 이상치 후보가 되는 BOMBAY, 흠을 낸 사본으로 자료형, 빈 값, 자릿수 오류), <a href="topics/backend/join-tables.html">표 잇고 요약하기</a>와 <a href="topics/backend/model-input.html">모델 입력으로 바꾸기</a>(API로 수집하기의 실제 USGS 지진 응답으로 Concat, Merge, 행 증가, 시간대, One-hot, Scaling, 누수). 품질 보고서, Quality Gate, manifest는 각 쪽의 🛠️로 줄였어요.</td></tr>
         <tr><td class="when">12/20</td><td>나머지 34쪽에도 <b>먼저 그림으로</b>를 넣어, 단계가 있는 모든 쪽이 같은 순서가 됐어요. 모델 쪽은 SVM과 판별분석, 모델 가볍게, 평가 고르기, GNN, 이어서 배우기, 사전학습 데이터, 추천, GPT 생성, 텍스트 분류, 토큰 분류, 강화학습 다섯 쪽, 통계 두 쪽이에요. 백엔드 쪽은 웹 수집, API 수집, 데이터 형식, 문서 읽기, Chunking, 색인, SIMD, 정답 여러 개로 채점하기, Prompt와 출력 계약, LLM-as-a-Judge, RAG 서비스, RAG 검색 고치기, RAG 평가, RAG API, AI Agent와 도구, Agent 도구 실행 제어, 서비스 완성 흐름이에요. 실행 결과 상자는 코드 읽기 표보다 앞으로 옮겼어요.</td></tr>
