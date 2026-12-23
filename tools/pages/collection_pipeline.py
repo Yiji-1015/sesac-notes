@@ -1,5 +1,6 @@
 """백엔드 > 데이터 수집 > 수집 파이프라인 (2부 Day01 2026-12-18).
-실행: C:/practice_assignment/.venv/Scripts/python.exe tools/pages/collection_pipeline.py
+핵심(받기, 확인, 저장)을 ①에서 끝내고, ②~⑤는 "이 몇 줄이 없으면 나는 사고"를 하나씩 막는다.
+실행: python tools/pages/collection_pipeline.py
 출처 파일은 examples/pipeline/sources/ (가상의 가람 도서관 자료).
 """
 from html import escape
@@ -18,160 +19,154 @@ EX = ROOT / "examples" / "pipeline"
 FILE = "collect_pipeline.py"
 code = S.parse((EX / FILE).read_text(encoding="utf-8"))
 names = S.names(code)
-wd = S.workdir(EX)
-ns = S.run(code, 7, wd, filename=FILE)
+runs = {}
+for k in range(1, 6):                                    # 단계마다 그 단계까지의 줄만 새 폴더에서 돌린다
+    wd = S.workdir(EX)
+    runs[k] = (S.run(code, k, wd, filename=FILE), wd / "out")
 c = lambda s: f"<code>{escape(str(s))}</code>"  # noqa: E731
-SRC = EX / "sources"
+src = lambda f: (EX / "sources" / f).read_text(encoding="utf-8")  # noqa: E731
+n_lines = {k: sum(1 for x in code if x["s"] == k and x["t"].strip() and not x["t"].lstrip().startswith("#") and not x["t"].startswith(("import ", "from ", "print("))) for k in runs}
 outs = {}
 
 # ---------- 왜 ----------
-cfg = ns["CONFIG"]
-outs["sources"] = S.table("이번에 모을 출처 4개", ["이름", "가져오는 곳", "들어 있는 것"], [
-    ["loans", c("sources/loans_1217.csv"), "대출 기록 3건"],
-    ["visits", c("sources/visits_1225.json"), "휴관일이라 <code>items</code>가 빈 목록"],
-    ["reviews", c("sources/reviews.json"), "받다가 끊겨서 중간에 잘린 JSON"],
-    ["weather", "Open-Meteo 날씨 API", "이 실행 환경은 외부로 나갈 수 없어요"],
-], ["처음 셋은 이 노트용 가상의 가람 도서관 자료이고, 앞에서 이미 받아 둔 파일(snapshot)이에요."])
-done, crash = [], None
-for s in cfg["sources"]:
-    try:
-        if "path" not in s:
-            raise ConnectionError("외부 연결 없음")
-        b = (SRC.parent / s["path"]).read_bytes()
-        json.loads(b) if s["kind"] == "json" else b.decode()
-        done.append(s["name"])
-    except Exception as e:  # noqa: BLE001
-        crash = (s["name"], type(e).__name__)
-        break
-S.claim(done == ["loans", "visits"] and crash == ("reviews", "JSONDecodeError"), "단순 반복은 reviews에서 멈춘다")
-outs["why"] = S.box("출처를 차례로 읽기만 하는 반복문을 돌리면", [
-    (f"읽은 출처 → {done}", 1), (f"멈춘 곳 → {crash[0]}: {crash[1]}", 2, "bad"), ("weather → 시도도 안 함", 3, "bad"),
-], ["visits는 0건인데 오류가 없어서, 반복문은 \"잘 읽었다\"와 구분하지 못해요.",
-    "잘린 JSON에서 프로그램 전체가 멈췄어요. 앞에서 받은 loans도 어디에 무엇이 남았는지 기록이 없어요.",
-    "외부에 못 나가는 환경인지, 실패한 건지, 원래 0건인지 아무 흔적이 없어요."])
+outs["sources"] = S.table("오늘 모을 출처 3개", ["이름", "파일", "들어 있는 것"], [
+    ["loans", c("loans_1217.csv"), "<br>".join(c(x) for x in src("loans_1217.csv").splitlines())],
+    ["reviews", c("reviews.json"), c(src("reviews.json").strip()) + "<br>받다가 끊겨서 뒤가 잘렸어요"],
+    ["visits", c("visits_1225.json"), c(src("visits_1225.json").strip()) + "<br>휴관일이라 방문이 0건이에요. 정상이에요"],
+], ["실제로는 인터넷에서 받아 오지만, 여기서는 누가 돌려도 결과가 같게 파일로 두었어요."])
 
 # ---------- ① ----------
-outs["s1"] = S.box("① 만들어진 실행 폴더", [
-    (f"RUN → out/runs/{cfg['run_id']}/", 1), ("  config.json", 2, "newf"), ("  raw/", 3),
-], ["실행마다 폴더 하나예요. 다음 실행이 이전 결과를 덮어쓰지 않아요.", "이번 실행이 어떤 설정으로 돌았는지 결과 옆에 함께 남겨요.", "받은 원본이 들어갈 곳이에요(③)."])
+ns, out = runs[1]
+S.claim(len(ns["loans"]) == 3 and sorted(p.name for p in out.iterdir()) == ["loans.json"], "① loans 3건을 받아 loans.json 하나를 저장")
+outs["s1"] = S.box("① loans 하나를 모은 결과", [(f"collect(\"loans\", \"loans_1217.csv\") → {len(ns['loans'])}건", 1), (f"첫 건 → {ns['loans'][0]}", 2), ("out/loans.json 저장", 3, "newf")],
+                   ["받은 바이트가 행 목록이 됐어요.", "CSV의 한 줄이 이름 붙은 칸들(dict)이 돼요.", "수집은 이걸로 끝이에요. 출처가 하나고, 한 번만 돌리고, 아무 문제가 없다면요."])
 
 # ---------- ② ----------
-w = ns["collect"](cfg["sources"][3])
-S.claim(w["status"] == "not_run" and w["count"] is None, "② 외부 연결이 없으면 not_run")
-outs["s2"] = S.box("② collect(weather)", [f"{k} → {v!r}" for k, v in w.items()],
-                   ["실패(<code>failed</code>)가 아니라 <b>안 함</b>(<code>not_run</code>)이에요. 고칠 것은 API가 아니라 실행 환경이에요. 모든 출처가 같은 일곱 칸을 돌려주니, 출처가 늘어도 결과를 한 표로 모을 수 있어요."])
+crash, done = None, []
+for name, file in runs[2][0]["SOURCES"].items():         # ①의 collect를 그대로 반복만 하면
+    try:
+        ns["collect"](name, file)
+        done.append(name)
+    except Exception as e:  # noqa: BLE001
+        crash = (name, type(e).__name__)
+        break
+S.claim(done == ["loans"] and crash == ("reviews", "JSONDecodeError"), "② 그냥 반복하면 reviews에서 멈춘다")
+outs["b2"] = S.box("①의 collect를 세 출처에 그냥 반복하면", [(f"loans → {len(ns['loans'])}건", 1), (f"reviews → {crash[1]}, 프로그램이 멈춤", 2, "bad"), ("visits → 차례가 오지 않음", 3, "bad")],
+                   ["여기까지는 괜찮아요.", "잘린 JSON을 읽다가 오류가 났어요.", "visits는 아무 문제가 없는데도 못 받았어요."])
+counts = runs[2][0]["counts"]
+S.claim(counts == {"loans": 3, "reviews": 0, "visits": 0}, "② 세 출처를 모두 돌고, reviews와 visits가 둘 다 0")
+outs["s2"] = S.box("② counts", [(f"{k} → {v}건", i, *(["newf"] if k == "visits" else [])) for i, (k, v) in enumerate(counts.items(), 1)],
+                   ["전과 같아요.", "실패했지만 멈추지 않고 다음으로 넘어갔어요.", "이제 visits까지 차례가 왔어요. 그런데 reviews도 0건, visits도 0건이에요. 어느 쪽이 문제일까요?"])
 
-# ---------- ③④ ----------
-rows = ns["rows"]
-by = {r["source"]: r for r in rows}
-S.claim(by["visits"]["count"] == 0 and by["reviews"]["count"] is None and by["reviews"]["raw_path"], "④ 0건과 None, 실패해도 원본은 남음")
-outs["s3"] = S.table("③ raw/ 에 남은 원본", ["source", "raw_path", "sha256 (앞 16자리)"],
-                     [[r["source"], c(r["raw_path"]), c(r["sha256"][:16] + "…")] for r in rows if r["raw_path"]],
-                     ["잘린 <code>reviews.json</code>도 원본으로 남았어요. 왜 실패했는지 나중에 열어 볼 수 있어요. 받지 않은 weather는 원본이 없어요."])
-outs["s4"] = S.table("④ 출처별 결과 (rows)", ["source", "mode", "status", "count", "reason"],
-                     [[r["source"], r["mode"], f"<b>{r['status']}</b>", c(r["count"]), r["reason"] or ""] for r in rows],
-                     ["visits의 <code>0</code>은 \"확인해 보니 0건\", reviews의 <code>None</code>은 \"몇 건인지 모름\"이에요. 둘을 같은 0으로 적으면 실패가 빈 날로 숨어요.",
-                      "잘린 JSON은 예외를 잡아 <code>failed</code>로 적고, 다음 출처로 넘어갔어요. 한 출처의 실패가 전체를 멈추지 않아요."])
+# ---------- ③ ----------
+ns, out = runs[3]
+rep = json.loads((out / "report.json").read_text(encoding="utf-8"))
+S.claim([r["status"] for r in rep.values()] == ["success", "failed", "empty"] and rep["reviews"]["count"] is None and rep["visits"]["count"] == 0, "③ 세 상태")
+outs["s3"] = S.table("③ report.json", ["출처", "②의 counts", "status", "count", "error"],
+                     [[k, counts[k], f"<b>{r['status']}</b>", c(json.dumps(r["count"])), r["error"] or ""] for k, r in rep.items()],
+                     ["②에서 똑같이 0이던 둘이 갈렸어요. visits의 <code>0</code>은 \"확인해 보니 0건\", reviews의 <code>null</code>은 \"몇 건인지 모름\"이에요.",
+                      "이제 할 일이 보여요. reviews만 다시 받으면 되고, visits는 그냥 두면 돼요."])
+
+# ---------- ④ ----------
+ns, out = runs[4]
+d1, d2, d3 = ns["day1"], ns["day2"], ns["day2_again"]
+ids = lambda rows: [r["loan_id"] for r in rows]  # noqa: E731
+last = lambda rows: max(r["borrowed_at"] for r in rows)  # noqa: E731
+S.claim(ids(d1) == ["L-0001", "L-0002", "L-0003"] and ids(d2) == ["L-0004", "L-0005"] and d3 == [], "④ 처음 3건, 다음 날 2건, 다시 돌리면 0건")
+n18 = len(ns["parse"]("loans_1218.csv", ns["fetch"]("loans_1218.csv")))
+outs["s4"] = S.table("④ 세 번 돌리기", ["실행", "출처에 있는 것", "그때의 표시", "새로 받은 것"], [
+    ["17일", f"{len(d1)}건", "(없음)", c(", ".join(ids(d1)))],
+    ["18일", f"{n18}건 (어제 3건 포함)", c(last(d1)), c(", ".join(ids(d2)))],
+    ["18일에 한 번 더", f"{n18}건", c(last(d2)), "없음"],
+], ["처음에는 표시가 없으니 전부 받아요.", "18일 파일에는 어제 것도 들어 있지만, 표시보다 뒤인 2건만 받아요.", "실수로 두 번 돌려도 같은 기록이 겹쳐 쌓이지 않아요."])
+# 표시와 저장의 순서: 18일 것을 저장하다가 멈춘 경우를 두 순서로 실제로 돌려 본다
+res = []
+for order in ("표시 먼저", "저장 먼저"):
+    wd = S.workdir(EX)
+    n = S.run(code, 4, wd, [("day2 = collect_new(\"loans_1218\", \"loans_1218.csv\")\n", ""), ("day2_again = collect_new(\"loans_1218\", \"loans_1218.csv\")", "")], filename=FILE)
+    if order == "표시 먼저":
+        n["STATE"].write_text(last(d2))                  # 표시만 옮기고, 저장하다가 멈춤
+    res.append(ids(n["collect_new"]("loans_1218", "loans_1218.csv")))   # 다시 돌렸을 때 받는 것
+S.claim(res == [[], ["L-0004", "L-0005"]], "④ 표시를 먼저 옮기면 2건을 영영 놓치고, 저장이 먼저면 다시 받는다")
+outs["t4"] = S.table("18일 것을 저장하다가 프로그램이 꺼졌다면, 다시 돌렸을 때", ["순서", "꺼진 순간의 표시", "다시 돌리면 받는 것"], [
+    ["표시를 먼저 옮기고 저장", c(last(d2)), "<span class=\"bad\">없음. L-0004, L-0005를 영영 놓쳐요</span>"],
+    ["<b>저장하고 표시를 옮김</b> (지금)", c(last(d1)), c(", ".join(res[1])) + " 다시 받아요"],
+], ["표시는 \"여기까지는 확실히 갖고 있다\"는 뜻이에요. 그러니 갖고 난 다음에 옮겨야 해요."])
 
 # ---------- ⑤ ----------
-ov = ns["overall"]
-mf = json.loads((wd / "out" / "runs" / cfg["run_id"] / "manifest.json").read_text(encoding="utf-8"))
-S.claim(mf["overall"] == "partial", "⑤ 이번 실행은 partial")
-txt = json.dumps({**mf, "sources": mf["sources"][:1] + ["…"]}, ensure_ascii=False, indent=2).split("\n")
-outs["s5"] = S.box("⑤ manifest.json (앞부분)", txt, [f"출처 {len(rows)}개 중 success {sum(r['status'] == 'success' for r in rows)}, empty {sum(r['status'] == 'empty' for r in rows)}, failed {sum(r['status'] == 'failed' for r in rows)}, not_run {sum(r['status'] == 'not_run' for r in rows)}이라 전체는 <code>{mf['overall']}</code>(일부만 받음)예요."])
-cases = [("모두 success 또는 empty", ["success", "empty"]), ("하나라도 failed나 not_run", ["success", "failed", "not_run"]), ("받은 게 하나도 없음", ["failed", "not_run"])]
-res = [ov([{"status": s} for s in st]) for _, st in cases]
-S.claim(res == ["success", "partial", "incomplete"], "⑤ 세 경우")
-outs["try_overall"] = S.table("overall()에 다른 결과를 넣어 보면", ["경우", "출처 상태", "overall"], [[n, ", ".join(st), f"<b>{r}</b>"] for (n, st), r in zip(cases, res)],
-                              ["empty는 정상 결과라 success에 포함돼요. 전체 상태가 partial이면 다음 단계(전처리, 학습)에 넘기기 전에 사람이 확인해요."])
+ns, out = runs[5]
+S.claim(not list(runs[4][1].glob("*.raw")) and (out / "reviews.raw").exists() and not (out / "reviews.json").exists(), "⑤ 원본은 이 단계부터 남고, 실패한 reviews는 원본만 있다")
+outs["s5"] = S.box("⑤ 실패한 reviews를 열어 보기", [(f"report.json → error: {rep['reviews']['error']}", 1), (f"reviews.raw 끝부분 → {ns['broken'][-20:]}", 2, "newf")],
+                   ["기록만 보면 \"JSON이 깨졌다\"까지만 알 수 있어요.", "원본을 열어 보니 두 번째 글 중간에서 끊겼어요. 출처의 형식이 바뀐 게 아니라 받다가 끊긴 거니, 다시 받으면 돼요."])
 
-# ---------- ⑥ ----------
-S.claim(ns["before"]["loans"] == "같음" and ns["after"]["loans"] == "바뀜", "⑥ 고친 원본만 바뀜")
-outs["s6"] = S.table("⑥ verify 결과", ["source", "저장 직후", "loans_1217.csv에 한 줄 덧붙인 뒤"],
-                     [[k, ns["before"][k], ("<span class=\"bad\">" + ns["after"][k] + "</span>") if ns["after"][k] == "바뀜" else ns["after"][k]] for k in ns["before"]],
-                     ["한 줄만 덧붙였는데도 지문이 달라져서 바로 드러나요. 파일 이름, 크기, 수정 시각은 바뀌지 않게 고칠 수도 있지만 지문은 내용 전체로 계산해서 속일 수 없어요."])
+outs["final"] = S.table("①에 붙인 것들, 그리고 없으면 나는 사고", ["단계", "붙인 줄 수", "없으면 나는 사고"], [
+    ["<b>① 받기, 확인, 저장</b>", f"{n_lines[1]}줄 (핵심)", "수집 자체가 안 돼요"],
+    ["② 실패해도 계속", f"{n_lines[2]}줄", "출처 하나가 깨지면 멀쩡한 출처까지 못 받아요"],
+    ["③ 상태 기록", f"{n_lines[3]}줄", "0건과 실패가 똑같이 0으로 보여요"],
+    ["④ 새 것만", f"{n_lines[4]}줄", "매일 전부 다시 받고, 같은 기록이 쌓여요"],
+    ["⑤ 원본 보관", f"{n_lines[5]}줄", "왜 실패했는지 볼 수 없어요"],
+], ["급하면 ①만 이해해도 돼요. ②~⑤는 그 사고가 걱정될 때 붙이는 것들이라, 한 번 쓰고 버릴 수집이라면 없어도 괜찮아요."])
 
-# ---------- ⑦ ----------
-r1, r2, r3 = ns["first_run"], ns["second_run"], ns["third_run"]
-S.claim(r1[0] == ["L-0001", "L-0002", "L-0003"] and r2[0] == ["L-0004", "L-0005"] and r3[0] == [], "⑦ 증분")
-outs["s7"] = S.table("⑦ 세 번 실행", ["실행", "읽은 파일", "그때의 watermark", "새로 받은 것"], [
-    ["첫 번째", c("loans_1217.csv (3건)"), c(r1[1] or "(없음)"), c(r1[0])],
-    ["두 번째", c("loans_1218.csv (5건)"), c(r2[1]), c(r2[0])],
-    ["세 번째", c("loans_1218.csv (5건)"), c(r3[1]), c(r3[0])],
-], ["처음에는 기준이 없어서 전부 받아요.", "하루 뒤 파일에는 5건이 있지만, 앞의 3건은 이미 받았으니 기준 시각 뒤의 2건만 받아요.", "같은 파일을 또 돌리면 새로 받을 게 없어요. 겹쳐 쌓이지 않아요."])
+flow = [[1, "핵심", "받기, 확인, 저장", "출처 하나"], [2, "실패해도 계속", "try / except", "출처 여럿"], [3, "기록", "success, empty, failed", "0과 모름"], [4, "새 것만", "어디까지 받았나", "매일"], [5, "원본", "해석 전에 저장", "실패 원인"]]
+S.save(ROOT / "topics" / "backend" / "collection-pipeline-data.js", {"code": code, "names": names, "range": [1, 5], "outs": outs, "flow": flow, "env": f"Python {sys.version.split()[0]} (표준 라이브러리만)"})
 
-flow = [[1, "설정", "실행 폴더", "config.json"], [2, "수집기", "같은 모양의 행", "not_run"], [3, "원본", "raw + sha256", "실패해도 남김"], [4, "확인", "success / empty / failed", "0과 None"],
-        [5, "manifest", "실행 전체 상태", "partial"], [6, "검증", "지문 다시 계산", "바뀜 찾기"], [7, "증분", "watermark", "새 것만"]]
-outs["final"] = outs["s4"]
-S.save(ROOT / "topics" / "backend" / "collection-pipeline-data.js", {"code": code, "names": names, "range": [1, 7], "outs": outs, "flow": flow, "env": f"Python {sys.version.split()[0]} (표준 라이브러리만)"})
-
-why = f"""<p>수집 하나하나(<a href="api-collection.html">API</a>, <a href="web-collection.html">웹</a>, 파일)를 할 줄 알아도, 출처가 여러 개면 새 문제가 생겨요. 어떤 건 받고, 어떤 건 0건이고, 어떤 건 실패하고, 어떤 건 아예 시도하지 못해요. 이번에 모을 출처가 이렇다고 해 볼게요.</p>
-{K.out("sources")}{K.out("why")}
-<p><b>수집 파이프라인</b>은 여러 출처의 수집을 정해진 순서로 돌리고, 출처마다 <b>무엇을 받았고 어떤 상태인지</b>를 같은 모양으로 기록하는 흐름이에요. 이 기록(manifest)이 있어야 다음 단계(전처리, 학습)가 \"무엇을 믿고 써도 되는지\" 알 수 있어요.</p>
-{K.table(["상태", "뜻", "count"], [
-    ["<code>success</code>", "받았고, 내용도 확인했고, 1건 이상", "건수"],
-    ["<code>empty</code>", "받았고 확인했는데 0건 (정상 결과)", "<code>0</code>"],
-    ["<code>failed</code>", "시도했지만 못 받았거나, 받은 것이 기대한 모양이 아님", "<code>None</code> (모름)"],
-    ["<code>not_run</code>", "환경이나 설정 때문에 시도하지 않음", "<code>None</code>"],
-])}"""
-whole = f"""<p>상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>{K.out("final")}"""
+why = f"""<p>수집은 어디서든 세 가지 일이에요. <b>받고, 기대한 모양인지 확인하고, 저장해요.</b> 출처가 API든 웹이든 파일이든 같아요. 받는 방법 하나하나는 <a href="api-collection.html">API로 수집하기</a>와 <a href="web-collection.html">웹 수집</a>에서 다뤄요.</p>
+<p>그런데 이걸 <b>여러 출처에 대해 매일</b> 돌리면 사고가 나요. 도서관 자료 세 개를 모은다고 해 볼게요. 하나는 멀쩡하고, 하나는 깨졌고, 하나는 비어 있어요.</p>
+{K.out("sources")}
+<p><b>수집 파이프라인</b>은 이 세 가지 일을 정해진 순서로 묶고, 사고가 나도 <b>무엇을 갖고 있고 무엇이 빠졌는지</b> 알 수 있게 만든 흐름이에요. 그래서 이 쪽은 핵심부터 짜고, 사고가 날 때마다 그걸 막는 몇 줄만 붙여요.</p>"""
+whole = f"""<p>①이 핵심이고 나머지는 그 위에 붙인 거예요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div>{K.out("final")}"""
 steps = [
-    K.step(1, names[1], "출처 목록과 실행 조건을 설정 하나에 모으고, 실행마다 새 폴더를 만들어요.",K.idea("수집을 매일 돌리다 보면 \"어제 실행은 어떤 설정으로 돌았지?\"를 알아야 할 때가 와요. 설정이 코드 여기저기 흩어져 있으면 알 수 없어요.", "그래서 출처 목록과 실행 조건을 설정 하나에 모으고, 실행할 때마다 날짜와 시각이 붙은 새 폴더를 만들어요. 실행끼리 결과가 섞이지 않고, 폴더 하나가 실행 한 번의 기록이 돼요.")
-           + 
-           "<p>출처 주소, 조건, 실행 방식을 코드 여기저기가 아니라 <b>설정(config)</b> 한 곳에 둬요. 출처를 하나 늘릴 때 설정에 한 줄만 더하면 되고, 설정 파일을 결과와 같이 저장하면 나중에 같은 수집을 다시 돌릴 수 있어요.</p>"
-           + K.table(["mode", "뜻"], [["<code>live</code>", "지금 외부에서 받기"], ["<code>snapshot</code>", "전에 받아 둔 원본을 다시 쓰기"], ["<code>offline</code>", "외부 없이 손으로 만든 예제로 흐름만 시험"]])
+    K.step(1, names[1], "출처 하나를 받아서, 행 목록으로 바꾸고, 파일로 저장해요. 수집의 전부예요.",
+           K.idea("택배를 받는 것과 같아요. 상자를 받고(<b>받기</b>), 열어서 주문한 물건이 맞는지 보고(<b>확인</b>), 제자리에 넣어요(<b>저장</b>).", "세 일을 함수 셋으로 나눠 두면, 출처가 바뀌어도 고칠 곳이 정해져요. 파일 대신 API에서 받게 되면 <code>fetch</code>만, 형식이 하나 늘면 <code>parse</code>만 고쳐요.")
+           + "<p>확인은 따로 검사 코드를 쓰지 않았어요. <code>parse</code>가 기대한 모양으로 <b>읽어 보는 것</b>이 곧 확인이에요. JSON이 깨졌거나 <code>items</code> 칸이 없으면 여기서 오류가 나요.</p>"
            + K.result("s1")
-           + K.code_table([("CONFIG[\"run_id\"]", "실행 하나의 이름. 이 예제는 결과를 똑같이 만들려고 고정했어요"), ("CONFIG[\"network\"]", "이 실행에서 외부 연결이 되는지"),
-                           ("shutil.rmtree(RUN, ignore_errors=True)", "연습용으로 같은 이름의 폴더를 지워요. 실제로는 실행마다 새 이름이라 지우지 않아요")]), "s1"),
-    K.step(2, names[2], "출처마다 수집 방법은 달라도 결과는 같은 칸을 가진 행 하나로 돌려줘요.",K.idea("출처마다 받는 방법은 달라요. 어떤 곳은 API, 어떤 곳은 웹 페이지, 어떤 곳은 파일이에요.", "방법은 달라도 결과는 같은 칸(출처 이름, 받은 시각, 원본 위치, 상태 …)을 가진 행 하나로 돌려주게 약속해요. 그러면 뒤 단계(저장, 검사, 기록)는 출처가 늘어도 고칠 필요가 없어요. 콘센트 모양을 하나로 맞춰 두면 어떤 기기든 꽂을 수 있는 것과 같아요.")
-           + 
-           K.result("s2")
-           + K.code_table([("new_row(src)", "모든 칸을 None으로 채운 빈 행. 출처가 달라도 칸이 같아요"), ("src[\"mode\"] == \"live\" and not CONFIG[\"network\"]", "외부가 필요한데 연결이 없으면 시도하지 않음"),
-                         ("{**row, \"status\": …}", "기존 행을 복사해서 몇 칸만 바꾼 새 행")]), "s2"),
-    K.step(3, names[3], "받은 바이트를 해석하기 전에 원본으로 저장하고 SHA-256 지문을 함께 적어요.",K.idea("받은 데이터를 바로 해석하고 원본은 버리면, 해석 코드에 버그가 있었을 때 다시 받는 수밖에 없어요. 그 사이 원본이 바뀌었거나 사라졌을 수도 있고요.", "그래서 해석하기 전에 받은 바이트 그대로 저장해요. 그리고 내용으로 만든 지문(<b>SHA-256</b> 해시)을 함께 적어요. 내용이 한 글자라도 바뀌면 지문이 완전히 달라져서, 나중에 원본이 그대로인지 확인할 수 있어요.")
-           + 
-           "<p>원본 저장은 확인(④)보다 먼저예요. 확인에서 실패해도 무엇을 받았는지 남아 있어야 원인을 볼 수 있거든요.</p>"
+           + K.code_table([("fetch(file)", "받은 그대로의 바이트. 실제 수집에서는 이 줄이 <code>requests.get(url).content</code>"), ("csv.DictReader(io.StringIO(text))", "CSV 글자를 행마다 dict로"),
+                           ("json.loads(text)[\"items\"]", "JSON에서 데이터가 든 칸"), ("shutil.rmtree(OUT, ignore_errors=True)", "연습용으로 지난 결과를 지우고 시작해요. 실제로는 지우지 않아요")]), "s1"),
+    K.step(2, names[2], "출처마다 <code>try</code>로 감싸서, 하나가 깨져도 다음 출처로 넘어가요.",
+           K.idea("장을 볼 때 우유가 떨어졌다고 빈손으로 집에 오지는 않아요. 우유만 빼고 나머지를 사 와요.", "출처들은 서로 상관이 없어요. 그러니 한 출처의 실패는 그 출처에서 끝나야 해요.")
+           + K.out("b2")
+           + "<p><code>try</code>를 반복문 <b>안</b>에 두는 게 핵심이에요. 바깥에 두면 오류가 나는 순간 반복 자체가 끝나서, 위와 똑같이 visits를 못 받아요.</p>"
+           + K.result("s2")
+           + K.code_table([("except (json.JSONDecodeError, KeyError)", "데이터가 깨졌거나 칸이 없을 때만 넘어가요. 내 코드의 오타 같은 다른 오류는 숨기지 않고 멈추게 둬요")]), "s2"),
+    K.step(3, names[3], "출처마다 success, empty, failed 중 하나를 적어 파일로 남겨요.",
+           K.idea("가게에 손님이 0명인 것과, 문 앞 카운터가 고장 나서 0으로 찍힌 것은 전혀 달라요. 그런데 숫자만 보면 똑같이 0이에요.", "그래서 숫자 옆에 <b>상태</b>를 같이 적어요. 그리고 실패했을 때 건수는 0이 아니라 \"모름\"(<code>None</code>)으로 적어요.")
+           + K.table(["상태", "뜻", "건수", "다음에 할 일"], [["<code>success</code>", "받았고 1건 이상", "건수", "그대로 써요"], ["<code>empty</code>", "제대로 받았는데 0건", "<code>0</code>", "그대로 둬요"], ["<code>failed</code>", "못 받았거나 읽을 수 없음", "<code>None</code>", "원인을 보고 다시 받아요"]])
            + K.result("s3")
-           + K.code_table([("hashlib.sha256(data).hexdigest()", "내용으로 만든 64자리 지문"), ("path.relative_to(RUN).as_posix()", "실행 폴더 기준 경로. 폴더를 옮겨도 기록이 맞아요")]), "s3"),
-    K.step(4, names[4], "원본을 읽어 기대한 모양인지 보고, success, empty, failed 중 하나로 정해요.",K.idea("요청이 성공(HTTP 200)했다고 데이터가 제대로 온 건 아니에요. 빈 목록이 오거나, 오류 안내 페이지가 200으로 오기도 해요.", "그래서 원본을 열어 기대한 모양인지 확인하고 세 가지로 나눠요. 기대한 데이터가 있으면 <b>success</b>, 모양은 맞는데 비어 있으면 <b>empty</b>, 모양이 틀리거나 받지 못했으면 <b>failed</b>. empty와 failed를 나눠야 \"오늘은 새 글이 없다\"와 \"수집이 고장 났다\"를 구별해요.")
-           + 
-           K.result("s4")
-           + K.code_table([("csv.DictReader(io.StringIO(text))", "CSV 글자를 행마다 사전으로"), ("json.loads(data)[src[\"list_key\"]]", "JSON에서 이 출처의 데이터 자리"),
-                         ("except (…, json.JSONDecodeError, KeyError)", "읽을 수 없거나 자리가 없으면 실패로 적고 다음으로")]), "s4"),
-    K.step(5, names[5], "출처별 결과와 실행 전체의 상태를 manifest.json 하나로 남겨요.",K.idea("실행이 끝나면 \"무엇을 받았고, 무엇이 실패했나\"를 한눈에 알아야 해요. 폴더를 하나하나 열어 보지 않고요.", "<b>manifest</b>는 실행 한 번의 영수증이에요. 출처마다 상태, 원본 파일 위치, 지문을 적고, 실행 전체의 상태(모두 성공, 일부 실패 …)도 적어요. 다음 단계 프로그램은 이 파일 하나만 읽으면 돼요.")
-           + 
-           "<p><b>manifest</b>는 \"이번 실행에서 무엇이 어디에 어떤 상태로 있는지\"의 목록이에요. 다음 단계는 폴더를 뒤지는 대신 이 파일을 읽고, <code>success</code>와 <code>empty</code>만 가져가요.</p>"
+           + "<p>이렇게 실행 한 번의 결과를 적은 파일을 흔히 <b>manifest</b>라고 불러요. 다음 단계(전처리, 학습)는 폴더를 뒤지는 대신 이 파일을 읽고, 믿고 써도 되는 출처만 가져가요.</p>"
+           + K.code_table([("\"failed\" if error else \"success\" if rows else \"empty\"", "오류가 있으면 failed, 없고 행이 있으면 success, 둘 다 아니면 empty"), ("json.dumps(…, ensure_ascii=False, indent=2)", "한글 그대로, 사람이 읽기 좋게")]), "s3"),
+    K.step(4, names[4], "어디까지 받았는지 적어 두고, 다음에는 그 뒤의 것만 받아요.",
+           K.idea("책을 읽다 덮을 때 책갈피를 꽂아 두면, 다음 날 처음부터 다시 읽지 않아도 돼요.", "수집도 같아요. 마지막으로 받은 기록의 시각을 파일에 적어 두고, 다음에는 그보다 뒤의 것만 받아요. 이 표시를 <b>watermark</b>라고 해요.")
+           + "<p>매번 전부 다시 받는 방식을 <b>Full Load</b>, 새 것만 받는 방식을 <b>증분 수집</b>(Incremental Load)이라고 해요. 데이터가 작으면 전부 받는 쪽이 간단하고 안전해요. 커지면 증분이 필요해요.</p>"
+           + K.result("s4")
+           + "<p>여기서는 파일을 다 읽고 골라냈지만, API라면 이 시각을 조건으로 보내서(<code>starttime=…</code>) 처음부터 새 것만 받아요.</p>"
+           + K.code_table([("r[\"borrowed_at\"] > last", "표시보다 뒤인 것만"), ("STATE.write_text(…)", "이번에 받은 것 중 가장 늦은 시각을 새 표시로. 새 것이 없으면 그대로 둬요")])
+           + K.try_("표시 옮기기와 저장의 순서를 바꾸면 무슨 일이 생길까요?", "t4"), "s4"),
+    K.step(5, names[5], "해석하기 전에 받은 바이트를 그대로 저장해요. ①의 <code>collect</code> 안에 한 줄을 끼워 넣어요.",
+           K.idea("사진 보정을 하기 전에 원본을 따로 두는 것과 같아요. 보정을 망쳐도 다시 찍으러 가지 않아도 돼요.", "수집에서는 해석 코드가 틀렸거나 출처가 이상한 걸 보냈을 때 원본이 필요해요. 다시 받으려고 하면 그 사이 출처의 내용이 바뀌었을 수 있거든요.")
+           + "<p>끼워 넣는 <b>자리</b>가 중요해요. <code>parse</code>보다 앞이어야 해요. 뒤에 두면 정작 원본이 필요한 순간, 곧 해석하다 실패했을 때 남지 않아요.</p>"
            + K.result("s5")
-           + K.code_table([("states <= {\"success\", \"empty\"}", "모든 상태가 이 둘 중 하나인지 (집합의 부분집합)")])
-           + K.try_("다른 결과 조합이면 전체 상태는?", "try_overall"), "s5"),
-    K.step(6, names[6], "저장된 원본의 지문을 다시 계산해 manifest의 지문과 비교해요.",K.idea("저장해 둔 원본이 나중에 그대로인지 어떻게 알까요? 누가 실수로 고쳤거나 파일이 깨졌을 수 있어요.", "③에서 적어 둔 지문과, 지금 파일로 다시 계산한 지문을 비교해요. 같으면 그대로이고, 다르면 바뀐 거예요. 택배 상자의 봉인 스티커를 확인하는 것과 같아요.")
-           + 
-           K.result("s6")
-           + K.code_table([("now == r[\"sha256\"]", "지금 파일의 지문이 저장 때와 같은지")]), "s6"),
-    K.step(7, names[7], "지난번에 어디까지 받았는지(watermark)를 저장해 두고, 다음에는 그 뒤의 것만 받아요.",K.idea("매번 처음부터 전부 받으면 시간도 오래 걸리고 상대 서버에도 부담이에요.", "<b>watermark</b>는 \"지난번에 여기까지 받았다\"는 표시(예: 마지막 글의 시각이나 번호)예요. 저장해 두고, 다음 실행에서는 그 뒤의 것만 요청해요. 책갈피를 꽂아 두고 다음엔 거기서부터 읽는 셈이에요. 실제로는 받은 걸 다 저장한 뒤에 표시를 옮겨야, 중간에 실패해도 빠뜨리지 않아요.")
-           + 
-           "<p>매번 전부 다시 받는 것(Full Load)은 간단하지만 느리고, 이미 받은 것과 겹쳐요. <b>증분 수집</b>(Incremental Load)은 \"마지막으로 받은 시각\" 같은 기준(<b>watermark</b>)을 남겨 두고 그 뒤의 것만 받아요. API라면 이 기준을 조건(<code>starttime=…</code>, <code>$where=updated_at &gt; …</code>)으로 보내요.</p>"
-           + K.result("s7")
-           + K.code_table([("rec[\"borrowed_at\"] > last", "기준 시각보다 뒤인 것만"), ("state.json", "다음 실행이 읽을 기준. 새로 받은 게 있을 때만 앞으로 옮겨요")]), "s7"),
+           + K.code_table([("(OUT / f\"{name}.raw\").write_bytes(data)", "글자로 바꾸지 않은 바이트 그대로 저장")]), "s5"),
 ]
 practice = [
-    ("실행 이름", "보통 실행 시각(<code>datetime.now().strftime(\"%Y%m%d_%H%M%S\")</code>)으로 지어요. 같은 이름이 있으면 덮어쓰지 말고 멈춰요."),
-    ("기록할 것", "출처 주소와 조건, 받은 시각, HTTP 상태, 건수, 원본 경로, 지문, 이용 조건(라이선스, 출처 표시). 키나 개인정보는 기록에 넣지 않아요(<a href=\"api-collection.html\">API로 수집하기</a>)."),
-    ("watermark의 함정", "같은 시각에 여러 건이 생기거나, 늦게 도착한 기록이 예전 시각을 달고 오면 놓쳐요. 기준을 조금 겹치게 잡고(예: 마지막 시각 10분 전부터) 고유 번호로 중복을 지워요. 수정된 기록까지 받으려면 생성 시각이 아니라 수정 시각(<code>updated_at</code>)을 기준으로 해요."),
-    ("정기 실행", "매일 같은 시각에 돌리려면 cron, Windows 작업 스케줄러, Airflow 같은 도구가 실행을 맡고, 파이프라인 코드는 이 쪽의 흐름 그대로예요."),
-    ("partial일 때", "실패한 출처만 다시 돌릴 수 있게, 출처마다 따로 실행할 수 있는 구조로 만들어요."),
+    ("매일 정해진 시각에 돌리기", "이 코드는 한 번 돌리는 일만 해요. 매일 돌리는 건 cron, Windows 작업 스케줄러, Airflow 같은 도구에 맡겨요. Airflow는 순서, 재시도, 실행 기록까지 맡아 줘요. 0건과 실패를 가르는 기준이나 원본 보관은 도구를 써도 직접 정해서 짜야 해요."),
+    ("외부 없이 시험하기", "이 예제처럼 <code>fetch</code>만 저장해 둔 파일을 읽게 바꾸면, 인터넷 없이도 나머지 코드를 그대로 시험할 수 있어요."),
+    ("출처에 접속이 안 될 때", "<code>requests</code>로 받는다면 연결 오류와 4xx, 5xx 응답도 failed로 적어요. <code>raise_for_status()</code>와 <code>except requests.RequestException</code>을 ②에 더해요. 잠깐 끊긴 거라면 몇 번 다시 시도해요(<a href=\"api-collection.html\">API로 수집하기</a>)."),
+    ("실행마다 폴더 나누기", "<code>out/20261218_0900/</code>처럼 실행 시각으로 폴더를 만들면 어제 결과를 덮어쓰지 않아요. 단, ④의 표시 파일은 실행끼리 이어져야 하니 그 밖에 둬요."),
+    ("기록에 더 적을 것", "출처 주소와 조건, 받은 시각, 원본 경로, 이용 조건(라이선스, 출처 표시). API 키나 개인정보는 적지 않아요."),
+    ("원본이 그대로인지 확인하기", "저장할 때 <code>hashlib.sha256(data).hexdigest()</code>로 지문을 만들어 기록에 적어 둬요. 나중에 파일로 다시 계산해서 같으면 그대로, 다르면 누가 고쳤거나 깨진 거예요."),
+    ("표시(watermark)로 놓치는 것", "늦게 도착한 기록이 예전 시각을 달고 오거나, 표시와 똑같은 시각의 기록이 나중에 더 생기면 놓쳐요. 조금 겹치게(예: 10분 전부터) 받고 고유 번호로 중복을 지워요. 내용이 고쳐진 기록까지 받으려면 만든 시각이 아니라 수정 시각(<code>updated_at</code>)을 써요. 받은 걸 DB에 겹치지 않게 넣는 방법은 <a href=\"upsert.html\">바뀐 데이터만 DB에 반영하기</a>에서 다뤄요."),
 ]
-libs = [("①", "<code>Path.mkdir(parents=True)</code>, <code>shutil.rmtree()</code>", "폴더 만들기, 지우기"),
-        ("③⑥", "<code>hashlib.sha256().hexdigest()</code>", "지문"),
-        ("④⑦", "<code>csv.DictReader()</code>, <code>io.StringIO()</code>, <code>json.loads()</code>", "CSV, JSON 읽기 (표준 라이브러리)"),
-        ("⑤", "<code>json.dumps(ensure_ascii=False, indent=2)</code>", "사람이 읽을 수 있는 JSON으로 저장")]
-K.build(ROOT / "topics" / "backend" / "collection-pipeline.html", title="수집 파이프라인", h1="수집 파이프라인: 여러 출처를 모으고 기록하기", track="백엔드", crumb="백엔드 &gt; 데이터 수집",
-        one_line="여러 출처를 수집할 때는 출처마다 <b>같은 모양의 결과</b>(상태, 건수, 원본 경로, 지문)를 남기고, 실행 전체를 <b>manifest</b>로 기록해요. 0건과 실패와 안 함을 구분하고, 다음에는 새로 생긴 것만 받아요.",
+libs = [("①", "<code>Path.read_bytes()</code>, <code>csv.DictReader()</code>, <code>json.loads()</code>", "받기, CSV와 JSON 읽기"),
+        ("①③", "<code>json.dumps(ensure_ascii=False, indent=2)</code>, <code>Path.write_text()</code>", "결과와 기록 저장"),
+        ("④", "<code>Path.exists()</code>, <code>Path.read_text()</code>", "지난번 표시 읽기"),
+        ("⑤", "<code>Path.write_bytes()</code>", "원본 그대로 저장")]
+K.build(ROOT / "topics" / "backend" / "collection-pipeline.html", title="수집 파이프라인", h1="수집 파이프라인: 여러 출처를 매일 모으기", track="백엔드", crumb="백엔드 &gt; 데이터 수집",
+        one_line="수집의 핵심은 <b>받기, 확인, 저장</b> 셋이에요. 여러 출처를 매일 모으려면 여기에 <b>실패해도 계속하기, 상태 기록, 새 것만 받기, 원본 보관</b>을 몇 줄씩 붙여요.",
         why=why, whole=whole, steps=steps, code_file="examples/pipeline/collect_pipeline.py", practice=practice, libs=libs,
-        libs_note="<code>collect</code>, <code>save_raw</code>, <code>validate</code>, <code>overall</code>, <code>verify</code>, <code>incremental</code>은 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"api-collection.html\">API로 수집하기</a>", "출처 하나를 제대로 받는 법"), ("<a href=\"data-formats.html\">데이터 형식</a>", "받은 파일을 여는 법")],
-        sources=["다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition &amp; Collection 중 수집 파이프라인, 실행 모드(live, snapshot, offline), 출처 기록(Provenance), 원본 보존과 해시, 검증 상태, 증분 수집",
+        libs_note="모두 Python 표준 라이브러리예요. <code>fetch</code>, <code>parse</code>, <code>save</code>, <code>collect</code>, <code>collect_new</code>는 이 파일 안에서 정의한 함수예요.",
+        next_rows=[("<a href=\"api-collection.html\">API로 수집하기</a>", "<code>fetch</code> 자리에 들어갈 진짜 요청"), ("<a href=\"data-formats.html\">데이터 형식</a>", "<code>parse</code>가 읽을 수 있는 형식 늘리기"), ("<a href=\"upsert.html\">바뀐 데이터만 DB에 반영하기</a>", "모은 것을 DB에 넣기")],
+        sources=["다루는 범위: 2부 Day01 (2026-12-18) Data Acquisition &amp; Collection 중 수집 파이프라인, 검증 상태, 실행 기록(Provenance), 증분 수집, 원본 보존. 실행 모드(live, snapshot, offline), 해시, 실행 폴더는 🛠️ 실제로 할 때에 줄여서 정리했어요",
                  "데이터: <code>examples/pipeline/sources/</code> (이 노트용으로 만든 가상의 가람 도서관 자료)",
                  "결과 값: <code>tools/pages/collection_pipeline.py</code>가 코드를 단계별로 실제 실행해 만든 <code>topics/backend/collection-pipeline-data.js</code>",
-                 "공식 문서: <a href=\"https://docs.python.org/3/library/hashlib.html\" target=\"_blank\">hashlib</a>, <a href=\"https://docs.python.org/3/library/csv.html\" target=\"_blank\">csv</a>, <a href=\"https://dev.socrata.com/docs/queries/where.html\" target=\"_blank\">Socrata $where</a>"])
-print("ok")
+                 "공식 문서: <a href=\"https://docs.python.org/3/library/csv.html\" target=\"_blank\">csv</a>, <a href=\"https://docs.python.org/3/library/json.html\" target=\"_blank\">json</a>, <a href=\"https://docs.python.org/3/library/hashlib.html\" target=\"_blank\">hashlib</a>, <a href=\"https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/tasks.html\" target=\"_blank\">Airflow Tasks</a>"])
+print("ok", n_lines)

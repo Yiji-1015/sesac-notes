@@ -249,7 +249,7 @@
           <a class="item" href="topics/backend/data-formats.html"><b>데이터 형식</b><small>정형, 반정형, 비정형, CSV 자료형, JSON 경로, XML, GeoJSON, 이미지 배열, 신호</small></a>
           <a class="item" href="topics/backend/api-collection.html"><b>API로 수집하기</b><small>USGS 지진 API로 요청, 200이어도 확인, Pagination, 표로 만들기, 오류</small></a>
           <a class="item" href="topics/backend/web-collection.html"><b>웹 수집</b><small>robots.txt, CSS Selector, urljoin, Crawling, JavaScript로 그리는 쪽</small></a>
-          <a class="item" href="topics/backend/collection-pipeline.html"><b>수집 파이프라인</b><small>같은 모양의 결과, 0건과 실패, manifest, 해시 검증, 증분 수집</small></a>
+          <a class="item" href="topics/backend/collection-pipeline.html"><b>수집 파이프라인</b><small>받기, 확인, 저장, 실패해도 계속하기, 0건과 실패, 기록(manifest), 새 것만 받기(watermark), 원본 보관</small></a>
         </div>
         <div class="cat">
           <h3>데이터 전처리</h3>
@@ -317,6 +317,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/23</td><td><a href="topics/backend/collection-pipeline.html">수집 파이프라인</a>을 핵심부터 다시 씀: ①에서 "받기, 확인, 저장"을 끝내고, ②~⑤는 그게 없으면 나는 사고(하나가 깨지면 전부 멈춤, 0건과 실패가 똑같아 보임, 매일 전부 다시 받음, 실패 원인을 못 봄)를 몇 줄씩으로 막아요. 실행 폴더, 실행 모드, 지문 검증은 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td>"SVM, 판별분석, 차원 축소" 한 쪽(①~⑬)을 두 쪽으로 나눴어요: <a href="topics/model/ml-svm.html">SVM, 커널, AdaBoost</a>(①~⑩)와 <a href="topics/model/ml-lda-pca.html">LDA와 PCA</a>(①~⑤). 코드도 쪽마다 따로 실행되는 파일로 나눴고, 계산 결과는 그대로예요.</td></tr>
         <tr><td class="when">12/23</td><td>모든 주제 페이지의 "한 단계씩" 위에 <b>💻 직접 실행해 보기</b> 상자를 넣었어요. 데이터가 필요한 44쪽은 코드와 파일을 묶은 압축을, 파일 하나로 되는 20쪽은 파이썬 파일을 버튼으로 받아요. 설치 명령, 실행 명령, 따로 있어야 하는 것(PostgreSQL, 모델 다운로드, GPU 등)도 적었어요.</td></tr>
         <tr><td class="when">12/23</td><td>2부 Day04 ETL Data Pipeline에서 새 내용만 한 쪽으로: <a href="topics/backend/upsert.html">바뀐 데이터만 DB에 반영하기</a>(넣는 방법 세 가지의 시간 비교, 임시 표에 먼저 받기, Upsert, 행 수는 같은데 값이 다른 경우). 테이블과 제약 조건, Embedding과 pgvector, manifest와 해시는 기존 쪽에 있어서 새로 쓰지 않았어요.</td></tr>

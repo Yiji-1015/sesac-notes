@@ -82,7 +82,7 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 - [데이터 형식](https://yiji-1015.github.io/sesac-notes/topics/backend/data-formats.html): 데이터 형식: 파일을 열어 구조 확인하기
 - [API로 수집하기](https://yiji-1015.github.io/sesac-notes/topics/backend/api-collection.html): API로 수집하기: 요청하고, 확인하고, 표로 만들기
 - [웹 수집](https://yiji-1015.github.io/sesac-notes/topics/backend/web-collection.html): 웹 수집: Crawling과 Scraping
-- [수집 파이프라인](https://yiji-1015.github.io/sesac-notes/topics/backend/collection-pipeline.html): 수집 파이프라인: 여러 출처를 모으고 기록하기
+- [수집 파이프라인](https://yiji-1015.github.io/sesac-notes/topics/backend/collection-pipeline.html): 수집 파이프라인: 여러 출처를 매일 모으기
 
 ### 🛠️ 백엔드 > 📘 수업에서 배운 것 > 데이터 전처리
 - [표 살펴보고 고치기](https://yiji-1015.github.io/sesac-notes/topics/backend/clean-beans.html): 표 살펴보고 고치기: 자료형, 중복, 빈 값, 이상치
