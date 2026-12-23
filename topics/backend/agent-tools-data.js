@@ -693,5 +693,5 @@ window.PAGE = {
    "도구 0~2개, 상한 4번"
   ]
  ],
- "env": "Python 3.13.5, langchain-core 1.5.6, pydantic 2.13.4, sentence-transformers 6.3.0, SQLite 3.49.1, intfloat/multilingual-e5-small"
+ "env": "Python 3.13.16, langchain-core 1.8.4, pydantic 2.13.4, sentence-transformers 6.3.0, SQLite 3.50.4, intfloat/multilingual-e5-small"
 };

@@ -13401,19 +13401,21 @@ window.GLOSSARY = [
   ]
  },
  {
-  "term": "Tool Factory",
+  "term": "Middleware",
   "aliases": [
-   "도구 팩터리",
-   "make_tools"
+   "미들웨어",
+   "wrap_tool_call"
   ],
-  "full": "Tool Factory",
-  "short": "DB 조회 객체와 같은 서버 쪽 의존성을 먼저 받아 도구를 만드는 함수예요. 모델은 도구가 받는 입력만 제출해요.",
+  "full": "Agent Middleware",
+  "short": "Agent가 모델을 부르거나 도구를 실행하는 사이에 끼어드는 코드예요. 실행 전에 요청을 확인해 막거나, 호출 횟수를 셀 때 써요. LangChain에서는 create_agent의 middleware로 넣어요.",
   "analogy": "",
   "first": 32,
   "days": [
    32
   ],
-  "keyDays": []
+  "keyDays": [
+   32
+  ]
  },
  {
   "term": "순차 호출",
@@ -13433,43 +13435,12 @@ window.GLOSSARY = [
   ]
  },
  {
-  "term": "Execution Ledger",
-  "aliases": [
-   "실행 원장",
-   "도구 실행 기록"
-  ],
-  "full": "Execution Ledger",
-  "short": "서버가 실행 결과를 검증한 후 호출 ID별로 남긴 기록이에요. 요청과 응답에 이 기록을 대조해 필요한 작업이 실행됐는지 판단해요.",
-  "analogy": "",
-  "first": 32,
-  "days": [
-   32
-  ],
-  "keyDays": [
-   32
-  ]
- },
- {
   "term": "ModelCallLimitMiddleware",
   "aliases": [
    "모델 호출 상한"
   ],
   "full": "ModelCallLimitMiddleware",
   "short": "Agent가 모델을 호출할 수 있는 횟수를 제한하는 LangChain 미들웨어예요. 도구 내부에서 따로 부른 모델의 횟수는 별도로 세요.",
-  "analogy": "",
-  "first": 32,
-  "days": [
-   32
-  ],
-  "keyDays": []
- },
- {
-  "term": "Tool Output Contract",
-  "aliases": [
-   "도구 출력 계약"
-  ],
-  "full": "Tool Output Contract",
-  "short": "도구가 돌려줄 값의 모양과 업무상 맞아야 하는 조건이에요. 보고서 ID, 분류, 값의 자료형이나 빈 결과를 어떻게 표현할지 정해요.",
   "analogy": "",
   "first": 32,
   "days": [

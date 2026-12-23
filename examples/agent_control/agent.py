@@ -1,334 +1,94 @@
-"""가상 보고서의 읽기 전용 도구와 실행 기록으로 작업 완료를 검사한다."""
-from contextlib import closing
-from dataclasses import dataclass, field
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from threading import Lock
-from typing import Literal
-import json
-import sqlite3
+# Agent 도구 실행 제어: 모델이 고른 도구를 앱이 어디서 확인하고 멈추는지 보여 줘요. 이 파일 하나로 실행돼요.
+# 노트의 단계 번호가 이 파일의 번호 주석과 1:1로 맞아요.
+# 도구 실행과 Agent의 반복은 LangChain이 실제로 해요. 모델 자리만 미리 적어 둔 응답을 차례로 내는 가짜 모델이에요. 키도 비용도 없어요.
+# 줄 끝의 "#@N" 표시는 노트가 "이 줄은 N단계에서 추가됨"을 알기 위한 표시예요(실행과 무관).
 
-from langchain.agents import create_agent
-from langchain.agents.middleware import ModelCallLimitMiddleware, ToolCallLimitMiddleware, wrap_tool_call
-from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError
-from langchain.tools import tool
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError
+from itertools import count                                      #@1
+from langchain.agents import create_agent                        #@1
+from langchain.agents.middleware import wrap_tool_call           #@3
+from langchain.agents.middleware import ToolCallLimitMiddleware  #@4
+from langchain.tools import tool                                 #@1
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel   #@1
+from langchain_core.messages import AIMessage                    #@1
+from langchain_core.messages import ToolMessage                  #@3
 
+# ① 도구를 주고 Agent 돌리기
+REPORTS = {1: ("보행로 점검", "야간 조명을 교체했어요."),
+           2: ("보행로 보수", "파손된 포장을 보수해요."),
+           3: ("센터 시설 점검", "출입문을 점검해요.")}          # 번호: (제목, 본문)
 
-# ① 업무와 도구의 입력 정하기
-class Contract(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+@tool
+def search_reports(keyword: str) -> list[int]:
+    """제목에 낱말이 들어간 보고서의 번호를 찾아요."""
+    return [n for n, (title, _) in sorted(REPORTS.items()) if keyword in title]
 
+@tool
+def read_report(report_id: int) -> str:
+    """보고서 번호로 본문을 읽어요."""
+    return REPORTS[report_id][1]
 
-class Keyword(Contract):
-    keyword: str = Field(min_length=1, max_length=40)
+@tool
+def delete_report(report_id: int) -> str:
+    """보고서 번호로 보고서를 지워요."""
+    title, _ = REPORTS.pop(report_id)
+    return f"{title} 보고서를 지웠어요."
 
-
-class ReportId(Contract):
-    report_id: int = Field(ge=1)
-
-
-class Category(Contract):
-    category: Literal["교통", "시설", "행사"]
-
-
-@dataclass(frozen=True)
-class Task:
-    question: str
-    required: dict[str, dict]
-    first_detail: bool = False
-
-
-WORK = {
-    "순차": Task("보행로 제목으로 찾은 첫 보고서의 상세 내용을 봐줘.",
-                 {"search_by_title": {"keyword": "보행로"}, "get_report_detail": {}}, True),
-    "독립": Task("야간 내용과 3번 보고서의 상태를 알려줘.",
-                 {"rag_search": {"keyword": "야간"}, "lookup_status": {"report_id": 3}}),
-    "개수": Task("행사 보고서는 몇 건이야?", {"count_reports_by_category": {"category": "행사"}}),
-    "없음": Task("순환버스 제목으로 찾아줘.", {"search_by_title": {"keyword": "순환버스"}}),
-}
-
-
-def accepts(schema, args):
-    try:
-        schema.model_validate(args)
-    except ValidationError:
-        return False
-    return True
-
-
-schema_checks = [
-    accepts(ReportId, {"report_id": 1}),
-    accepts(ReportId, {"report_id": "1"}),
-    accepts(ReportId, {"report_id": 1, "db_path": "other.db"}),
-]
-
-# ② 읽기 전용 보고서 도구 만들기
-REPORTS = (
-    (1, "보행로 점검", "교통", "완료", "야간 조명을 교체했어요."),
-    (2, "보행로 보수", "교통", "접수", "파손된 포장을 보수해요."),
-    (3, "센터 시설 점검", "시설", "진행", "출입문을 점검해요."),
-)
-
-
-def seed(path):
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute("CREATE TABLE reports(id INTEGER PRIMARY KEY, title, category, status, body)")
-        db.executemany("INSERT INTO reports VALUES (?, ?, ?, ?, ?)", REPORTS)
-
-
-@dataclass(frozen=True)
-class Repository:
-    path: Path
-
-    def read(self, sql, *args):
-        with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)) as db:
-            return db.execute(sql, args).fetchall()
-
-
-class Result(Contract):
-    status: Literal["ok", "not_found"]
-    subject: str | int
-    value: str | int | list[int] | None
-
-
-def found(subject, value):
-    return Result(status="ok" if value is not None else "not_found",
-                  subject=subject, value=value).model_dump()
-
-
-def make_tools(repo):
-    @tool(args_schema=Keyword)
-    def search_by_title(keyword: str) -> dict:
-        """제목에 문자열이 들어간 보고서 ID를 오름차순으로 찾는다."""
-        rows = repo.read("SELECT id FROM reports WHERE instr(title, ?) > 0 ORDER BY id", keyword)
-        return found(keyword, [row[0] for row in rows] or None)
-
-    @tool(args_schema=ReportId)
-    def get_report_detail(report_id: int) -> dict:
-        """정확한 보고서 ID로 본문을 조회한다."""
-        rows = repo.read("SELECT body FROM reports WHERE id = ?", report_id)
-        return found(report_id, rows[0][0] if rows else None)
-
-    @tool(args_schema=Category)
-    def count_reports_by_category(category: str) -> dict:
-        """분류에 등록된 보고서 건수를 센다."""
-        [(count,)] = repo.read("SELECT count(*) FROM reports WHERE category = ?", category)
-        return found(category, count)
-
-    @tool(args_schema=ReportId)
-    def lookup_status(report_id: int) -> dict:
-        """정확한 보고서 ID로 처리 상태를 조회한다."""
-        rows = repo.read("SELECT status FROM reports WHERE id = ?", report_id)
-        return found(report_id, rows[0][0] if rows else None)
-
-    @tool(args_schema=Keyword)
-    def rag_search(keyword: str) -> dict:
-        """본문에서 관련 근거 한 조각을 찾는다."""
-        rows = repo.read("SELECT body FROM reports WHERE instr(body, ?) > 0 ORDER BY id LIMIT 1", keyword)
-        return found(keyword, rows[0][0] if rows else None)
-
-    return [search_by_title, get_report_detail, count_reports_by_category, lookup_status, rag_search]
-
-
-# ③ 호출 요청과 실행 결과를 연결하기
-class ScriptedModel(GenericFakeChatModel):
-    _calls: int = PrivateAttr(default=0)
-
+class ScriptedModel(GenericFakeChatModel):                       # 적어 둔 응답을 차례로 내는 가짜 모델
     def bind_tools(self, tools, **kwargs):
         return self
 
-    def _generate(self, messages, **kwargs):
-        self._calls += 1
-        return super()._generate(messages, **kwargs)
+numbers = count(1)
 
+def use(name, **args):                                           # 모델이 "이 도구를 불러 줘"라고 보내는 응답
+    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": f"call_{next(numbers)}"}])
 
-def ask_tools(*calls):
-    return AIMessage(content="", tool_calls=[
-        {"name": name, "args": args, "id": id_} for id_, name, args in calls
-    ])
+def ask(question, *replies, middleware=()):                      # replies: 가짜 모델이 차례로 낼 응답
+    model = ScriptedModel(messages=iter(replies))                # 실제로는 ChatOpenAI(model=...) 같은 Chat Model 자리
+    agent = create_agent(model, [search_reports, read_report, delete_report], middleware=middleware)
+    return agent.invoke({"messages": [("user", question)]})["messages"]
 
+Q = "보행로 보고서 중 첫 번째 내용을 알려줘."
+DONE = AIMessage("야간 조명을 교체했다는 내용이에요.")
+normal = ask(Q, use("search_reports", keyword="보행로"), use("read_report", report_id=1), DONE)
 
-def single(tools):
-    script = [ask_tools(("count-1", "count_reports_by_category", {"category": "행사"})),
-              AIMessage(content="완료했어요.")]
-    agent = create_agent(ScriptedModel(messages=iter(script)), tools)
-    return agent.invoke({"messages": [HumanMessage(content=WORK["개수"].question)]})
+# ② 틀린 입력은 오류로 돌려주기
+retried = ask(Q, use("read_report", report_id="첫 번째"),         # 번호 자리에 글자를 넣은 요청
+              use("search_reports", keyword="보행로"), use("read_report", report_id=1), DONE)
 
-
-# ④ 앞선 결과와 호출 상한 확인하기
-@dataclass
-class Ledger:
-    task: Task
-    verified: dict[str, tuple[str, str]] = field(default_factory=dict)
-    seen: set[str] = field(default_factory=set)
-    lock: Lock = field(default_factory=Lock)
-
-
-def allowed(ledger, call, messages):
-    name, args = call["name"], call["args"]
-    if name not in ledger.task.required:
-        return False
-    if name != "get_report_detail" or not ledger.task.first_detail:
-        return args == ledger.task.required[name]
-
-    # 현재 AIMessage 뒤의 도구는 같은 묶음이다. 그 결과를 선행 증거로 쓰지 않는다.
-    current = max(i for i, message in enumerate(messages) if isinstance(message, AIMessage))
-    for message in reversed(messages[:current]):
-        if not isinstance(message, ToolMessage) or message.name != "search_by_title":
-            continue
-        if ledger.verified.get(message.tool_call_id) != (message.name, message.content):
-            continue
-        result = Result.model_validate_json(message.content)
-        return result.status == "ok" and args == {"report_id": result.value[0]}
-    return False
-
-
-def reject(call, code):
-    return ToolMessage(content=code, name=call["name"], tool_call_id=call["id"], status="error")
-
-
-def execution_limits(tool_limit, model_limit):
-    return [
-        ToolCallLimitMiddleware(run_limit=tool_limit, exit_behavior="error"),
-        ModelCallLimitMiddleware(run_limit=model_limit, exit_behavior="end"),
-    ]
-
-
-# ⑤ 도구 출력과 완료 조건 대조하기
-def valid_value(name, result):
-    if name == "count_reports_by_category":
-        return result.status == "ok" and type(result.value) is int and result.value >= 0
-    if result.status == "not_found":
-        return result.value is None
-    if name == "search_by_title":
-        ids = result.value
-        return isinstance(ids, list) and bool(ids) and ids == sorted(set(ids)) and ids[0] > 0
-    return isinstance(result.value, str) and bool(result.value)
-
+# ③ 위험한 도구는 실행 전에 멈추기
+backup = dict(REPORTS)
+Q_TIDY = "1번 보고서를 정리해줘."                                  # 요약해 달라는 뜻이었는데
+wrong = (use("delete_report", report_id=1), AIMessage("정리했어요."))   # 모델은 지우라는 뜻으로 읽었어요
+ask(Q_TIDY, *wrong)
+after_accident = sorted(REPORTS)
+REPORTS.update(backup)                                           # 사고 전으로 되돌리기
 
 @wrap_tool_call
-def check_tool(request, handler):
+def confirm_first(request, run_tool):                            # 도구를 실행할 때마다 이 함수를 거쳐요
     call = request.tool_call
-    ledger = request.runtime.context
-    with ledger.lock:
-        if call["id"] in ledger.seen:
-            return reject(call, "duplicate_call_id")
-        ledger.seen.add(call["id"])
-        if not allowed(ledger, call, request.state["messages"]):
-            return reject(call, "out_of_scope")
-    try:
-        message = handler(request)
-    except ValidationError:
-        return reject(call, "invalid_arguments")
-    except sqlite3.Error:
-        return reject(call, "db_unavailable")
-    if message.status == "error":
-        return reject(call, "invalid_arguments")
-    try:
-        result = Result.model_validate_json(message.content)
-    except ValidationError:
-        return reject(call, "invalid_output")
-    if result.subject != next(iter(call["args"].values())) or not valid_value(call["name"], result):
-        return reject(call, "invalid_output")
-    with ledger.lock:
-        ledger.verified[call["id"]] = (call["name"], message.content)
-    return message
+    if call["name"] == "delete_report":
+        return ToolMessage("사용자 확인이 필요해요.", name=call["name"], tool_call_id=call["id"], status="error")
+    return run_tool(request)
 
+stopped = ask(Q_TIDY, *wrong, middleware=[confirm_first])
+after_guard = sorted(REPORTS)
 
-def complete(ledger, messages):
-    requests = [call for msg in messages if isinstance(msg, AIMessage) for call in msg.tool_calls]
-    replies = [msg for msg in messages if isinstance(msg, ToolMessage)]
-    matching = {}
-    if len(requests) != len(replies) or len(ledger.seen) != len(requests):
-        return "execution_error", matching
-    if len({reply.tool_call_id for reply in replies}) != len(replies):
-        return "execution_error", matching
-    by_id = {call["id"]: call["name"] for call in requests}
-    for reply in replies:
-        if by_id.get(reply.tool_call_id) != reply.name:
-            return "execution_error", matching
-        if reply.status == "error":
-            if reply.content in {"db_unavailable", "invalid_output"}:
-                return "execution_error", matching
-            continue
-        if ledger.verified.get(reply.tool_call_id) != (reply.name, reply.content):
-            return "execution_error", matching
-        matching[reply.name] = Result.model_validate_json(reply.content).status
-    if ledger.task.first_detail and matching == {"search_by_title": "not_found"}:
-        return "not_found", matching
-    if matching.keys() != ledger.task.required.keys():
-        return "incomplete", matching
-    statuses = set(matching.values())
-    if statuses == {"not_found"}:
-        return "not_found", matching
-    if statuses == {"ok"}:
-        return "completed", matching
-    return "incomplete", matching
+# ④ 끝없이 반복하지 않게 상한 두기
+def stubborn():                                                  # 결과가 없는데 같은 검색만 8번 요청하는 모델
+    return [use("search_reports", keyword="순환버스") for _ in range(8)] + [AIMessage("찾지 못했어요.")]
 
+Q_BUS = "순환버스 보고서를 찾아줘."
+endless = ask(Q_BUS, *stubborn())
+limited = ask(Q_BUS, *stubborn(), middleware=[ToolCallLimitMiddleware(run_limit=3, exit_behavior="end")])
 
-def run_task(tools, task, script, tool_limit=4, model_limit=4):
-    ledger = Ledger(task)
-    model = ScriptedModel(messages=iter([*script, AIMessage(content="완료했어요.")]))
-    agent = create_agent(
-        model, tools, context_schema=Ledger,
-        middleware=[*execution_limits(tool_limit, model_limit), check_tool],
-    )
-    try:
-        output = agent.invoke({"messages": [HumanMessage(content=task.question)]}, context=ledger)
-    except ToolCallLimitExceededError:
-        return {"status": "tool_limit", "verified": sorted(ledger.verified), "model_calls": model._calls}
-    messages = output["messages"]
-    status, matching = complete(ledger, messages)
-    return {
-        "status": status,
-        "verified": sorted(ledger.verified),
-        "matching": matching,
-        "batches": [[call["id"] for call in msg.tool_calls]
-                    for msg in messages if isinstance(msg, AIMessage) and msg.tool_calls],
-        "errors": [msg.content for msg in messages if isinstance(msg, ToolMessage) and msg.status == "error"],
-        "model_said_done": messages[-1].content == "완료했어요.",
-        "model_calls": model._calls,
-    }
+# ⑤ 끝났다는 말 대신 실행 기록 보기
+only_words = ask(Q, DONE)                                        # 도구를 하나도 안 부르고 답부터 한 모델
 
+def finished(messages, needed):                                  # 필요한 도구가 모두 성공했나
+    succeeded = {m.name for m in messages if isinstance(m, ToolMessage) and m.status == "success"}
+    return needed <= succeeded
 
-# ⑥ 완료, 미완료, 실행 오류 비교하기
-@tool("lookup_status", args_schema=ReportId)
-def wrong_subject(report_id: int) -> dict:
-    """정확한 보고서 ID로 처리 상태를 조회한다."""
-    return found(2, "접수")
-
-
-def demo_cases(tools, missing_tools):
-    title = ("title-1", "search_by_title", {"keyword": "보행로"})
-    detail = ("detail-1", "get_report_detail", {"report_id": 1})
-    rag = ("rag-1", "rag_search", {"keyword": "야간"})
-    status = ("status-1", "lookup_status", {"report_id": 3})
-    count = ("count-1", "count_reports_by_category", {"category": "행사"})
-    no_title = ("title-1", "search_by_title", {"keyword": "순환버스"})
-    wrong_tools = [wrong_subject if item.name == "lookup_status" else item for item in tools]
-    return {
-        "순차": run_task(tools, WORK["순차"], [ask_tools(title), ask_tools(detail)]),
-        "같은 묶음": run_task(tools, WORK["순차"], [ask_tools(title, detail)]),
-        "다른 ID": run_task(tools, WORK["순차"], [
-            ask_tools(title), ask_tools(("detail-1", "get_report_detail", {"report_id": 2})),
-        ]),
-        "독립": run_task(tools, WORK["독립"], [ask_tools(rag, status)]),
-        "개수 0": run_task(tools, WORK["개수"], [ask_tools(count)]),
-        "검색 결과 없음": run_task(tools, WORK["없음"], [ask_tools(no_title)]),
-        "말로만 완료": run_task(tools, WORK["순차"], []),
-        "도구 호출 상한": run_task(tools, WORK["순차"], [ask_tools(title), ask_tools(detail)], tool_limit=1),
-        "모델 호출 상한": run_task(tools, WORK["순차"], [ask_tools(title), ask_tools(detail)], model_limit=1),
-        "다른 ID가 담긴 응답": run_task(wrong_tools, WORK["독립"], [ask_tools(rag, status)]),
-        "DB 장애": run_task(missing_tools, WORK["개수"], [ask_tools(count)]),
-    }
-
-
-if __name__ == "__main__":
-    with TemporaryDirectory() as folder:
-        path = Path(folder) / "reports.db"
-        seed(path)
-        results = demo_cases(make_tools(Repository(path)), make_tools(Repository(path.with_name("absent.db"))))
-    print(json.dumps(results, ensure_ascii=False, indent=2))
+checks = {"정상": finished(normal, {"read_report"}),
+          "틀린 입력 뒤 다시 시도": finished(retried, {"read_report"}),
+          "말로만 완료": finished(only_words, {"read_report"}),
+          "지우기를 멈춤": finished(stopped, {"delete_report"})}

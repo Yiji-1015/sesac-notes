@@ -176,8 +176,7 @@
 ### Day32 (2026-12-01) LangChain Agent & Tool Control
 
 - 백엔드 > Agent의 <code>topics/backend/agent-tool-control.html</code>. 원고는 <code>tools/pages/agent_control.py</code>, 독립 예제는 <code>examples/agent_control/agent.py</code>, 용어는 <code>terms/day32.json</code>이에요.
-- 가상 보고서로 제목 검색, 상세 조회, 집계, 상태 조회, 근거 검색을 실행해요. 임시 SQLite에서 도구용 연결은 읽기 전용이고, 실제 <code>create_agent</code>에 미리 정한 메시지를 반환하는 모델을 연결해요.
-- 제목 검색과 상세 조회를 같은 모델 응답으로 보냈을 때, 앞선 검색과 다른 ID를 상세 조회했을 때, 도구 상한과 모델 상한, 응답 형식은 맞지만 보고서 ID가 다른 경우, DB 장애를 비교해요. 서버는 호출 요청과 도구 메시지와 실행 기록을 대조해 업무 상태를 정해요.
+- 2026-12-23에 다시 씀: ①에서 <code>create_agent</code>로 끝까지 돌리고(찾기, 읽기, 지우기 도구), ②~⑤는 사고를 하나씩 막아요. ② 타입 힌트로 틀린 입력 돌려주기, ③ <code>wrap_tool_call</code>로 지우기 멈추기, ④ <code>ToolCallLimitMiddleware</code>, ⑤ 성공한 <code>ToolMessage</code>로 완료 판단. 모델 자리는 적어 둔 응답을 내는 가짜 모델이고 DB는 쓰지 않아요.
 - 원본은 <code>강의자료-원본/Day32_20261201.html</code>이에요. 예제는 FastAPI 요청을 새로 정의하지 않고 도구 실행과 업무 완료 검증에 집중해요.
 - 실습 venv에서 <code>python tools/pages/agent_control.py</code>로 생성해요. 외부 모델 키와 DB 서버 없이 실행돼요.
 

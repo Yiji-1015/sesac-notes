@@ -131,8 +131,8 @@ steps = [
            + K.out("t4") + K.out("s4stop")
            + K.code_table([("for _ in range(max_steps)", "최대 max_steps번까지만"), ("if not reply.get(\"tool_calls\")", "도구 요청이 없으면 답이 나온 것"), ("raise RuntimeError(\"tool_call_limit\")", "상한까지 답이 안 나오면 멈추기")]), "t4"),
 ]
-practice = [("모델이 틀리게 요청하면", "실제 모델은 인수를 잘못 채우거나(예약 번호 -1), 없는 도구 이름을 지어내기도 해요. <code>execute</code>에서 허용 목록(<code>if call[\"name\"] not in TOOLS</code>)과 입력 검사(<code>except ValidationError</code>)로 실행 전에 막고, 무엇이 틀렸는지를 도구 결과로 돌려주면 모델이 다시 시도할 수 있어요. 자세한 비교는 <a href=\"agent-tool-control.html\">Agent 도구 실행 제어</a>에서 다뤄요."),
-            ("답 확인하기", "마지막 답은 모델이 쓴 글이라 출처 번호도 지어낼 수 있어요. 앱이 도구 실행 기록을 따로 남겨 두고, 답의 <code>[출처 n]</code>이 이번에 실제로 돌려받은 조각인지 대조한 뒤 내보내요. 도구 출력과 완료 조건을 맞춰 보는 방법은 <a href=\"agent-tool-control.html\">Agent 도구 실행 제어</a> ⑤예요."),
+practice = [("모델이 틀리게 요청하면", "실제 모델은 인수를 잘못 채우거나(예약 번호 -1), 없는 도구 이름을 지어내기도 해요. <code>execute</code>에서 허용 목록(<code>if call[\"name\"] not in TOOLS</code>)과 입력 검사(<code>except ValidationError</code>)로 실행 전에 막고, 무엇이 틀렸는지를 도구 결과로 돌려주면 모델이 다시 시도할 수 있어요. 실제로 되돌려주고 다시 시도하는 모습은 <a href=\"agent-tool-control.html#s2\">Agent 도구 실행 제어 ②</a>에 있어요."),
+            ("답 확인하기", "마지막 답은 모델이 쓴 글이라 출처 번호도 지어낼 수 있어요. 앱이 도구 실행 기록을 따로 남겨 두고, 답의 <code>[출처 n]</code>이 이번에 실제로 돌려받은 조각인지 대조한 뒤 내보내요. 실행 기록으로 일이 끝났는지 보는 방법은 <a href=\"agent-tool-control.html#s5\">Agent 도구 실행 제어 ⑤</a>예요."),
             ("바꿀 때마다 같은 질문으로", "모델, 도구 설명, 규칙을 바꾸면 되던 질문이 안 될 수 있어요. 질문마다 불려야 할 도구와 답에 있어야 할 말을 정해 두고 다시 돌려요(회귀 테스트). 평가 방법은 <a href=\"rag-eval.html\">RAG 평가</a>에서 다뤄요."),
             ("도구 설명이 곧 길잡이", "모델은 이름, 설명, 입력 모양만 보고 도구를 고르니까, 설명에 '무엇은 못 한다'까지 적어요. 비슷한 도구가 둘이면 설명으로 경계를 분명히 해요."),
             ("신원은 서버에서", "user_id, member_id 같은 값은 모델이 채우는 인수로 받지 않아요. LangChain에서는 InjectedToolArg나 create_agent의 실행 정보(ToolRuntime)로 앱이 넣어요."),
@@ -151,7 +151,7 @@ K.build(ROOT / "topics" / "backend" / "agent-tools.html", title="AI Agent와 도
         one_line="<b>AI Agent</b>는 도구를 부르는 모델을 <b>일이 끝날 때까지 반복해서</b> 돌리는 구조예요. 모델은 어떤 도구를 어떤 인수로 부를지 <b>요청만</b> 하고, 모델을 둘러싼 코드(<b>하네스</b>)가 실제로 실행해 결과를 돌려줘요. Agent = 모델 + 하네스예요.",
         why=why, whole=whole, steps=steps, code_file="examples/agent_tools/agent.py", practice=practice, libs=libs,
         libs_note="<code>search_rules</code>, <code>read_reservation</code>, <code>lookup_reservation</code>, <code>say</code>, <code>fake_model</code>, <code>execute</code>, <code>run_agent</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"rag-service.html\">RAG 서비스</a>", "순서가 정해진 흐름 (Agent와 비교)"), ("<a href=\"agent-tool-control.html\">Agent 도구 실행 제어</a>", "틀린 요청, 상한, 장애, 완료 확인"), ("<a href=\"rag-rerank.html\">RAG 검색 고치기</a>", "규정 검색 도구 안의 검색"),
+        next_rows=[("<a href=\"rag-service.html\">RAG 서비스</a>", "순서가 정해진 흐름 (Agent와 비교)"), ("<a href=\"agent-tool-control.html\">Agent 도구 실행 제어</a>", "틀린 입력, 위험한 도구, 상한, 완료 확인"), ("<a href=\"rag-rerank.html\">RAG 검색 고치기</a>", "규정 검색 도구 안의 검색"),
                    ("<a href=\"rag-eval.html\">RAG 평가</a>", "검색 도구를 붙이기 전에 재기"), ("<a href=\"postgres.html\">PostgreSQL</a>", "실제 DB에서 읽기 전용 계정과 값 바인딩"),
                    ("<a href=\"llm-client.html\">LLM API 클라이언트</a>", "실제 모델 API를 부를 때")],
         sources=["다루는 범위: Day29 (2026-11-26) AI Agent와 Tool Calling. Agent와 정해진 흐름의 차이, 모델과 도구와 실행 환경의 역할, @tool과 도구 설명, 입력 모양, 메시지와 tool_calls, Agent 루프, DB 도구와 본인 것만 보기, 신원은 서버에서, 반복 상한, create_agent와 middleware. 실패 나누기, 답의 출처 확인, 회귀 시나리오는 🛠️ 실제로 할 때에 정리했어요. 실습 프로젝트의 PostgreSQL 연결, FastAPI 연결, RAG 서비스 재사용은 따라 하지 않고 이 쪽 하나로 실행되게 다시 만들었어요",

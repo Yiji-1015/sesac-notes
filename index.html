@@ -282,7 +282,7 @@
           <h3>Agent</h3>
           <p>모델이 상황을 보고 도구를 골라 부르게 하기. 앞에서 만든 RAG와 DB를 도구로</p>
           <a class="item" href="topics/backend/agent-tools.html"><b>AI Agent와 도구</b><small>@tool과 입력 모양, 모델이 채울 인수와 앱이 채울 인수, tool_calls 한 바퀴, 답이 나올 때까지 반복</small></a>
-          <a class="item" href="topics/backend/agent-tool-control.html"><b>Agent 도구 실행 제어</b><small>읽기 전용 보고서 도구, 독립 호출과 순차 호출, 호출 상한, 실행 기록으로 업무 완료 판단</small></a>
+          <a class="item" href="topics/backend/agent-tool-control.html"><b>Agent 도구 실행 제어</b><small>create_agent로 돌려 보고 틀린 입력, 위험한 도구, 끝없는 반복, 말로만 완료를 하나씩 막기</small></a>
         </div>
         <div class="cat">
           <h3>외전: 서비스를 완성하는 흐름</h3>
@@ -317,6 +317,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/23</td><td><a href="topics/backend/agent-tool-control.html">Agent 도구 실행 제어</a>를 핵심부터 다시 씀: ①에서 도구를 쓰는 Agent를 끝까지 돌리고, ②~⑤는 모델이 저지르는 사고(틀린 입력, 잘못 알아듣고 지우기, 같은 도구 반복, 하지 않고 했다고 답하기)를 몇 줄씩으로 막아요. 결과 출력 계약과 호출 기록 대조 같은 큰 검사 코드는 뺐고, 한꺼번에 요청하기와 도구 고장은 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/collection-pipeline.html">수집 파이프라인</a>을 핵심부터 다시 씀: ①에서 "받기, 확인, 저장"을 끝내고, ②~⑤는 그게 없으면 나는 사고(하나가 깨지면 전부 멈춤, 0건과 실패가 똑같아 보임, 매일 전부 다시 받음, 실패 원인을 못 봄)를 몇 줄씩으로 막아요. 실행 폴더, 실행 모드, 지문 검증은 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td>"SVM, 판별분석, 차원 축소" 한 쪽(①~⑬)을 두 쪽으로 나눴어요: <a href="topics/model/ml-svm.html">SVM, 커널, AdaBoost</a>(①~⑩)와 <a href="topics/model/ml-lda-pca.html">LDA와 PCA</a>(①~⑤). 코드도 쪽마다 따로 실행되는 파일로 나눴고, 계산 결과는 그대로예요.</td></tr>
         <tr><td class="when">12/23</td><td>모든 주제 페이지의 "한 단계씩" 위에 <b>💻 직접 실행해 보기</b> 상자를 넣었어요. 데이터가 필요한 44쪽은 코드와 파일을 묶은 압축을, 파일 하나로 되는 20쪽은 파이썬 파일을 버튼으로 받아요. 설치 명령, 실행 명령, 따로 있어야 하는 것(PostgreSQL, 모델 다운로드, GPU 등)도 적었어요.</td></tr>
