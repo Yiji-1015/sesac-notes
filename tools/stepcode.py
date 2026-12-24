@@ -17,7 +17,7 @@ HEAD = re.compile(r"^# ([①-⑳㉑-㉟]) (.+)$")
 
 def parse(src: str) -> list[dict]:
     lines = src.splitlines()
-    first = next(i for i, ln in enumerate(lines) if ln.strip() and not ln.startswith("#"))
+    first = next(i for i, ln in enumerate(lines) if ln.strip() and (not ln.startswith("#") or HEAD.match(ln)))
     code, cur = [], 1
     for ln in lines[first:]:
         h = HEAD.match(ln)

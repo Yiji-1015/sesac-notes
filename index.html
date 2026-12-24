@@ -229,7 +229,7 @@
       <h2>🛠️ 백엔드</h2>
       <p>모델을 서비스로 감싸는 것. 저장, 호출, 검색, 오류 처리가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~04</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~05</small></div>
         <div class="cats">
         <div class="cat">
           <h3>API 서버</h3>
@@ -285,6 +285,12 @@
           <a class="item" href="topics/backend/agent-tool-control.html"><b>Agent 도구 실행 제어</b><small>create_agent로 돌려 보고 틀린 입력, 위험한 도구, 끝없는 반복, 말로만 완료를 하나씩 막기</small></a>
         </div>
         <div class="cat">
+          <h3>배포와 실행 환경</h3>
+          <p>만든 앱을 다른 PC에서도 똑같이 켜기</p>
+          <a class="item" href="topics/backend/docker.html"><b>Docker 기초</b><small>Dockerfile 네 덩어리, 이미지와 컨테이너, 포트 잇기, 고친 코드가 반영되는 때, 이미지째 넘기기</small></a>
+          <a class="item" href="topics/backend/docker-compose.html"><b>Docker Compose</b><small>앱과 PostgreSQL을 한 명령으로 켜기, localhost가 안 되는 이유, 준비될 때까지 기다리기, 볼륨에 데이터 남기기</small></a>
+        </div>
+        <div class="cat">
           <h3>외전: 서비스를 완성하는 흐름</h3>
           <p>기능 구현을 실행 준비, 저장 책임, 검증과 연결하고, 결과를 믿을 수 있게 지키기</p>
           <a class="item" href="topics/backend/service-flow.html"><b>로직 밖에서 서비스를 완성하기</b><small>한 함수에 다 넣은 API에서 시작해 트랜잭션, 업무와 HTTP, 설정을 하나씩 떼어 내기</small></a>
@@ -317,6 +323,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/24</td><td>2부 Day05 <a href="topics/backend/docker.html">Docker 기초</a>와 <a href="topics/backend/docker-compose.html">Docker Compose</a> 추가: 작은 메모 API를 이미지로 만들어 켜고, PostgreSQL과 함께 켜요. 포트를 안 이었을 때, DB 주소를 localhost로 적었을 때, 볼륨이 없을 때 무슨 일이 생기는지 실제로 켜서 보여 줘요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/indexing.html">인덱싱</a>과 <a href="topics/backend/document-reading.html">문서 읽기</a>를 다듬음: 인덱싱은 벡터, 넣기, 검색을 먼저 끝내고 문서가 바뀌는 날은 ④에서만 다뤄요(판 번호와 공개 절차는 "실제로 할 때"로). 문서 읽기는 파일 지문과 상태 기록표를 빼고 첫 단계부터 글을 읽어요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/service-flow.html">로직 밖에서 서비스를 완성하기</a>를 다시 씀: 이미 나눠 놓은 코드 대신, 한 함수에 다 넣은 API에서 시작해 사고(반만 저장됨, 다른 곳에서 못 씀, 테스트가 진짜 DB에 씀)가 날 때마다 하나씩 떼어 내요. Postman 검증 파일을 만드는 코드는 뺐고, 준비 명령, Health, 요청 순서 검사는 "실제로 할 때"로 내렸어요.</td></tr>
         <tr><td class="when">12/23</td><td>겹치던 RAG 두 쪽을 나눠 다시 씀: <a href="topics/backend/rag-service.html">RAG 서비스</a>는 ①~③에서 "찾고, 넣고, 답하기"를 끝내고 ④ 답이 없을 때, ⑤ 읽지 않은 자료를 출처로 댈 때만 막아요(7단계에서 5단계로). <a href="topics/backend/rag-api.html">FastAPI로 RAG 서비스 연결하기</a>는 RAG를 다시 만들지 않고, 함수를 주소로 여는 것과 이상한 요청, 매번 준비하기, 고장만 다뤄요. 글자 예산, 상태값 조합 검사, 실행 기록은 "실제로 할 때"로 내렸어요.</td></tr>

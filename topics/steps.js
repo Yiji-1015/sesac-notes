@@ -100,7 +100,7 @@
     const added = lines.filter(l => +l.dataset.s === k && l.textContent.trim().length > 2);
     const label = lines.find(l => +l.dataset.s === k && l.classList.contains("labelln"));
     const above = label ? added.filter(l => lines.indexOf(l) < lines.indexOf(label)).length : 0;
-    $("now").innerHTML = `지금: <b>${C[k - 1]} ${esc(P.names[k] || "")}</b> &nbsp;<span style="opacity:.75">(+${added.length}줄${above ? `, 그중 ${above}줄은 파일 위쪽 import` : ""})</span>`;
+    $("now").innerHTML = `지금: <b>${C[k - 1]} ${esc(P.names[k] || "")}</b> &nbsp;<span style="opacity:.75">(+${added.length}줄${above ? `, 그중 ${above}줄은 ${P.code.some(c => /^(import|from) /.test(c.t)) ? "파일 위쪽 import" : "앞 단계의 줄 사이"}` : ""})</span>`;
     document.querySelectorAll("#pills .pill").forEach(b => { const g = +b.dataset.go; b.classList.toggle("on", g === k); b.classList.toggle("done", g < k); });
     document.querySelectorAll(".step").forEach(st => st.classList.toggle("on", +st.dataset.step === k));
     const target = label || lines.find(l => +l.dataset.s === k);

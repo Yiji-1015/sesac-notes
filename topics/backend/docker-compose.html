@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docker Compose: 앱과 DB를 함께 켜기 | 부트캠프 학습 노트</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../topics/steps.css">
+</head>
+<body>
+  <main class="container wide">
+    <a class="back" href="../../index.html">← 목록으로</a>
+    <header class="note-header">
+      <span class="tag llm">백엔드</span>
+      <h1>Docker Compose: 앱과 DB를 함께 켜기</h1>
+      <div class="meta">백엔드 &gt; 배포와 실행 환경</div>
+    </header>
+    <article class="note">
+      <h2 id="what">💡 한 문장으로</h2>
+      <p class="one-line"><b>Docker Compose</b>는 함께 켜야 하는 컨테이너들을 파일 하나에 적어 두고 <b>한 명령으로</b> 켜고 끄는 도구예요. 서로는 이름으로 찾고, 남길 데이터는 <b>볼륨</b>에 둬요.</p>
+      <h2 id="why">🤔 왜 필요할까?</h2>
+      <p><b>이 쪽의 질문은 하나예요. 앱과 DB를 함께 켜고, 컨테이너를 지워도 데이터를 남기려면?</b></p>
+<p>앱은 메모를 PostgreSQL에 저장하는 작은 API예요. DB 주소는 코드에 적지 않고 <code>DATABASE_URL</code>이라는 환경 변수에서 읽어요.</p>
+<pre><code>&quot;&quot;&quot;메모를 PostgreSQL에 적는 작은 API.&quot;&quot;&quot;
+import os
+
+import psycopg
+from fastapi import FastAPI
+
+app = FastAPI()
+conn = psycopg.connect(os.environ[&quot;DATABASE_URL&quot;], autocommit=True)
+conn.execute(&quot;CREATE TABLE IF NOT EXISTS memos (id serial PRIMARY KEY, body text NOT NULL)&quot;)
+
+
+@app.get(&quot;/memos&quot;)
+def show():
+    return [body for (body,) in conn.execute(&quot;SELECT body FROM memos ORDER BY id&quot;)]
+
+
+@app.post(&quot;/memos&quot;)
+def add(text: str):
+    conn.execute(&quot;INSERT INTO memos (body) VALUES (%s)&quot;, [text])
+    return show()</code></pre>
+<p>앱을 이미지로 만드는 파일은 이거예요. 앱 하나를 담는 방법은 <a href="docker.html">Docker 기초</a>에서 한 줄씩 다뤄요.</p>
+<pre><code># ① 바탕 이미지 고르기
+FROM python:3.13-slim
+WORKDIR /app
+# ② 라이브러리 설치하기
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+# ③ 앱 코드 넣기
+COPY main.py .
+# ④ 시작 명령 정하기
+CMD [&quot;uvicorn&quot;, &quot;main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]</code></pre>
+<p>이제 켤 것이 둘이에요. 하나씩 켜려면 둘을 이어 줄 네트워크를 만들고, DB를 켜고, 비밀번호와 주소를 옵션으로 길게 적어 앱을 켜야 해요. 다음에 켤 때도 그 명령을 그대로 기억해야 하고요.</p>
+<p><b>Docker Compose</b>는 그 내용을 <code>compose.yaml</code> 파일 하나에 적어 두고 한 명령으로 켜고 꺼요.</p>
+
+      <h2 id="whole">🗺️ 통째로 한 번</h2>
+      <p>상자를 누르면 그 단계로 가요. 오른쪽에서 자라는 건 <code>compose.yaml</code>이에요.</p><div class="flow" id="flow"></div><div class="out" data-out="final"></div>
+      <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <!-- run --><div class="run-box" id="run"><p class="kicker">💻 직접 실행해 보기</p><p><a class="dl-btn" href="../../downloads/docker-compose.zip" download>⬇ 실습 파일 받기 (zip, 2KB)</a> 코드 <code>compose.yaml</code>와 실행에 필요한 파일 3개가 들어 있어요.</p><ul><li><b>Docker Desktop</b>을 설치하고 켜 두어야 해요. Python은 PC에 없어도 돼요. 처음 실행할 때 공식 이미지 <code>python:3.13-slim</code>(약 45MB)과 <code>postgres:18-alpine</code>(약 125MB)를 내려받아요.</li></ul><details><summary>실행 방법</summary><p>압축을 풀고 <code>examples/docker_compose</code> 폴더에서 실행해요.</p><pre><code>docker compose up -d</code></pre><p>브라우저에서 <code>http://localhost:8000/docs</code>를 열어요. 다 봤으면 <code>docker compose down</code>으로 꺼요. 저장한 메모까지 지우려면 <code>docker compose down -v</code>예요.</p></details></div><!-- /run -->
+      <div class="scrolly">
+        <div class="steps">
+          <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① DB 띄우기</h3><p class="does">이미 만들어진 PostgreSQL 이미지를 골라 켜요. 설치 과정이 없어요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p><code>services</code> 아래에 켤 것을 하나씩 적어요. 서비스 하나가 컨테이너 하나예요. 이름은 내가 정하는데, 여기서는 <code>db</code>예요. 이 이름은 다음 단계에서 주소로 쓰여요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s1"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>image: postgres:18-alpine</code></td><td>내려받아 쓸 이미지. alpine은 작은 Linux로 만든 판이에요</td></tr><tr><td><code>POSTGRES_PASSWORD</code></td><td>이 이미지가 처음 켜질 때 읽어 관리자 비밀번호로 정하는 환경 변수. 없으면 켜지지 않아요</td></tr><tr><td><code>up -d</code></td><td>파일에 적힌 것을 뒤에서 모두 켜기</td></tr><tr><td><code>exec db …</code></td><td>켜져 있는 <code>db</code> 컨테이너 안에서 명령 실행</td></tr></table></section><section class="step" data-step="2" id="s2"><span class="label">코드의 ② 부분</span><h3>② 앱 연결하기</h3><p class="does">앱을 두 번째 서비스로 더해요. 앱은 DB를 <code>db</code>라는 이름으로 찾아요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>Compose는 같은 파일에 적힌 서비스들을 하나의 네트워크에 넣어 줘요. 그 안에서는 서비스 이름이 곧 주소예요. 사내 전화에서 번호 대신 부서 이름으로 거는 것과 같아요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s2"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>build: .</code></td><td>내려받는 대신 이 폴더의 Dockerfile로 만들기</td></tr><tr><td><code>postgresql://postgres:memo-pass@db:5432/postgres</code></td><td>사용자:비밀번호@<b>주소</b>:포트/DB 이름</td></tr></table><h4>localhost라고 적으면</h4><p>내 PC에서 개발할 때 쓰던 <code>localhost</code>를 그대로 두면 앱이 켜지지 않아요.</p><div class="out" data-out="local"></div><p><code>localhost</code>는 "나 자신"이에요. 앱 컨테이너에게 나 자신은 앱 컨테이너고, 그 안에는 PostgreSQL이 없어요.</p><p><code>ports</code>는 앱에만 적었어요. 컨테이너끼리는 포트를 열지 않아도 통해요. DB까지 밖에 열 필요가 없고, 내 PC에 이미 PostgreSQL이 5432번을 쓰고 있어도 부딪히지 않아요.</p></section><section class="step" data-step="3" id="s3"><span class="label">코드의 ③ 부분</span><h3>③ DB가 준비되면 앱 시작하기</h3><p class="does">DB가 연결을 받을 준비가 됐는지 확인하고, 그다음에 앱을 켜요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>가게 불이 켜졌다고 바로 주문을 받는 건 아니에요. DB 컨테이너도 켜진 뒤 데이터 폴더를 만들고 준비하는 데 몇 초가 걸려요. 앱은 그보다 빨리 켜져서 문을 두드려요.</p></div><div class="out" data-out="cold"></div><p>그래서 두 가지를 적어요. <code>healthcheck</code>는 준비됐는지 묻는 방법이고, <code>depends_on</code>은 누구를 기다릴지예요.</p><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s3"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>pg_isready</code></td><td>PostgreSQL에 들어 있는 확인 명령. 연결을 받을 수 있으면 성공해요</td></tr><tr><td><code>-h 127.0.0.1</code></td><td>처음 준비하는 동안 이 이미지는 컨테이너 안에서만 통하는 임시 DB를 잠깐 켜요. 네트워크로 물어야 진짜로 켜진 걸 알 수 있어요</td></tr><tr><td><code>interval, retries</code></td><td>1초마다 묻고, 30번 이어서 실패하면 문제가 있다고 봐요</td></tr><tr><td><code>condition: service_healthy</code></td><td>켜질 때까지가 아니라 <b>준비될 때까지</b> 기다려요. <code>depends_on</code>에 이름만 적으면 켜지는 순서만 지켜요</td></tr></table></section><section class="step" data-step="4" id="s4"><span class="label">코드의 ④ 부분</span><h3>④ 데이터를 볼륨에 남기기</h3><p class="does">DB가 파일을 쓰는 폴더를 이름 있는 저장 공간에 이어요. 컨테이너를 지워도 메모가 남아요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>컨테이너는 언제든 지우고 새로 만드는 것이에요. 이미지를 새 판으로 바꿀 때도 그렇게 해요. 그러니 남길 데이터는 컨테이너 안에 두지 않고, Docker가 따로 관리하는 저장 공간인 <b>볼륨</b>(volume)에 둬요. 노트북을 바꿔도 외장 하드를 옮겨 꽂으면 파일이 그대로인 것과 같아요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s4"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>memo-data:/var/lib/postgresql</code></td><td>볼륨 이름:컨테이너 안의 폴더</td></tr><tr><td><code>volumes: (맨 아래)</code></td><td>이 파일에서 쓸 볼륨 이름 등록. 값은 비워 둬도 돼요</td></tr></table><div class="more"><p class="kicker">더 알아 두기: ③까지의 메모는 정말 지워졌을까</p><p>이 이미지는 볼륨을 적지 않아도 이름 없는 볼륨을 하나 만들어 써요. <code>down</code>을 해도 그 볼륨은 디스크에 남지만, 새 컨테이너는 또 다른 볼륨으로 시작해서 옛 메모를 찾지 못해요. 이름을 붙이면 다음에도 같은 볼륨을 이어요.</p></div><div class="more"><p class="kicker">더 알아 두기: 볼륨과 폴더 연결</p><p><code>./data:/app/data</code>처럼 왼쪽에 내 PC의 폴더를 적으면 그 폴더를 그대로 이어요(<b>bind mount</b>). 편집 중인 코드나 설정 파일처럼 내가 직접 열어 볼 것에 써요. DB 파일처럼 직접 열 일이 없는 것은 볼륨에 둬요.</p></div></section>
+        </div>
+        <aside class="codepanel" id="panel">
+          <div class="bar"><span class="file">examples/docker_compose/compose.yaml</span><span id="pills"></span><button class="pill" id="showall" type="button">전체 보기</button></div>
+          <div class="now" id="now"></div>
+          <div class="legend"><i style="background:#3ddc84"></i>이 단계에서 추가된 줄<i style="background:rgba(255,255,255,.35)"></i>앞 단계에서 만든 줄</div>
+          <div class="codewrap"><pre class="code" id="code"></pre></div>
+        </aside>
+      </div>
+      <h2 id="practice">🛠️ 실제로 할 때</h2>
+      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>비밀번호를 파일에서 빼기</td><td><code>compose.yaml</code>에 <code>${POSTGRES_PASSWORD}</code>라고 적고 값은 같은 폴더의 <code>.env</code>에 둬요. Compose가 알아서 채워요. <code>.env</code>는 git에 올리지 않아요. 여기서는 흐름이 보이게 연습용 값을 그대로 적었어요.</td></tr><tr><td>비밀번호를 바꿨는데 안 될 때</td><td><code>POSTGRES_PASSWORD</code>는 볼륨이 비어 있는 <b>첫 실행</b>에만 읽어요. 이미 만들어진 DB는 <code>ALTER USER</code>로 바꿔요.</td></tr><tr><td>코드를 고쳤을 때</td><td><code>docker compose up -d --build</code>로 켜요. <code>--build</code>가 없으면 전에 만든 이미지를 그대로 써요.</td></tr><tr><td>무엇이 잘못됐는지 볼 때</td><td><code>docker compose ps -a</code>로 꺼진 것을 찾고, <code>docker compose logs app</code>으로 오류를 읽어요.</td></tr><tr><td>PostgreSQL 17 이하를 쓸 때</td><td>연결할 폴더가 <code>/var/lib/postgresql/data</code>예요. 18부터 한 칸 위로 바뀌어서, 옛 예제를 그대로 옮기면 어긋나요.</td></tr><tr><td>백업</td><td>볼륨은 같은 PC 안에만 있어요. <code>docker compose exec db sh -c "pg_dump -U postgres &gt; /tmp/memo.sql"</code>로 파일을 만들고 <code>docker compose cp db:/tmp/memo.sql .</code>로 꺼내요.</td></tr><tr><td>켜져 있는 중에 DB가 끊길 때</td><td>③은 처음 켤 때만 지켜 줘요. 여기 앱은 연결 하나를 계속 써서, DB가 다시 켜지면 앱도 다시 켜야 해요. 실제 서비스는 끊긴 연결을 새로 맺어 주는 연결 풀을 써요(<a href="fastapi-postgres.html">FastAPI와 PostgreSQL 연동</a>).</td></tr></table>
+      <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
+      <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr><tr><td>①</td><td><code>docker compose up -d</code></td><td>파일에 적힌 것을 모두 켜기. 이미 켜진 것은 바뀐 것만 새로 만들어요</td></tr><tr><td>①</td><td><code>docker compose exec 서비스 명령</code></td><td>켜진 컨테이너 안에서 실행</td></tr><tr><td>②</td><td><code>docker compose logs 서비스</code></td><td>앱이 남긴 글 보기</td></tr><tr><td>④</td><td><code>docker compose down</code></td><td>컨테이너와 네트워크 지우기. 이름 있는 볼륨은 남아요</td></tr><tr><td>④</td><td><code>docker compose down -v</code></td><td>볼륨까지 지우기</td></tr></table>
+      <p>이 쪽은 파이썬 라이브러리 대신 Docker 명령을 정리했어요.</p>
+      <h2 id="next">이어서 볼 주제</h2>
+      <table><tr><th>주제</th><th>연결</th></tr><tr><td><a href="docker.html">Docker 기초</a></td><td>앱 하나를 이미지로 만드는 법</td></tr><tr><td><a href="postgres.html">PostgreSQL 입문</a></td><td>켠 DB에서 쓰는 SQL</td></tr><tr><td><a href="service-flow.html">로직 밖에서 서비스를 완성하기</a></td><td>DB 주소 같은 설정을 코드에서 빼는 이유</td></tr></table>
+      <h2>원본 자료</h2>
+      <ul><li>다루는 범위: 2부 Day05 (2026-12-24) 중 Compose, 서비스 이름, 준비 확인, 볼륨. GPU 설정과 클라우드 배포는 다루지 않았어요</li><li>예제: <code>examples/docker_compose/</code>의 <code>compose.yaml</code>, <code>Dockerfile</code>, <code>main.py</code>, <code>requirements.txt</code></li><li>결과 값: <code>tools/pages/docker_compose.py</code>가 <code>compose.yaml</code>을 단계마다 실제로 켜고 끈 결과 (Docker Engine 29.9.3, Docker Compose 5.7.0 (Docker Desktop, Windows 11), PostgreSQL 18.7 (postgres:18-alpine))</li><li>공식 문서: <a href="https://docs.docker.com/compose/">Docker Compose</a>, <a href="https://docs.docker.com/compose/how-tos/startup-order/">Control startup order</a>, <a href="https://docs.docker.com/engine/storage/volumes/">Volumes</a>, <a href="https://hub.docker.com/_/postgres">postgres 이미지</a></li><li>실행 환경: <span id="env"></span></li></ul>
+    </article>
+  </main>
+  <script src="../../glossary.js"></script>
+  <script src="../../note.js"></script>
+  <script src="docker-compose-data.js"></script>
+  <script src="../../topics/steps.js"></script>
+
+</body>
+</html>

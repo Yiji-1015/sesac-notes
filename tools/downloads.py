@@ -27,6 +27,7 @@ PG_URL = "<b>PostgreSQL</b>과 빈 연습용 DB가 있어야 해요. 접속 주�
 TESS = "<b>Tesseract</b> 프로그램을 따로 설치해야 해요. 다른 위치에 설치했다면 코드의 <code>tesseract_cmd</code> 경로를 고쳐요."
 LONG = "CPU로 2~5분쯤 걸려요. 그동안 화면에 아무것도 나오지 않아도 멈춘 게 아니에요."
 MUPDF = "<b>PyMuPDF 2.0 이상</b>이 필요해요. 1.26.7에서는 ⑤의 자동 표 찾기가 표를 하나도 못 찾아서 오류로 멈춰요."
+DOCKER = "<b>Docker Desktop</b>을 설치하고 켜 두어야 해요. Python은 PC에 없어도 돼요. 처음 실행할 때 공식 이미지 {}를 내려받아요."
 NET = "실제 USGS 서버에 요청하니 인터넷이 필요해요. 키는 필요 없어요."
 
 
@@ -47,6 +48,8 @@ PAGES = {
     "backend/clean-beans": ("clean/clean_beans.py", ["data/dry_bean_received.csv", "data/source.json"], []),
     "backend/collection-pipeline": ("pipeline/collect_pipeline.py", ["sources/*"], []),
     "backend/data-formats": ("formats/read_formats.py", ["data/*"], []),
+    "backend/docker": ("docker_basic/Dockerfile", ["main.py", "requirements.txt"], [DOCKER.format("<code>python:3.13-slim</code>(약 45MB)")]),
+    "backend/docker-compose": ("docker_compose/compose.yaml", ["Dockerfile", "main.py", "requirements.txt"], [DOCKER.format("<code>python:3.13-slim</code>(약 45MB)과 <code>postgres:18-alpine</code>(약 125MB)")]),
     "backend/document-reading": ("ingest/read_docs.py", ["raw/*"], [TESS + " 한국어 데이터 <code>kor.traineddata</code>를 둔 폴더는 <code>TESSDATA</code>에 적어요."]),
     "backend/embedding": ("search/embed_search.py", [], [E5, PGV]),
     "backend/excel-report": ("excel_report/read_report.py", ["data/*"], []),
@@ -116,6 +119,11 @@ PIP = {"sklearn": "scikit-learn", "cv2": "opencv-python", "PIL": "pillow", "bs4"
 PIP_MORE = {"fastapi": ["uvicorn"], "fastapi.testclient": ["httpx"], "sqlalchemy+postgres": ['"psycopg[binary]"']}
 SERVERS = {"api/main.py": "uvicorn main:app --reload", "db_api/app.py": "uvicorn app:app --reload"}
 
+# 파이썬이 아니라 Docker 로 켜는 페이지: (명령, 안내)
+OPEN = "브라우저에서 <code>http://localhost:8000/docs</code>를 열어요. "
+DOCKERS = {"docker_basic/Dockerfile": (["docker build -t memo .", "docker run -d --name memo -p 8000:8000 memo"], OPEN + "다 봤으면 <code>docker rm -f memo</code>로 지워요."),
+           "docker_compose/compose.yaml": (["docker compose up -d"], OPEN + "다 봤으면 <code>docker compose down</code>으로 꺼요. 저장한 메모까지 지우려면 <code>docker compose down -v</code>예요.")}
+
 
 def packages(main):
     """코드(와 함께 import 하는 옆 파일)의 import 에서 pip 로 설치할 이름을 뽑는다."""
@@ -159,6 +167,8 @@ def content(p):
 
 
 def commands(page):
+    if PAGES[page][0] in DOCKERS:
+        return DOCKERS[PAGES[page][0]]
     main = ROOT / "examples" / PAGES[page][0]
     run = SERVERS.get(PAGES[page][0])
     pk = packages(main)

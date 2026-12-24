@@ -239,6 +239,13 @@
 - `terms/day25.json` 용어를 추가했어요. `glossary.html`의 Day25 링크는 외전으로 연결해요. 옛 `notes/day25.html`은 만들지 않았어요.
 - 이 페이지의 검증은 실제 PostgreSQL, E5, LLM, 동시 부하 시험을 포함하지 않아요. 원본 자료는 계속 `강의자료-원본/`에만 둬요.
 
+### 2부 Day05 (2026-12-24) Docker
+
+- `topics/backend/docker.html`(원고 `tools/pages/docker_basic.py`, 예제 `examples/docker_basic/`)과 `topics/backend/docker-compose.html`(원고 `tools/pages/docker_compose.py`, 예제 `examples/docker_compose/`)
+- 자라는 코드가 파이썬이 아니라 Dockerfile과 `compose.yaml`이에요. 단계 k까지만 쓴 파일로 실제 빌드하고 켜요. 공통 도구는 `tools/notes_docker.py`
+- 빌드: Docker Desktop을 켜고 시스템 Python으로 실행해요. 쪽마다 1분쯤 걸리고 PyPI에서 패키지를 받아요. 둘 다 8000번 포트를 쓰니 하나씩 실행해요. 이미지 `memo`, `docker_compose-app`과 그 컨테이너, 볼륨만 만들고 지워요
+- GPU 이미지, 클라우드, 다른 PC로 옮기기는 실행하지 않았어요. 용어 `terms/day37.json`
+
 ### 페이지 만들기
 
 - 페이지마다 `tools/pages/*.py` 빌드 스크립트가 있어요. 실행하면 예제를 단계별로 돌리고, 결과를 담아 `topics/.../*.html`과 `*-data.js`를 다시 만들어요.

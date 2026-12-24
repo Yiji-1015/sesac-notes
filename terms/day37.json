@@ -1,0 +1,74 @@
+[
+ {
+  "term": "Docker",
+  "aliases": ["도커"],
+  "full": "Docker",
+  "short": "앱과 실행 환경을 이미지 하나로 묶고 컨테이너로 켜는 도구예요.",
+  "day": 37,
+  "key": true
+ },
+ {
+  "term": "Docker 이미지",
+  "aliases": ["Docker image", "컨테이너 이미지"],
+  "full": "Docker image",
+  "short": "운영체제 파일, 라이브러리, 앱을 한 덩어리로 만들어 둔 것이에요. 여기서 컨테이너를 켜요.",
+  "day": 37,
+  "key": true
+ },
+ {
+  "term": "컨테이너",
+  "aliases": ["container"],
+  "full": "Container",
+  "short": "이미지로 켠 실행 환경이에요. 파일과 프로세스가 내 PC와 나뉘어 있고, 지우면 안에서 쓴 파일도 사라져요.",
+  "day": 37,
+  "key": true
+ },
+ {
+  "term": "Dockerfile",
+  "aliases": [],
+  "full": "Dockerfile",
+  "short": "이미지를 만드는 순서를 적은 글 파일이에요.",
+  "day": 37,
+  "key": true
+ },
+ {
+  "term": "Docker Hub",
+  "aliases": [],
+  "full": "Docker Hub",
+  "short": "이미지를 올리고 내려받는 공개 저장소예요.",
+  "day": 37,
+  "key": false
+ },
+ {
+  "term": "Docker Compose",
+  "aliases": ["compose.yaml"],
+  "full": "Docker Compose",
+  "short": "함께 켜야 하는 컨테이너들을 파일 하나에 적어 두고 한 명령으로 켜고 끄는 도구예요.",
+  "day": 37,
+  "key": true
+ },
+ {
+  "term": "볼륨",
+  "aliases": ["Docker volume", "named volume"],
+  "full": "Volume",
+  "short": "Docker가 컨테이너 밖에서 관리하는 저장 공간이에요. 컨테이너를 지워도 남아요.",
+  "day": 37,
+  "key": true
+ },
+ {
+  "term": "bind mount",
+  "aliases": ["바인드 마운트"],
+  "full": "Bind mount",
+  "short": "내 PC의 폴더를 컨테이너 안의 폴더로 그대로 이어 쓰는 방식이에요.",
+  "day": 37,
+  "key": false
+ },
+ {
+  "term": "healthcheck",
+  "aliases": ["헬스체크"],
+  "full": "Health check",
+  "short": "컨테이너가 켜진 것을 넘어 일할 준비가 됐는지 주기적으로 확인하는 명령이에요.",
+  "day": 37,
+  "key": false
+ }
+]

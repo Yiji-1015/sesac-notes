@@ -1,0 +1,29 @@
+# ① DB 띄우기
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: memo-pass
+    healthcheck:  #@3
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]  #@3
+      interval: 1s  #@3
+      retries: 30  #@3
+    volumes:  #@4
+      - memo-data:/var/lib/postgresql  #@4
+
+# ② 앱 연결하기
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:memo-pass@db:5432/postgres
+
+# ③ DB가 준비되면 앱 시작하기
+    depends_on:
+      db:
+        condition: service_healthy
+
+# ④ 데이터를 볼륨에 남기기
+volumes:
+  memo-data:
