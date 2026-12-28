@@ -14272,5 +14272,38 @@ window.GLOSSARY = [
    37
   ],
   "keyDays": []
+ },
+ {
+  "term": "XOR",
+  "aliases": [
+   "배타적 논리합"
+  ],
+  "full": "Exclusive OR",
+  "short": "두 값이 서로 다를 때만 1인 규칙이에요. 곧은 선 하나로는 가를 수 없어서, 층과 ReLU가 왜 필요한지 보여 주는 가장 작은 예로 써요.",
+  "analogy": "",
+  "first": 38,
+  "days": [
+   38
+  ],
+  "keyDays": [
+   38
+  ]
+ },
+ {
+  "term": "다중 분류",
+  "aliases": [
+   "다중 클래스 분류",
+   "Multiclass classification"
+  ],
+  "full": "Multiclass classification",
+  "short": "셋 이상의 종류 중 하나를 맞히는 문제예요. 신경망은 종류마다 점수를 하나씩 내고 가장 큰 쪽을 답으로 골라요.",
+  "analogy": "",
+  "first": 38,
+  "days": [
+   38
+  ],
+  "keyDays": [
+   38
+  ]
  }
 ];

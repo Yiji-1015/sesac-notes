@@ -130,7 +130,7 @@
       <h2>🧠 모델</h2>
       <p>데이터를 숫자로 바꿔 예측하거나 생성하는 것. 원리, 학습, 평가가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day05~16, 20, 2부 Day03</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day05~16, 20, 2부 Day03, Day06</small></div>
         <div class="cats">
         <div class="cat">
           <h3>머신러닝 기초</h3>
@@ -142,8 +142,9 @@
         <div class="cat">
           <h3>딥러닝 기초</h3>
           <p>신경망이 배우는 원리와 학습을 안정시키는 방법</p>
-          <a class="item" href="topics/model/dl-tensor-training.html"><b>GPU, Tensor, ANN</b><small>GPU 확인, Tensor 연산, 역전파, 학습 루프</small></a>
+          <a class="item" href="topics/model/dl-tensor-training.html"><b>GPU, Tensor, ANN</b><small>GPU 확인, Tensor 연산, XOR, 역전파, 학습 루프</small></a>
           <a class="item" href="topics/model/dl-training-stability.html"><b>Optimizer와 Regularization</b><small>학습률, Batch와 Epoch, 과적합, Dropout, BatchNorm, 조기 종료</small></a>
+          <a class="item" href="topics/model/bean-net.html"><b>표 데이터로 신경망 만들고 저장하기</b><small>다중 분류, 교차 엔트로피, 표준화, 단순한 모델과 비교, 혼동 행렬, 모델 파일</small></a>
         </div>
         <div class="cat">
           <h3>이미지</h3>
@@ -323,6 +324,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/28</td><td>2부 Day06 <a href="topics/model/bean-net.html">표 데이터로 신경망 만들고 저장하기</a> 추가: 콩 일곱 품종을 맞히는 신경망을 만들고, 열마다 크기를 맞추지 않았을 때와 모델 파일에 평균과 열 순서를 빠뜨렸을 때 무슨 일이 생기는지 보여 줘요. 로지스틱 회귀와도 비교해요. <a href="topics/model/dl-tensor-training.html">Tensor와 신경망 학습</a>에는 XOR과 숫자 하나씩으로 따라가는 역전파를 더했어요. 잔차 연결은 CNN 쪽에 있어서 새로 쓰지 않았어요.</td></tr>
         <tr><td class="when">12/24</td><td>2부 Day05 <a href="topics/backend/docker.html">Docker 기초</a>와 <a href="topics/backend/docker-compose.html">Docker Compose</a> 추가: 작은 메모 API를 이미지로 만들어 켜고, PostgreSQL과 함께 켜요. 포트를 안 이었을 때, DB 주소를 localhost로 적었을 때, 볼륨이 없을 때 무슨 일이 생기는지 실제로 켜서 보여 줘요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/indexing.html">인덱싱</a>과 <a href="topics/backend/document-reading.html">문서 읽기</a>를 다듬음: 인덱싱은 벡터, 넣기, 검색을 먼저 끝내고 문서가 바뀌는 날은 ④에서만 다뤄요(판 번호와 공개 절차는 "실제로 할 때"로). 문서 읽기는 파일 지문과 상태 기록표를 빼고 첫 단계부터 글을 읽어요.</td></tr>
         <tr><td class="when">12/23</td><td><a href="topics/backend/service-flow.html">로직 밖에서 서비스를 완성하기</a>를 다시 씀: 이미 나눠 놓은 코드 대신, 한 함수에 다 넣은 API에서 시작해 사고(반만 저장됨, 다른 곳에서 못 씀, 테스트가 진짜 DB에 씀)가 날 때마다 하나씩 떼어 내요. Postman 검증 파일을 만드는 코드는 뺐고, 준비 명령, Health, 요청 순서 검사는 "실제로 할 때"로 내렸어요.</td></tr>

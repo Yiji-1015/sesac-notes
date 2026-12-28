@@ -246,6 +246,12 @@
 - 빌드: Docker Desktop을 켜고 시스템 Python으로 실행해요. 쪽마다 1분쯤 걸리고 PyPI에서 패키지를 받아요. 둘 다 8000번 포트를 쓰니 하나씩 실행해요. 이미지 `memo`, `docker_compose-app`과 그 컨테이너, 볼륨만 만들고 지워요
 - GPU 이미지, 클라우드, 다른 PC로 옮기기는 실행하지 않았어요. 용어 `terms/day37.json`
 
+### 2부 Day06 (2026-12-28) 인공신경망
+
+- 새 쪽 `topics/model/bean-net.html`(원고 `tools/pages/bean_net.py`, 예제 `examples/bean_net/bean_net.py`). 콩 표는 `examples/clean/data/dry_bean.csv`를 같이 써요. 빌드는 CPU로 1분 안쪽이고, ⑥은 새 Python을 따로 켜서 파일만으로 같은 답이 나오는지 확인해요
+- `dl-tensor-training` ③에 XOR, ④에 숫자 하나씩으로 따라가는 역전파를 더했어요(`tools/pages/dl_basics.py`). 자라는 코드 `points_net.py`는 그대로예요
+- 잔차 블록은 CNN ⑦에 있어서 링크만 했고, 해시 대조, 실험노트, 인계 파일은 넣지 않았어요. 용어 `terms/day38.json`
+
 ### 페이지 만들기
 
 - 페이지마다 `tools/pages/*.py` 빌드 스크립트가 있어요. 실행하면 예제를 단계별로 돌리고, 결과를 담아 `topics/.../*.html`과 `*-data.js`를 다시 만들어요.

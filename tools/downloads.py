@@ -73,6 +73,7 @@ PAGES = {
     "backend/simd-speed": ("speed/simd_numpy.py", [], []),
     "backend/upsert": ("upsert/sync_quakes.py", ["data/*", "source.md"], [PG]),
     "backend/web-collection": ("web_collect/scrape.py", ["fake_site.py"], []),
+    "model/bean-net": ("bean_net/bean_net.py", ["examples/clean/data/dry_bean.csv"], []),
     "model/cnn": ("cnn/lines_cnn.py", ["data/**/*"], []),
     "model/codeswitch": ("codeswitch/mixed_language.py", ["examples/gpt/data/pages.jsonl", "terms/day*.json"], [E5]),
     "model/continual": ("continual/remember_forget.py", [], []),

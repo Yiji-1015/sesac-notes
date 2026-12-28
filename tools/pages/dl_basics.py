@@ -217,6 +217,36 @@ outs["f_init"] = chart("가중치를 어떤 크기로 시작하느냐 (64칸 × 
                         f"가중치를 작게(0.01) 시작하면 층마다 값이 약 1/{1 / fac['small']:.0f}로 줄어서 20층 뒤에는 {init_std_last['small']:.0e}이 돼요. 거꾸로 흐르는 기울기도 같이 사라져서 앞쪽 층이 배우지 못해요(기울기 소실).",
                         f"크게(1) 시작하면 층마다 약 {fac['big']:.1f}배씩 커져 {init_std_last['big']:.0e}까지 폭발해요(기울기 폭발).",
                         "He 초기화는 표준편차를 √(2 ÷ 입력 칸 수)로 맞춰서, ReLU가 절반을 0으로 만드는 걸 감안해도 층마다 크기가 거의 유지돼요. PyTorch의 <code>nn.Linear</code>도 기본으로 이와 비슷한 방식(Kaiming 균등분포)으로 시작해요."])
+# ③ XOR: 손으로 정한 가중치로 ReLU 가 있을 때와 없을 때
+Xx, yx = torch.tensor([[0., 0], [0, 1], [1, 0], [1, 1]]), [0, 1, 1, 0]
+Wx = torch.tensor([[1., -1], [-1, 1]])                           # 칸 1: x1 − x2, 칸 2: x2 − x1
+zx = Xx @ Wx.T
+hx = torch.relu(zx)
+S.claim((zx.sum(1) == 0).all() and hx.sum(1).tolist() == yx, "ReLU가 없으면 합이 모두 0, 있으면 정답과 같다")
+n0 = lambda t: ", ".join(f"{float(v) + 0:.0f}" for v in t)  # noqa: E731
+outs["xor"] = S.table("칸 두 개로 XOR 풀기: 칸 1 = x1 − x2, 칸 2 = x2 − x1, 답 = 두 칸을 더한 값", ["입력 (x1, x2)", "정답", "두 칸의 값", "그냥 더하면", "ReLU를 거친 두 칸", "더하면"],
+                      [[n0(a), y_, n0(z), n0([z.sum()]), n0(h), f"<b>{n0([h.sum()])}</b>"] for a, y_, z, h in zip(Xx, yx, zx, hx)],
+                      ["ReLU가 없으면 두 칸이 서로 지워져서 네 입력의 답이 모두 0이에요. 어떤 가중치를 골라도 곱해 더하기 하나와 같아서, 네 점을 맞게 가를 수 없어요.",
+                       "ReLU가 음수를 0으로 막으면 칸 1은 \"x1이 더 큼\", 칸 2는 \"x2가 더 큼\"일 때만 켜져요. 둘을 더하면 \"서로 다름\"이 돼요."])
+# ④ 숫자 하나씩으로 따라가는 역전파
+w1, w2 = torch.tensor(1., requires_grad=True), torch.tensor(2., requires_grad=True)
+hand = lambda a, b: (b * torch.relu(a * 2.) - 3.) ** 2  # noqa: E731  x = 2, 정답 3
+L = hand(w1, w2)
+L.backward()
+S.claim((L.item(), w1.grad.item(), w2.grad.item()) == (1.0, 8.0, 4.0), "손계산과 backward()가 같다")
+with torch.no_grad():
+    nudge = hand(w1 + 0.001, w2).item()
+    w1n, w2n = w1 - 0.01 * w1.grad, w2 - 0.01 * w2.grad
+    Ln = hand(w1n, w2n).item()
+S.claim(abs((nudge - 1) / 0.001 - 8) < 0.1 and Ln < 1, "조금 움직여 잰 기울기도 8 근처, 한 걸음 뒤 손실은 줄어든다")
+outs["hand"] = S.table("거꾸로 한 칸씩 곱해 가기", ["무엇을 조금 키우면", "손실이 변하는 빠르기", "값"],
+                       [["예측 (지금 4)", "2 × (예측 − 정답) = 2 × (4 − 3)", "2"], ["<b>w2</b> (지금 2)", "위의 2 × 은닉값 2", "<b>4</b>"], ["은닉값 (지금 2)", "위의 2 × w2의 값 2", "4"],
+                        ["ReLU에 들어온 값 (지금 2)", "위의 4 × 1 (양수라 그대로 통과)", "4"], ["<b>w1</b> (지금 1)", "위의 4 × 입력 2", "<b>8</b>"]],
+                       ["아래 줄은 바로 앞에서 구한 값을 다시 써요. 층이 많아져도 새로 하는 일은 곱셈 하나씩이에요."])
+outs["hand2"] = S.box("PyTorch와 맞춰 보기", ["w1 = torch.tensor(1., requires_grad=True)", "w2 = torch.tensor(2., requires_grad=True)", "loss = (w2 * torch.relu(w1 * 2) - 3) ** 2", "loss.backward()",
+                                         (f"w1.grad, w2.grad → {w1.grad.item():.0f}, {w2.grad.item():.0f}", 1), (f"w1만 0.001 키운 손실 → {nudge:.6f}", 2), (f"학습률 0.01로 한 걸음 → w1 {w1n.item():.2f}, w2 {w2n.item():.2f}, 손실 {Ln:.3f}", 3)],
+                      ["손으로 구한 값과 같아요.", f"1에서 {nudge - 1:.6f}만큼 늘었어요. 0.001의 약 8배라, 기울기 8이 정말 \"조금 키우면 8배로 는다\"는 뜻임을 알 수 있어요.",
+                       f"기울기가 양수라 두 가중치를 줄였고, 손실이 1에서 {Ln:.3f}{K.josa(f'{Ln:.3f}', '으로', '로')} 줄었어요."])
 flow1 = [[1, "Tensor", "표 → Tensor", "GPU 확인"], [2, "선 하나", "nn.Linear", "곡선을 못 그림"], [3, "신경망", "Linear, ReLU", f"가중치 {wd[(16, 1)][0]}개"], [4, "역전파", "backward()", "기울기"], [5, "학습 루프", "batch, epoch", f"valid {ns['hist'][-1]['valid_acc']:.3f}"]]
 S.save(ROOT / "topics" / "model" / "dl-tensor-training-data.js", {"code": [c for c in code if c["s"] <= 5], "names": S.names(code), "range": [1, 5], "outs": outs, "flow": flow1, "env": ENV})
 why1 = f"""<p>점들을 두 무리로 나누는 문제예요.</p>{K.out("data")}
@@ -239,6 +269,8 @@ steps1 = [
                          ("opt.zero_grad(); loss.backward(); opt.step()", "기울기 지우기 → 계산 → 가중치 옮기기. 학습 한 번"), ("with torch.no_grad()", "채점할 때는 기울기를 계산하지 않아 빨라요.")]), "s2"),
     K.step(3, "신경망 만들기", "Linear와 ReLU를 쌓아 경계를 구부릴 수 있는 모델을 만들어요.",K.idea("Linear를 그냥 여러 개 이어도 결국 곧은 선 하나와 같아요. 곱하고 더하기를 겹쳐도 곱하고 더하기니까요.", "그 사이에 <b>ReLU</b>(음수는 0으로, 양수는 그대로)를 끼우면 달라져요. 곧은 선 여러 개를 꺾어 이어 붙일 수 있게 되어, 경계를 구부릴 수 있어요. 칸(뉴런)이 많을수록 더 복잡하게 구부릴 수 있어요.")
            + 
+           "<p><b>가장 작은 예, XOR</b>: 스위치 두 개가 <b>서로 다를 때만</b> 1인 규칙이에요. (0, 1)과 (1, 0)은 1, (0, 0)과 (1, 1)은 0이에요. 네 점을 정사각형 꼭짓점에 놓으면 같은 답이 대각선으로 마주 봐서, 곧은 선 하나로는 가를 수 없어요. 가중치를 손으로 정해 칸 두 개로 풀어 봐요.</p>"
+           + K.out("xor") +
            "<p>가운데 층의 칸 하나하나를 <b>은닉 칸</b>(hidden unit)이라고 해요. 칸마다 입력에 가중치를 곱해 더한 뒤 <b>ReLU</b>를 거쳐요. ReLU는 음수를 0으로 바꾸는 함수라, 칸 하나는 \"어떤 직선의 한쪽에서는 꺼져 있고, 다른 쪽에서는 멀어질수록 커지는\" 꺾인 면을 만들어요. 마지막 층이 이 꺾인 면들을 가중치를 곱해 더하면, 곧은 조각들을 이어 붙인 꺾은 경계가 나와요(아래 그림).</p>"
            "<p><b>몇 칸이면 될까?</b> 은닉 칸만 충분하면 층 하나짜리 신경망으로도 어떤 연속 함수든 원하는 만큼 가깝게 흉내 낼 수 있다는 게 알려져 있어요(<b>보편 근사 정리</b>). 하지만 \"흉내 낼 수 있다\"일 뿐, 그 가중치를 학습으로 찾을 수 있는지, 처음 보는 데이터에서도 맞는지는 말해 주지 않아요. 그리고 필요한 칸 수가 엄청나게 많을 수 있어요.</p>"
            "<p><b>왜 층을 쌓나?</b> 층을 쌓으면 다음 층이 앞 층의 출력을 다시 꺾어요. 종이를 한 번 접으면 두 겹, 다시 접으면 네 겹이 되듯, 같은 가중치 수로 만들 수 있는 곧은 조각 수가 층마다 곱으로 늘어요. 그래서 깊은 신경망은 같은 크기의 얕은 신경망보다 복잡한 함수를 효율적으로 표현할 수 있어요. 폭(칸 수)과 깊이(층 수)는 사람이 정하는 설정(하이퍼파라미터)이에요.</p>"
@@ -251,6 +283,8 @@ steps1 = [
            + 
            "<p><b>손실은 어떻게 고르나?</b> \"정답이 어떤 확률분포에서 나온다고 볼까\"를 정하면 손실이 따라 나와요. 모델이 낸 값을 그 분포의 모양을 정하는 값(모수, 예를 들어 평균)으로 보고, train 정답이 나올 확률을 가장 크게 하는 것(최대우도)이 곧 −log(확률)의 평균을 가장 작게 하는 거예요. 숫자를 맞히면서 오차가 정규분포라고 보면 제곱 오차(MSE), 둘 중 하나면 베르누이 분포(동전처럼 둘 중 하나가 나오는 분포)라 이진 교차 엔트로피, 여럿 중 하나면 교차 엔트로피가 나와요. <a href=\"ml-regression-classification.html\">회귀와 분류</a> ⑤의 로그 손실이 바로 두 번째예요.</p>"
            "<p>모델의 마지막 출력은 시그모이드를 거치기 전 점수(<b>logit</b>)예요. <code>BCEWithLogitsLoss</code>는 시그모이드와 로그 손실을 한 번에 계산해서, 확률이 0이나 1에 아주 가까울 때 생기는 계산 오차를 피해요.</p>"
+           "<p><b>숫자 하나씩으로 따라가 보기</b>: 입력 2, 정답 3, 가중치 w1 = 1, w2 = 2인 아주 작은 신경망이에요. 앞으로 계산하면 은닉값은 ReLU(1 × 2) = 2, 예측은 2 × 2 = 4, 손실은 쉽게 제곱 오차로 (4 − 3)² = 1이에요. 이제 손실에서부터 거꾸로 가요.</p>"
+           + K.out("hand") + K.out("hand2") +
            "<p><b>역전파</b>: 신경망은 층이 여러 개라 \"앞쪽 가중치가 손실에 얼마나 영향을 줬나\"를 바로 알기 어려워요. 미분의 연쇄 법칙을 쓰면, 손실에 대한 앞 층의 기울기는 (뒤 층의 기울기) × (그 층 안의 기울기)예요. 그래서 앞으로 계산할 때(순전파) 층마다 중간값을 저장해 두고, 출력에서부터 거꾸로 한 층씩 곱해 내려가요. 같은 중간값을 여러 번 다시 쓰니 계산이 빨라요. PyTorch는 계산 과정을 그래프로 기억해 두었다가 <code>backward()</code> 한 번에 이걸 자동으로 해 줘요(<b>자동 미분</b>).</p>"
            "<p><b>가중치는 어떤 값에서 시작하나?</b> 층마다 \"곱해 더하기\"를 하니, 가중치가 조금만 작아도 값이 층마다 줄어들고, 조금만 커도 불어나요. 20층이면 그게 20번 곱해져요. 거꾸로 흐르는 기울기도 같은 곱을 거치니 같이 사라지거나(<b>기울기 소실</b>) 폭발해요(<b>기울기 폭발</b>). 그래서 입력 칸 수에 맞춰 시작 크기를 정해요. ReLU에는 <b>He 초기화</b>(표준편차 √(2 ÷ 입력 칸 수)), tanh 같은 대칭 함수에는 <b>Xavier 초기화</b>를 써요.</p>"
            + K.out("f_init")
@@ -270,15 +304,15 @@ practice1 = [("GPU로 학습한다", "모델과 데이터를 모두 <code>.to(\"
              ("손실이 nan이 된다", "기울기 폭발이에요. 학습률을 줄이고, 초기화를 확인하고, 그래도 안 되면 기울기 크기에 상한을 둬요 (<code>torch.nn.utils.clip_grad_norm_</code>)."),
              ("층을 아주 깊게 쌓고 싶다", "초기화만으로는 수십 층 넘게 안정시키기 어려워요. 층을 건너뛰는 길(잔차 연결)과 정규화 층을 같이 써요 (<a href=\"cnn.html\">CNN</a>의 ResNet)."),
              ("숫자를 맞히는 신경망", "마지막 층을 그대로 두고 <code>nn.MSELoss()</code>를 써요(오차를 정규분포로 본 것). 이상치가 많으면 <code>nn.L1Loss()</code>나 <code>nn.HuberLoss()</code>가 덜 흔들려요."),
-             ("종류가 셋 이상", "마지막 층을 종류 수만큼 칸으로 두고 <code>nn.CrossEntropyLoss()</code>를 써요. 안에서 softmax를 같이 계산하니 모델에는 softmax를 넣지 않아요.")]
+             ("종류가 셋 이상", "마지막 층을 종류 수만큼 칸으로 두고 <code>nn.CrossEntropyLoss()</code>를 써요. 안에서 softmax를 같이 계산하니 모델에는 softmax를 넣지 않아요. 콩 일곱 품종으로 해 보는 예는 <a href=\"bean-net.html\">표 데이터로 신경망 만들고 저장하기</a>에 있어요.")]
 libs1 = [("①", "<code>torch.tensor()</code>, <code>.to()</code>, <code>.unsqueeze()</code>, <code>torch.cuda.is_available()</code>", "Tensor (torch)"), ("②③", "<code>nn.Linear</code>, <code>nn.ReLU</code>, <code>nn.Sequential</code>", "층과 모델 (torch.nn)"),
          ("④", "<code>nn.BCEWithLogitsLoss</code>, <code>loss.backward()</code>, <code>.grad</code>", "손실과 역전파"), ("⑤", "<code>DataLoader</code>, <code>TensorDataset</code>, <code>torch.optim.Adam</code>, <code>torch.no_grad()</code>", "학습 루프")]
 K.build(ROOT / "topics" / "model" / "dl-tensor-training.html", title="Tensor와 신경망 학습", h1="Tensor와 신경망 학습: 층을 쌓아 경계를 배우기", track="모델",
         crumb="모델 &gt; 딥러닝 기초 1/2쪽 &nbsp;|&nbsp; 다음: <a href=\"dl-training-stability.html\" style=\"color:inherit\">학습을 안정시키기</a>",
         one_line="<b>신경망</b>은 Linear 층과 ReLU를 쌓아, 사람이 열을 만들어 주지 않아도 <b>복잡한 경계를 스스로 배워요</b>. 학습은 \"손실 계산 → 역전파로 기울기 → 가중치 조금 옮기기\"의 반복이에요.",
         why=why1, whole=whole1, steps=steps1, code_file="examples/dl/points_net.py", practice=practice1, libs=libs1, libs_note="<code>tensors</code>, <code>accuracy</code>, <code>make_net</code>, <code>train</code>은 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"dl-training-stability.html\">학습을 안정시키기</a>", "학습률, Optimizer, 과적합"), ("<a href=\"ml-regression-classification.html\">회귀와 분류</a>", "신경망 이전의 모델과 평가")],
-        sources=["다루는 범위: Day09 (2026-10-29) GPU, Tensor, ANN, 역전파",
+        next_rows=[("<a href=\"dl-training-stability.html\">학습을 안정시키기</a>", "학습률, Optimizer, 과적합"), ("<a href=\"bean-net.html\">표 데이터로 신경망 만들고 저장하기</a>", "실제 표로 일곱 종류 맞히기, 모델 파일"), ("<a href=\"ml-regression-classification.html\">회귀와 분류</a>", "신경망 이전의 모델과 평가")],
+        sources=["다루는 범위: Day09 (2026-10-29) GPU, Tensor, ANN, 역전파. XOR과 숫자로 따라가는 역전파는 2부 Day06 (2026-12-28) AI Core 인공신경망",
                  "함께 정리한 자료: Simon J. D. Prince, <i>Understanding Deep Learning</i> (MIT Press, 2023) 2~5장, 7장. 지도 학습의 틀, 얕은 신경망과 꺾은선 함수, 보편 근사 정리, 깊이의 효과, 최대우도로 손실 고르기, 역전파와 자동 미분, 초기화와 기울기 소실을 가져왔어요. 값과 그림은 이 예제로 다시 계산했어요",
                  SRC_DATA, "결과 값과 그림: <code>tools/pages/dl_basics.py</code>가 단계별로 실제 실행한 결과 (seed 0)",
                  "공식 문서: <a href=\"https://docs.pytorch.org/tutorials/beginner/basics/intro.html\" target=\"_blank\">PyTorch 기본 익히기</a>, <a href=\"https://docs.pytorch.org/docs/stable/nn.html\" target=\"_blank\">torch.nn</a>"])

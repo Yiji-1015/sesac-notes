@@ -19,6 +19,7 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 ### 🧠 모델 > 📘 수업에서 배운 것 > 딥러닝 기초
 - [GPU, Tensor, ANN](https://yiji-1015.github.io/sesac-notes/topics/model/dl-tensor-training.html): Tensor와 신경망 학습: 층을 쌓아 경계를 배우기
 - [Optimizer와 Regularization](https://yiji-1015.github.io/sesac-notes/topics/model/dl-training-stability.html): 학습을 안정시키기: 학습률, Optimizer, 과적합
+- [표 데이터로 신경망 만들고 저장하기](https://yiji-1015.github.io/sesac-notes/topics/model/bean-net.html): 표 데이터로 신경망 만들고 저장하기: 콩 품종 맞히기
 
 ### 🧠 모델 > 📘 수업에서 배운 것 > 이미지
 - [CNN과 이미지 분류](https://yiji-1015.github.io/sesac-notes/topics/model/cnn.html): CNN과 이미지 분류: 작은 무늬를 어디서든 찾기
