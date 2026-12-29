@@ -252,6 +252,13 @@
 - `dl-tensor-training` ③에 XOR, ④에 제곱 오차의 기울기(`square` 상자, 0.5와 `* 2` 비교)와 숫자 하나씩으로 따라가는 역전파를 더했어요(`tools/pages/dl_basics.py`). 자라는 코드 `points_net.py`는 그대로예요
 - 잔차 블록은 CNN ⑦에 있어서 링크만 했고, 해시 대조, 실험노트, 인계 파일은 넣지 않았어요. 용어 `terms/day38.json`
 
+### 2부 Day07 (2026-12-29) CNN과 Vision
+
+- 새 쪽 `topics/model/photo-classifier.html`(원고 `tools/pages/photos.py`, 예제 `examples/photos/photo_classifier.py`). 처음 실행할 때 ResNet18 가중치 45MB를 받고, 빌드는 CPU로 1~2분이에요
+- 사진 481장은 Open Images의 CC BY 2.0이에요. 출처 `examples/photos/data/sources.csv`를 빼면 안 돼요. 사람 얼굴이 보이거나 정답이 틀린 사진은 골라냈고, 말과 코끼리는 사람이 많이 나와서 쓰지 않았어요
+- `transfer-learning`: 고정한 Backbone을 `eval()`로 두게 고쳤어요. 그랬더니 valid를 다 맞혀서, ⑥⑦의 오류 분석과 무게 주기는 처음부터 배운 ② 모델로 바꿨어요
+- `cnn` ③에 컬러 무늬 계산을 더했고, ⑦은 PyTorch 2.14에서 잔차 연결만으로는 실패하는 seed가 있어 글을 고쳤어요. 학습 결과는 스레드 수(`OMP_NUM_THREADS`)에 따라서도 조금 달라져요
+
 ### 페이지 만들기
 
 - 페이지마다 `tools/pages/*.py` 빌드 스크립트가 있어요. 실행하면 예제를 단계별로 돌리고, 결과를 담아 `topics/.../*.html`과 `*-data.js`를 다시 만들어요.

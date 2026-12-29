@@ -41,6 +41,8 @@ def fit(model, epochs=30, lr=0.01, weight=None):
     opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=lr)
     for _ in range(epochs):
         model.train()
+        if not model[0][0].weight.requires_grad:                  # 고정한 Backbone은      #@4
+            model[0].eval()                                      # 채점 모드로 둬요        #@4
         for i in torch.randperm(len(X_train), generator=torch.Generator().manual_seed(0)).split(32):
             loss = F.cross_entropy(model(X_train[i]), y_train[i], weight=weight)
             opt.zero_grad()
@@ -81,7 +83,7 @@ for p in finetuned[0].parameters():
 fit(finetuned, epochs=5, lr=0.001)                           # 이미 좋은 가중치라 작은 학습률로
 
 # ⑥ 종류별로 보기
-pred = predict(finetuned, X_valid)
+pred = predict(scratch, X_valid)                             # 틀린 게 많은 ②의 모델로
 per_class = classification_report(y_valid, pred, target_names=classes, output_dict=True, zero_division=0)
 cm = confusion_matrix(y_valid, pred)
 
@@ -89,10 +91,9 @@ cm = confusion_matrix(y_valid, pred)
 weight = torch.tensor([len(y_train) / (3 * n) for n in counts.values()], dtype=torch.float32)  # 적을수록 크게
 torch.manual_seed(0)
 weighted = make_model()
-weighted[0].load_state_dict(pretrained.state_dict())
-fit(weighted, epochs=5, lr=0.001, weight=weight)
+fit(weighted, epochs=5, weight=weight)                       # ②와 무게만 달라요
 
 # ⑧ 마지막 한 번: test
 X_test, y_test, _ = load("test")
 test_scores = {name: f1_score(y_test, predict(m, X_test), average="macro")
-               for name, m in {"처음부터": scratch, "Head만": frozen, "미세조정": finetuned, "미세조정 + 무게": weighted}.items()}
+               for name, m in {"처음부터": scratch, "처음부터 + 무게": weighted, "Head만": frozen, "미세조정": finetuned}.items()}

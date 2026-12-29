@@ -96,6 +96,7 @@ PAGES = {
     "model/object-detection": ("detection/boxes.py", ["data/**/*"], []),
     "model/ocr-documents": ("ocr/invoice_ocr.py", ["data/*"], [TESS]),
     "model/opencv-preprocessing": ("opencv/preprocess.py", ["data/**/*"], []),
+    "model/photo-classifier": ("photos/photo_classifier.py", ["data/**/*"], ["처음 실행할 때 ResNet18 가중치(약 45MB)를 내려받아요. 인터넷이 필요하고, 한 번 받으면 다시 받지 않아요. 전체 실행은 CPU로 1~2분 걸려요."]),
     "model/pretrain-data": ("pretrain_data/mix_tokenizer.py", ["examples/gpt/data/notes_corpus.jsonl"], []),
     "model/recsys": ("recsys/recommend.py", [], []),
     "model/rl-basics": ("rl/grid_world.py", [], []),

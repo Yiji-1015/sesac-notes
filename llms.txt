@@ -25,6 +25,7 @@ AI가 참고할 때는 아래 전체 본문 파일 하나를 읽는 것이 가�
 - [CNN과 이미지 분류](https://yiji-1015.github.io/sesac-notes/topics/model/cnn.html): CNN과 이미지 분류: 작은 무늬를 어디서든 찾기
 - [OpenCV 이미지와 영상 전처리](https://yiji-1015.github.io/sesac-notes/topics/model/opencv-preprocessing.html): OpenCV 이미지 전처리: 잡음, 조명, 모양 다루기
 - [사진과 라벨을 입력 크기로](https://yiji-1015.github.io/sesac-notes/topics/model/image-label.html): 사진과 라벨을 입력 크기로: Resize, Padding, Crop
+- [진짜 사진 분류하기](https://yiji-1015.github.io/sesac-notes/topics/model/photo-classifier.html): 진짜 사진 분류하기: ResNet18 빌려 쓰기
 - [전이학습과 오류 분석](https://yiji-1015.github.io/sesac-notes/topics/model/transfer-learning.html): 전이학습과 오류 분석: 미리 배운 특징을 빌려 쓰기
 - [객체 탐지와 YOLO](https://yiji-1015.github.io/sesac-notes/topics/model/object-detection.html): 객체 탐지: 박스를 채점하고 정리하고 잇기
 - [OCR, 문서 구조화, VLM, 엣지 배포](https://yiji-1015.github.io/sesac-notes/topics/model/ocr-documents.html): OCR과 문서 구조화: 사진 속 청구서를 값으로

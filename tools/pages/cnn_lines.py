@@ -109,6 +109,23 @@ outs["s3"] = S.images("③ 무늬 두 개를 그림 두 장에 대 보면 (밝�
                                                                        (save(ns["sample"][1], "s_v.png"), "세로줄 그림"), (save(mp[1, 0], "m_vh.png"), "가로 무늬 반응"), (save(mp[1, 1], "m_vv.png"), "세로 무늬 반응")],
                       [f"평균 반응: 가로줄 그림 → 가로 무늬 {ns['response'][0][0]:.3f}, 세로 무늬 {ns['response'][0][1]:.3f} / 세로줄 그림 → 가로 무늬 {ns['response'][1][0]:.3f}, 세로 무늬 {ns['response'][1][1]:.3f}",
                        "3×3 무늬 하나를 그림 전체에 밀며 대 보니, 맞는 방향의 선이 있는 자리만 밝게 켜졌어요. <b>어디에 있든</b> 같은 무늬로 찾아요. 이게 합성곱이에요. CNN은 이런 무늬를 사람이 정하지 않고 학습으로 찾아요."])
+# 컬러: 채널마다 곱해 더하고, 세 합을 다시 더한다
+edge = torch.zeros(1, 3, 3, 3)
+edge[0, 0, :, 2] = 1                                             # 오른쪽 한 줄이 빨강
+edge[0, 2, :, :2] = 1                                            # 왼쪽 두 줄이 파랑
+rgb_k = torch.zeros(1, 3, 3, 3)
+rgb_k[0, 0], rgb_k[0, 2] = torch.tensor([-1., 0, 1]).expand(3, 3), torch.tensor([1., 0, -1]).expand(3, 3)
+part = (edge * rgb_k).sum((2, 3))[0].tolist()
+total, white = F.conv2d(edge, rgb_k).item(), F.conv2d(edge[:, :1].expand(1, 3, 3, 3), rgb_k).item()
+S.claim(part == [3, 0, 3] and total == 6 == sum(part) and white == 0, "채널별 합 3, 0, 3을 더하면 6, 색이 같은 경계는 0")
+_c = torch.nn.Conv2d(3, 32, 3)
+S.claim(tuple(_c.weight.shape) == (32, 3, 3, 3) and sum(p.numel() for p in _c.parameters()) == 896, "컬러 필터 32개의 가중치 모양")
+_row = lambda t: "[" + ", ".join(f"{v:.0f}" for v in t[0]) + "] × 3줄"  # noqa: E731
+outs["rgb"] = S.table("왼쪽은 파랑, 오른쪽은 빨강인 3×3 자리에 컬러 무늬 하나를 대면", ["채널", "그림의 값", "무늬의 값", "곱해 더한 값"],
+                      [[n, _row(edge[0, i]), _row(rgb_k[0, i]), f"{part[i]:.0f}"] for i, n in enumerate(("빨강", "초록", "파랑"))] + [["<b>모두 더함</b>", "", "", f"<b>{total:.0f}</b>"]],
+                      ["무늬 하나가 채널마다 3×3 숫자판을 따로 가져요. 그래도 세 값을 더해 <b>점수는 하나</b>만 나와요.",
+                       f"같은 자리에 색이 없는 흑백 경계(왼쪽 검정, 오른쪽 흰색)가 오면 합이 {white:.0f}이에요. 이 무늬는 밝기가 아니라 <b>파랑에서 빨강으로 바뀌는 자리</b>를 찾아요.",
+                       "무늬 하나의 숫자는 3 × 3 × 3 = 27개에 편향 하나를 더해 28개예요. <code>nn.Conv2d(3, 32, 3)</code>이면 28 × 32 = 896개고, 결과는 지도 32장이에요."])
 outs["s4"] = S.box("④ make_cnn()", [str(ns["make_cnn"]()).replace("\n", " ")[:220], (f"가중치 수 → {ns['count'](ns['make_cnn']()):,}", 1)],
                    ["3×3 무늬 8개, 그 위에 다시 무늬 16개만 배우면 돼요. 무늬 하나를 그림 모든 자리에 같이 쓰니까(가중치 공유) 가중치가 아주 적어요."])
 outs["s5"] = S.box("⑤ 같은 조건(Adam, 60번)으로 학습, valid 정확도", [f"MLP → {ns['scores']['MLP']:.2f}", (f"CNN → {ns['scores']['CNN']:.2f}", 1)], ["두 모델 다 꽤 맞히지만, 차이는 ⑥에서 크게 드러나요."])
@@ -131,15 +148,25 @@ outs["f_k"] = chart("④의 CNN이 학습으로 찾은 첫 층 무늬 8개와 �
                     ["③에서는 가로, 세로 무늬를 사람이 정했어요. ④의 CNN은 무늬 8개를 정답만 보고 스스로 찾았어요.",
                      "무늬마다 반응하는 그림이 달라요. 어떤 무늬는 가로줄 그림의 선 자리에서만, 어떤 무늬는 세로줄 그림에서만 밝게 켜져요. 둘째 층은 이 8장을 입력으로 받아 다시 무늬를 찾아요."])
 dr = ns["deep_runs"]
+
+
+def deep_valid(sd, bn):                                          # 잔차 블록 16개를 seed만 바꿔 다시 학습
+    torch.manual_seed(sd)
+    return ns["acc"](ns["fit"](ns["make_deep"](ns["DEPTH"], True, bn)).eval(), ns["X_valid"], ns["y_valid"])
+
+
+res_runs, bn_runs = [dr["잔차 연결"]["valid_acc"]] + [deep_valid(sd, False) for sd in (1, 2, 3)], [dr["잔차 + BatchNorm"]["valid_acc"]] + [deep_valid(sd, True) for sd in (1, 2, 3)]
+res_ok = sum(v > 0.9 for v in res_runs)
+S.claim(res_ok < 4 and all(v == 1 for v in bn_runs), "⑦ 잔차만이면 실패하는 seed가 있고, BatchNorm까지면 네 번 다 맞힌다")
 outs["s7"] = S.table(f"⑦ 3×3 합성곱 블록 {ns['DEPTH']}개를 쌓으면 (Adam, 60번)", ["쌓는 방식", "학습 전 맨 앞 층 기울기", "학습 뒤 train 손실", "valid 정확도"],
                      [[nm, f"{r['grad0']:.1e}", f3(r["train_loss"]), f"{r['valid_acc']:.2f}"] for nm, r in dr.items()],
                      [f"그냥 쌓으면 맨 앞 층까지 내려오는 기울기가 {dr['그냥 쌓기']['grad0']:.0e}로 사실상 0이에요. 앞쪽 층이 전혀 바뀌지 않아서 train 손실이 log 2 = 0.693에 그대로 머물러요. 어떤 그림이든 반반으로 찍는다는 뜻이에요. 층이 2개뿐인 ④는 문제없이 배웠는데, 깊게 쌓자마자 배우지 못해요.",
-                      "잔차 연결 하나만 넣었는데 기울기가 살아나서 valid가 맞기 시작해요. 블록마다 입력을 그대로 더해 주는 길이 있어서, 기울기가 그 길로 곧장 앞쪽까지 내려와요.",
-                      "BatchNorm까지 넣으면 train 손실이 0에 가까워져요. 층마다 값의 크기를 다시 맞춰 주니 더 깊이 쌓아도 안정돼요(🔁)."])
+                      f"잔차 연결을 넣으면 맨 앞까지 내려오는 기울기가 {dr['잔차 연결']['grad0']:.2f}로 살아나요. 블록마다 입력을 그대로 더해 주는 길로 곧장 내려오니까요. 그래도 <b>신호가 닿는 것과 잘 배우는 것은 달라요</b>. 시작 가중치(seed)를 바꿔 네 번 해 보니 valid를 맞힌 건 {res_ok}번뿐이에요.",
+                      "BatchNorm까지 넣으면 네 번 모두 valid를 다 맞히고 train 손실도 0에 가까워져요. 층마다 값의 크기를 다시 맞춰 주니 더 깊이 쌓아도 안정돼요(🔁)."])
 g_exp = int(np.floor(np.log10(grads["그냥 쌓기"][0])))   # 그냥 쌓기의 맨 앞 층 기울기 자릿수
 SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 S.claim(dr["그냥 쌓기"]["grad0"] < 1e-6 and abs(dr["그냥 쌓기"]["train_loss"] - np.log(2)) < 0.01, "⑦ 그냥 쌓으면 기울기가 사실상 0이고 손실이 log 2에 머문다")
-S.claim(dr["잔차 연결"]["valid_acc"] > 0.9 and dr["잔차 + BatchNorm"]["train_loss"] < 0.05, "⑦ 잔차 연결이면 valid가 맞고, BatchNorm까지 넣으면 train 손실이 0에 가깝다")
+S.claim(dr["잔차 연결"]["grad0"] > 0.01 and dr["잔차 + BatchNorm"]["train_loss"] < 0.05, "⑦ 잔차 연결이면 기울기가 닿고, BatchNorm까지 넣으면 train 손실이 0에 가깝다")
 outs["f_g"] = chart("층마다 기울기 크기 (학습 전, 블록 16개)", P_G, "",
                     [f"분홍(그냥 쌓기)은 뒤에서 앞으로 갈수록 층마다 일정 비율로 줄어서, 맨 앞에서는 10{str(g_exp).translate(SUP)} 근처까지 떨어져요. <a href=\"dl-tensor-training.html\">딥러닝 기초</a> ④의 기울기 소실이 실제 CNN에서 일어난 거예요.",
                      "민트(잔차)와 보라(잔차 + BatchNorm)는 앞쪽까지 크기가 거의 그대로예요."])
@@ -177,6 +204,7 @@ steps = [
            + K.result("s3")
            + K.code_table([("[[-1,-1,-1],[2,2,2],[-1,-1,-1]]", "가운데 줄이 밝고 위아래가 어두우면 큰 값. 가로 선 무늬"), ("horizontal_kernel.T", "뒤집으면 세로 선 무늬"),
                            ("F.conv2d(sample, kernels, padding=1)", "무늬를 그림 모든 자리에 대 보고 곱해서 더한 값을 지도로. 가장자리에 0을 둘러 크기를 유지"), ("F.relu(...)", "음수 반응은 0으로")])
+           + "<p><b>컬러 그림이면?</b> 여기 그림은 흑백 한 장이지만, 사진은 빨강, 초록, 파랑 세 장이 겹쳐 있어요. 무늬도 세 장짜리가 되고, 같은 자리에서 세 장을 한꺼번에 봐요.</p>" + K.out("rgb")
            + K.try_("같은 무늬를 padding, stride, dilation만 바꿔 대 보면 출력 크기는?", "t3"), "s3"),
     K.step(4, "CNN 만들기", "합성곱과 풀링을 두 번 쌓고, 마지막에 위치를 평균 내 분류해요.",K.idea("합성곱으로 작은 무늬(선, 모서리)를 찾고, <b>풀링</b>으로 그림을 절반으로 줄여요. 풀링은 2×2 칸 중 가장 큰 값만 남겨서 \"이 근처에 무늬가 있다\"는 정보만 남겨요.", "이걸 두 번 쌓으면 뒤 층은 앞 층이 찾은 작은 무늬들을 조합해 더 큰 모양을 찾아요. 마지막에 위치마다의 값을 평균 내면, 무늬가 어디 있었는지와 상관없이 \"있다, 없다\"만 남아 분류해요.")
            + 
@@ -218,8 +246,8 @@ libs = [("①", "<code>datasets.ImageFolder</code>, <code>transforms.Compose</co
 K.build(ROOT / "topics" / "model" / "cnn.html", title="CNN과 이미지 분류", h1="CNN과 이미지 분류: 작은 무늬를 어디서든 찾기", track="모델", crumb="모델 &gt; 이미지",
         one_line="<b>CNN</b>은 작은 무늬(합성곱)를 그림 전체에 밀며 찾아요. 그래서 <b>가중치가 훨씬 적고</b>, 물체의 <b>위치가 바뀌어도</b> 같은 물체로 알아봐요.",
         why=why, whole=whole, steps=steps, code_file="examples/cnn/lines_cnn.py", practice=practice, libs=libs, libs_note="<code>load</code>, <code>make_mlp</code>, <code>make_cnn</code>, <code>count</code>, <code>fit</code>, <code>acc</code>, <code>make_deep</code>는 이 파일 안에서 정의한 함수, <code>Block</code>은 클래스예요.",
-        next_rows=[("<a href=\"transfer-learning.html\">전이학습과 오류 분석</a>", "미리 배운 CNN 빌려 쓰기"), ("<a href=\"opencv-preprocessing.html\">OpenCV 전처리</a>", "모델에 넣기 전 그림 다듬기")],
-        sources=["다루는 범위: Day11 (2026-11-02) Image Tensor, CNN, Pooling, 이미지 분류",
+        next_rows=[("<a href=\"photo-classifier.html\">진짜 사진 분류하기</a>", "ResNet18을 빌려 동물 사진 맞히기"), ("<a href=\"transfer-learning.html\">전이학습과 오류 분석</a>", "미리 배운 CNN 빌려 쓰기"), ("<a href=\"opencv-preprocessing.html\">OpenCV 전처리</a>", "모델에 넣기 전 그림 다듬기")],
+        sources=["다루는 범위: Day11 (2026-11-02) Image Tensor, CNN, Pooling, 이미지 분류. 컬러 무늬 계산은 2부 Day07 (2026-12-29)",
                  "함께 정리한 자료: Simon J. D. Prince, <i>Understanding Deep Learning</i> (MIT Press, 2023) 10장(합성곱 신경망), 11장(잔차 신경망). 지역성과 가중치 공유, 이동 등변성, padding, stride, dilation, 채널과 1×1 합성곱, 수용 영역, 업샘플링, 잔차 연결, BatchNorm, ResNet, DenseNet, U-Net을 가져왔어요. ⑦의 실험과 그림은 이 예제로 직접 계산했어요",
                  "데이터: <code>examples/cnn/data/</code> (64×64 가로줄, 세로줄 그림. 기존 노트와 같은 예제)", "결과 값: <code>tools/pages/cnn_lines.py</code> (seed 0)",
                  "공식 문서: <a href=\"https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html\" target=\"_blank\">nn.Conv2d</a>, <a href=\"https://docs.pytorch.org/vision/stable/generated/torchvision.datasets.ImageFolder.html\" target=\"_blank\">ImageFolder</a>"])

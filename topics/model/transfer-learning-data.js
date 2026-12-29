@@ -153,6 +153,14 @@ window.PAGE = {
    "s": 2
   },
   {
+   "t": "        if not model[0][0].weight.requires_grad:  # 고정한 Backbone은",
+   "s": 4
+  },
+  {
+   "t": "            model[0].eval()  # 채점 모드로 둬요",
+   "s": 4
+  },
+  {
    "t": "        for i in torch.randperm(len(X_train), generator=torch.Generator().manual_seed(0)).split(32):",
    "s": 2
   },
@@ -313,7 +321,7 @@ window.PAGE = {
    "s": 6
   },
   {
-   "t": "pred = predict(finetuned, X_valid)",
+   "t": "pred = predict(scratch, X_valid)  # 틀린 게 많은 ②의 모델로",
    "s": 6
   },
   {
@@ -345,11 +353,7 @@ window.PAGE = {
    "s": 7
   },
   {
-   "t": "weighted[0].load_state_dict(pretrained.state_dict())",
-   "s": 7
-  },
-  {
-   "t": "fit(weighted, epochs=5, lr=0.001, weight=weight)",
+   "t": "fit(weighted, epochs=5, weight=weight)  # ②와 무게만 달라요",
    "s": 7
   },
   {
@@ -369,7 +373,7 @@ window.PAGE = {
    "s": 8
   },
   {
-   "t": "               for name, m in {\"처음부터\": scratch, \"Head만\": frozen, \"미세조정\": finetuned, \"미세조정 + 무게\": weighted}.items()}",
+   "t": "               for name, m in {\"처음부터\": scratch, \"처음부터 + 무게\": weighted, \"Head만\": frozen, \"미세조정\": finetuned}.items()}",
    "s": 8
   }
  ],
@@ -430,8 +434,8 @@ window.PAGE = {
    "rows": [
     [
      "처음부터 학습 (②)",
-     "0.700",
-     "<span class=\"bad\">0.686</span>"
+     "0.644",
+     "<span class=\"bad\">0.637</span>"
     ],
     [
      "미리 배운 Backbone + Head만 학습 (④)",
@@ -466,7 +470,7 @@ window.PAGE = {
    "lines": [
     "가중치 수 → 2,187개",
     [
-     "valid → 정확도 0.700, macro F1 0.686",
+     "valid → 정확도 0.644, macro F1 0.637",
      1
     ]
    ],
@@ -509,60 +513,109 @@ window.PAGE = {
     "그런데도 ②보다 훨씬 잘 맞혀요. 빌려 온 Backbone이 이미 \"도형을 구분하는 특징\"을 뽑아 주니까요."
    ]
   },
+  "bn": {
+   "title": "④에서 model[0].eval()을 빼면 (첫 BatchNorm, 앞의 세 채널)",
+   "cols": [
+    "Backbone 안의 값",
+    "빌려 온 값",
+    "eval() 있음",
+    "eval() 없음"
+   ],
+   "rows": [
+    [
+     "합성곱 가중치",
+     "0.096, -0.187, 0.208",
+     "그대로",
+     "그대로"
+    ],
+    [
+     "기억한 평균",
+     "0.023, 0.096, 0.065",
+     "그대로",
+     "<span class=\"bad\">0.028, 0.128, 0.083</span>"
+    ],
+    [
+     "기억한 분산",
+     "0.005, 0.009, 0.006",
+     "그대로",
+     "<span class=\"bad\">0.005, 0.007, 0.006</span>"
+    ]
+   ],
+   "notes": [
+    "<code>requires_grad = False</code>는 <b>기울기로 고치는 것</b>만 막아요. BatchNorm의 평균과 분산은 기울기가 아니라 지나가는 그림을 보고 바뀌어서, 따로 <code>eval()</code>로 막아야 해요. 오류 메시지는 없어요."
+   ]
+  },
   "s5": {
    "title": "⑤ 전체를 작은 학습률(0.001)로 5번 더",
    "lines": [
     [
-     "valid → 정확도 0.978, macro F1 0.978",
+     "valid → 정확도 1.000, macro F1 1.000",
      1
     ]
    ],
    "notes": [
-    "④(1.000)보다 오히려 조금 떨어졌어요. 그림 180장으로 Backbone까지 고치면, 빌려 온 좋은 특징이 우리 데이터에 맞춰 흐트러질 수 있어요. 데이터가 적을 때는 Head만 배우는 게 나을 때가 많아요. 원래 데이터와 우리 데이터가 많이 다르고 데이터가 넉넉할수록 미세조정의 효과가 커요."
+    "④와 거의 같아요. 빌려 온 특징이 이미 잘 맞아서 더 고칠 게 없었어요. 원래 데이터와 우리 데이터가 많이 다르고 데이터가 넉넉할수록 미세조정의 효과가 커요."
    ]
   },
   "s6": {
-   "title": "⑥ 종류별 성적 (valid)",
+   "title": "⑥ ②의 모델을 종류별로 보면 (valid)",
    "cols": [
     "종류",
+    "train 장수",
     "precision",
-    "recall",
-    "valid 장수"
+    "recall"
    ],
    "rows": [
     [
      "circle",
-     "0.94",
-     "1.00",
-     30
+     120,
+     "0.48",
+     "1.00"
     ],
     [
      "square",
+     40,
      "1.00",
-     "0.97",
-     30
+     "0.37"
     ],
     [
      "triangle",
+     20,
      "1.00",
-     "0.97",
-     30
+     "0.57"
     ]
    ],
    "notes": [
-    "혼동 행렬 (행: 실제, 열: 예측) → [[30, 0, 0], [1, 29, 0], [1, 0, 29]]",
-    "틀린 2장은 모두 \"원\"으로 잘못 답했어요. train에 원이 가장 많아서 애매하면 원 쪽으로 기우는 거예요. 정확도 하나로는 이런 치우침이 안 보여서 종류별로 봐요. macro F1은 종류마다 F1을 구해 <b>똑같은 무게로</b> 평균 낸 값이라 적은 종류도 공평하게 반영돼요."
+    "혼동 행렬 (행: 실제, 열: 예측) → [[30, 0, 0], [19, 11, 0], [13, 0, 17]]",
+    "틀린 32장을 <b>모두 \"원\"</b>으로 답했어요. train에 원이 가장 많아서 애매하면 원 쪽으로 기울어요. 원의 recall은 1.00인데 네모는 0.37예요. 정확도 0.64 하나로는 이 치우침이 안 보여요.",
+    "macro F1은 종류마다 F1을 구해 <b>똑같은 무게로</b> 평균 낸 값이라, 적은 종류를 놓치면 바로 떨어져요."
    ]
   },
   "s6img": {
-   "title": "틀린 그림",
+   "title": "틀린 32장 중 여섯 장",
    "images": [
     [
-     "img/transfer/wrong52.png",
+     "img/transfer/wrong0.png",
      "정답 square → 예측 circle"
     ],
     [
-     "img/transfer/wrong62.png",
+     "img/transfer/wrong1.png",
+     "정답 square → 예측 circle"
+    ],
+    [
+     "img/transfer/wrong2.png",
+     "정답 square → 예측 circle"
+    ],
+    [
+     "img/transfer/wrong3.png",
+     "정답 triangle → 예측 circle"
+    ],
+    [
+     "img/transfer/wrong4.png",
+     "정답 triangle → 예측 circle"
+    ],
+    [
+     "img/transfer/wrong5.png",
      "정답 triangle → 예측 circle"
     ]
    ],
@@ -571,20 +624,43 @@ window.PAGE = {
    ]
   },
   "s7": {
-   "title": "⑦ 종류별 무게를 주고 미세조정",
-   "lines": [
+   "title": "⑦ 무게 없이 → 무게를 주고 (valid, 종류마다 30장, seed만 바꿔 네 번)",
+   "cols": [
+    "seed",
+    "찾은 세모 (가장 적은 종류)",
+    "찾은 원 (가장 많은 종류)",
+    "macro F1"
+   ],
+   "rows": [
     [
-     "weight → [0.5, 1.5, 3.0]  (circle, square, triangle)",
-     1
+     0,
+     "17 → <b>30</b>",
+     "30 → 17",
+     "0.64 → 0.48"
     ],
     [
-     "valid → 정확도 0.989, macro F1 0.989",
-     2
+     1,
+     "24 → <b>29</b>",
+     "28 → 24",
+     "0.80 → 0.78"
+    ],
+    [
+     2,
+     "27 → <b>29</b>",
+     "29 → 21",
+     "0.59 → 0.74"
+    ],
+    [
+     3,
+     "23 → <b>30</b>",
+     "30 → 28",
+     "0.64 → 0.86"
     ]
    ],
    "notes": [
-    "적은 종류일수록 틀렸을 때 손실을 크게 쳐요. 세모 하나를 틀리면 원 하나를 틀린 것의 6배로요.",
-    "⑤(0.978)와 비교하면 valid에서 0.989로 조금 올랐어요."
+    "무게는 circle 0.5, square 1.5, triangle 3.0이에요. 세모 하나를 틀리면 원 하나를 틀린 것의 6배로 쳐요.",
+    "네 번 모두 <b>세모를 더 찾았고, 대신 원을 더 놓쳤어요</b>. 무게는 공짜가 아니라 어느 쪽 실수를 줄일지 고르는 거예요.",
+    "macro F1은 네 번 중 2번만 올랐어요. 무게를 줬다고 전체 성적이 늘 좋아지지는 않아요."
    ]
   },
   "s8": {
@@ -596,23 +672,24 @@ window.PAGE = {
    "rows": [
     [
      "처음부터",
-     "0.663"
+     "0.702"
+    ],
+    [
+     "처음부터 + 무게",
+     "0.552"
     ],
     [
      "Head만",
-     "0.967"
+     "1.000"
     ],
     [
      "미세조정",
-     "0.967"
-    ],
-    [
-     "미세조정 + 무게",
-     "0.967"
+     "1.000"
     ]
    ],
    "notes": [
-    "빌려 온 Backbone을 쓴 방법들이 처음부터 배운 것보다 크게 나아요. 그 사이의 차이(Head만, 미세조정, 무게)는 30장 중 한두 장이라 우연일 수 있어요. 이 데이터로 확실히 말할 수 있는 건 \"빌려 오면 훨씬 낫다\"까지예요."
+    "빌려 온 Backbone을 쓴 두 방법이 처음부터 배운 쪽보다 크게 나아요. 무게로 치우침을 달래는 것보다 좋은 특징을 빌려 오는 쪽이 이 그림에서는 훨씬 효과가 컸어요.",
+    "test가 30장뿐이라, Head만 배운 것과 미세조정 중 무엇이 나은지는 이 표로 말할 수 없어요."
    ]
   }
  },
@@ -666,5 +743,5 @@ window.PAGE = {
    "비교"
   ]
  ],
- "env": "Python 3.13.5, PyTorch 2.13.0+cpu, CPU (seed 0)"
+ "env": "Python 3.13.16, PyTorch 2.14.1+cu130, CPU (seed 0)"
 };
