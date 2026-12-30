@@ -42,6 +42,7 @@ QUAKES = ["data/usgs_pages/*", "source.md"]
 # 필요한 파일은 코드 폴더 기준. examples/ 나 terms/ 로 시작하면 저장소 기준.
 PAGES = {
     "backend/agent-tool-control": ("agent_control/agent.py", [], []),
+    "backend/mcp-tools": ("mcp/use_tools.py", ["*.py"], ["<code>mcp</code> 2.x가 필요해요. 1.x에는 <code>MCPServer</code>와 <code>Client</code>가 없어요."]),
     "backend/agent-tools": ("agent_tools/agent.py", [ING, RAG + "more_chunks.json"], [E5]),
     "backend/api-collection": ("api_collect/collect_api.py", ["fake_server.py"], [NET]),
     "backend/chunking": ("ingest/chunk_docs.py", ["out/units.json"], [E5_TOK]),
@@ -97,6 +98,7 @@ PAGES = {
     "model/ocr-documents": ("ocr/invoice_ocr.py", ["data/*"], [TESS]),
     "model/opencv-preprocessing": ("opencv/preprocess.py", ["data/**/*"], []),
     "model/photo-classifier": ("photos/photo_classifier.py", ["data/**/*"], ["처음 실행할 때 ResNet18 가중치(약 45MB)를 내려받아요. 인터넷이 필요하고, 한 번 받으면 다시 받지 않아요. 전체 실행은 CPU로 1~2분 걸려요."]),
+    "model/power-forecast": ("power/power_forecast.py", ["data/*"], []),
     "model/pretrain-data": ("pretrain_data/mix_tokenizer.py", ["examples/gpt/data/notes_corpus.jsonl"], []),
     "model/recsys": ("recsys/recommend.py", [], []),
     "model/rl-basics": ("rl/grid_world.py", [], []),
@@ -116,7 +118,7 @@ PAGES = {
 PIP = {"sklearn": "scikit-learn", "cv2": "opencv-python", "PIL": "pillow", "bs4": "beautifulsoup4",
        "dotenv": "python-dotenv", "psycopg": '"psycopg[binary]"', "sentence_transformers": "sentence-transformers",
        "langchain_core": "langchain-core",
-       "pymupdf": '"pymupdf>=2.0"'}
+       "pymupdf": '"pymupdf>=2.0"', "mcp": '"mcp>=2"', "dateutil": "python-dateutil"}
 # import 에 안 보이지만 실행할 때 필요한 것
 PIP_MORE = {"fastapi": ["uvicorn"], "fastapi.testclient": ["httpx"], "sqlalchemy+postgres": ['"psycopg[binary]"']}
 SERVERS = {"api/main.py": "uvicorn main:app --reload", "db_api/app.py": "uvicorn app:app --reload"}

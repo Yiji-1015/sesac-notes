@@ -259,6 +259,14 @@
 - `transfer-learning`: 고정한 Backbone을 `eval()`로 두게 고쳤어요. 그랬더니 valid를 다 맞혀서, ⑥⑦의 오류 분석과 무게 주기는 처음부터 배운 ② 모델로 바꿨어요
 - `cnn` ③에 컬러 무늬 계산을 더했고, ⑦은 PyTorch 2.14에서 잔차 연결만으로는 실패하는 seed가 있어 글을 고쳤어요. 학습 결과는 스레드 수(`OMP_NUM_THREADS`)에 따라서도 조금 달라져요
 
+### 2부 Day08 (2026-12-30) 시퀀스와 Agent
+
+- 원본 HTML이 61MB인데 57MB는 안에 묶인 실습 ZIP이에요. 본문은 `const DATA=` JSON 안의 `scenes`에 있어요
+- `topics/model/power-forecast.html`(원고 `tools/pages/power.py`, 예제 `examples/power`). 데이터는 jenfly/opsd(MIT)이고, 저작권 표시를 원본 자료 칸에 남겨 뒀어요
+- `topics/backend/mcp-tools.html`(원고 `tools/pages/mcp_tools.py`, 예제 `examples/mcp`). `mcp` 2.x로 썼어요. 1.x와 이름이 달라요(`FastMCP` → `MCPServer`, `ClientSession` → `Client`)
+- `sequence-models` ④에 문 계산과 기울기 표를 더했어요
+- 만들지 않은 것: Transformer 다시 설명, 세 모델을 한 API로 묶기, 모델 교환과 보고서 (겹치거나 부수 로직)
+
 ### 페이지 만들기
 
 - 페이지마다 `tools/pages/*.py` 빌드 스크립트가 있어요. 실행하면 예제를 단계별로 돌리고, 결과를 담아 `topics/.../*.html`과 `*-data.js`를 다시 만들어요.

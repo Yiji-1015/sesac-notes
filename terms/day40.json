@@ -1,0 +1,3 @@
+[
+ {"term": "MCP", "aliases": ["Model Context Protocol"], "full": "Model Context Protocol", "short": "도구를 가진 프로그램(서버)과 도구를 쓰는 프로그램(클라이언트) 사이의 공통 약속이에요. 쓰는 쪽은 도구 코드를 몰라도 목록을 받고, 이름과 인수로 불러요.", "analogy": "기기마다 다르던 충전 단자를 USB-C 하나로 맞춘 것.", "day": 40, "key": true}
+]

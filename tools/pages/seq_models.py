@@ -32,6 +32,45 @@ outs["s1"] = S.box("① batch(\"train\")", [(f"X_train.shape → {tuple(ns['X_tr
 outs["s2"] = S.box("② 평균만 보는 모델", [(f"valid 정확도 → {ns['acc_mean']:.2f}", 1)], ["채운 0은 빼고 진짜 값들만 평균했어요. 그래도 순서 정보가 사라져서 구분하지 못해요."])
 outs["s3"] = S.box("③ RNN", [(f"valid 정확도 → {ns['acc_rnn']:.2f}", 1)], ["시점을 하나씩 읽으며 \"지금까지 본 것의 요약\"(hidden state)을 갱신하고, 진짜 마지막 시점의 요약으로 판단했어요."])
 outs["s4"] = S.box("④ LSTM", [(f"valid 정확도 → {ns['acc_lstm']:.2f}", 1)], ["이 데이터는 짧아서 RNN도 충분했어요. 기록이 길어질수록 RNN은 앞쪽을 잊기 쉬워서 LSTM이 유리해져요."])
+
+
+def cell(f, i, o, c_before=0.8, g=0.5):                          # LSTM 칸 하나의 계산: 문 세 개로 기억을 고치고 꺼내기
+    c = f * c_before + i * g
+    return c, o * float(torch.tanh(torch.tensor(c)))
+
+
+cases = [("앞 기억을 지키기", 1.0, 0.0, 1.0), ("반만 남기고 새로 적기", 0.5, 1.0, 1.0), ("기억은 두고 꺼내지 않기", 1.0, 0.0, 0.0)]
+vals = [cell(f, i, o) for _, f, i, o in cases]
+S.claim(vals[0][0] == vals[2][0] == 0.8 and vals[2][1] == 0, "④ 출력 문을 닫아도 기억은 그대로")
+outs["gate"] = S.table("④ 문 세 개를 바꿔 보기 (앞 기억 0.8, 새로 적을 내용 0.5)", ["하고 싶은 일", "잊는 문", "입력 문", "출력 문", "새 기억", "꺼낸 값"],
+                       [[nm, f, i, o, f"{f} × 0.8 + {i} × 0.5 = <b>{c:.2f}</b>", f"{h:.2f}"] for (nm, f, i, o), (c, h) in zip(cases, vals)],
+                       ["새 기억 = 잊는 문 × 앞 기억 + 입력 문 × 새로 적을 내용. 잊는 문은 이름과 달리 <b>1이면 다 남기고 0이면 다 지워요.</b>",
+                        "꺼낸 값 = 출력 문 × tanh(새 기억). 셋째 줄처럼 출력 문을 닫아도 기억 0.80은 그대로 다음 시점으로 넘어가요.",
+                        "여기서는 문 값을 손으로 정했지만, 실제로는 그 시점의 입력과 바로 앞에서 꺼낸 값으로 시점마다 계산해요. 어떻게 열고 닫을지를 학습으로 배워요."])
+
+
+def reach(kind, length, open_gate=False):                        # 마지막 기억에서 첫 시점까지 내려온 기울기 크기 (seed 20개의 가운데 값)
+    got = []
+    for sd in range(20):
+        torch.manual_seed(sd)
+        m = getattr(torch.nn, kind)(3, 16, batch_first=True)
+        if open_gate:
+            with torch.no_grad():
+                m.bias_ih_l0[16:32] = 2.0                        # 잊는 문의 편향 (문 순서: 입력, 잊는, 새 내용, 출력)
+                m.bias_hh_l0[16:32] = 2.0
+        x = torch.randn(1, length, 3, requires_grad=True)
+        m(x)[0][:, -1].sum().backward()
+        got.append(x.grad[0, 0].norm().item())
+    return sorted(got)[10]
+
+
+LENS = (5, 30, 60)
+g_rnn, g_lstm, g_open = ([reach(k, n, o) for n in LENS] for k, o in (("RNN", False), ("LSTM", False), ("LSTM", True)))
+S.claim(g_rnn[2] < 1e-12 and g_lstm[2] < 1e-9 and g_open[2] > 0.05, "④ 길어지면 RNN도 LSTM도 0에 가깝고, 잊는 문을 연 LSTM만 남는다")
+tiny = lambda v: f"{v:.2f}" if v >= 0.01 else f"{v:.0e}"  # noqa: E731
+outs["reach"] = S.table("④ 첫 시점까지 내려온 기울기 (학습 전)", ["모델"] + [f"길이 {n}" for n in LENS], [["RNN", *map(tiny, g_rnn)], ["LSTM", *map(tiny, g_lstm)], ["<b>LSTM, 잊는 문을 열어 둠</b>", *[f"<b>{tiny(v)}</b>" for v in g_open]]],
+                        ["기울기가 0에 가까우면 첫 시점을 어떻게 읽어야 할지 고칠 수 없어요. <code>3e-17</code>은 0.00…03으로 0이 16번 이어지는 수예요.",
+                         "<b>LSTM이라고 저절로 해결되지는 않아요.</b> 처음에는 잊는 문이 반쯤만 열려 있어서 시점마다 기억이 절반씩 줄어요. 문을 열어 두고 시작하면 60시점 앞까지 신호가 닿아요."])
 w = ns["weights"][0].tolist()
 L = int(ns["len_valid"][0])
 S.claim(sorted(range(L), key=lambda i: -w[i])[:2] == [0, 1] and w[0] + w[1] > 0.5 and all(x == 0 for x in w[L:]), "⑤ 앞의 두 시점에 가중치가 몰리고, 채운 자리는 정확히 0")
@@ -72,6 +111,9 @@ steps = [
                   "LSTM은 메모 옆에 문(<b>gate</b>) 세 개를 둬요. <b>잊는 문</b>은 기존 메모를 얼마나 지울지, <b>입력 문</b>은 방금 읽은 걸 얼마나 적을지, <b>출력 문</b>은 메모 중 얼마나 꺼내 쓸지를 0~1 사이 값으로 정해요. 잊는 문을 1 가까이 열어 두면 앞쪽 내용이 그대로 끝까지 가요.",
                   "이번 기록은 짧아서(최대 12시점) RNN과 차이가 없어요. 차이는 기록이 수십, 수백 시점으로 길어질 때 나요.")
            + K.result("s4")
+           + "<p>문이 하는 일은 곱하기와 더하기예요. 숫자 하나짜리 기억으로 계산해 봐요.</p>" + K.out("gate")
+           + "<p><b>왜 기억을 따로 두나요?</b> 학습은 마지막 오차에서 거꾸로 거슬러 가며 고칠 양(기울기)을 전해요. 시점을 하나 지날 때마다 어떤 값이 곱해지는데, 0.8을 60번 곱하면 0.0000015이고 1.2를 60번 곱하면 56,000이 넘어요. 앞은 <b>기울기 소실</b>, 뒤는 <b>기울기 폭발</b>이에요. LSTM의 기억은 잊는 문이 1이면 1을 곱하며 지나가서 줄지 않아요.</p>" + K.out("reach")
+           + "<p>폭발은 따로 막아요. 학습할 때 <code>loss.backward()</code>와 <code>opt.step()</code> 사이에 <code>nn.utils.clip_grad_norm_(model.parameters(), 1.0)</code>을 넣으면 기울기 전체 크기가 1을 넘을 때만 줄여요. 작은 기울기를 키워 주지는 않아서 소실에는 소용이 없어요.</p>"
            + K.code_table([("nn.LSTM", "RNN과 같은 자리에 바꿔 끼워요. ③의 클래스를 그대로 물려받았어요."), ("pack_padded_sequence(X, lengths, enforce_sorted=False)", "채운 자리를 아예 읽지 않게 묶어서 넘겨요."), ("_, (h_n, _) = self.rnn(packed)", "기록마다 진짜 마지막 기억")]), "s4"),
     K.step(5, "Attention: 중요한 시점 고르기", "Attention은 마지막 메모 하나에 기대지 않고, 모든 시점의 메모를 보고 중요한 시점에 무게를 더 줘서 섞어요. 어디를 봤는지 가중치로 보여요.",
            K.idea("RNN은 마지막 메모 하나로 판단하니, 중요한 게 앞쪽에 있으면 그게 메모에 잘 남아 있길 바랄 수밖에 없어요.",
@@ -89,13 +131,13 @@ steps = [
                          ("((ae(W) - W) ** 2).mean(1)", "창마다 복원 오차"), ("err_train.mean() + 3 * err_train.std()", "정상 데이터 오차의 범위 밖을 이상으로")]), "s6"),
 ]
 practice = [("문장을 다룬다", "글자를 숫자로 바꾸는 단계(Tokenizer, Embedding)가 앞에 붙어요. 요즘은 RNN보다 Attention을 쌓은 Transformer를 주로 써요 (<a href=\"llm-principles.html\">Transformer 구조</a>)."),
-            ("앞을 예측한다", "지금까지의 창으로 다음 값을 맞히는 회귀로 바꾸면 돼요. 미래 값이 입력에 섞이지 않게, 시간 순서대로 train, valid, test를 나눠요."),
+            ("앞을 예측한다", "지금까지의 창으로 다음 값을 맞히는 회귀로 바꾸면 돼요. 처음부터 끝까지 한 예는 <a href=\"power-forecast.html\">내일 전력 소비량 예측하기</a>에 있어요."),
             ("이상 기준", "평균 + 3σ는 출발점일 뿐이에요. 알람이 너무 많거나 적으면 업무 비용을 보고 조정해요.")]
 libs = [("①", "<code>pad_sequence</code>, <code>torch.arange</code>", "묶기 (torch)"), ("③④", "<code>nn.RNN</code>, <code>nn.LSTM</code>, <code>pack_padded_sequence</code>", "순서 모델"), ("⑤", "<code>torch.softmax</code>, <code>masked_fill</code>", "Attention"), ("⑥", "<code>Tensor.unfold</code>, <code>nn.Sequential</code>", "Autoencoder")]
 K.build(ROOT / "topics" / "model" / "sequence-models.html", title="순서 모델", h1="순서 모델: RNN, LSTM, Attention, Autoencoder", track="모델", crumb="모델 &gt; 순서 모델과 Transformer",
         one_line="순서가 있는 데이터는 <b>순서를 읽어야</b> 구분돼요. RNN과 LSTM은 <b>차례로 읽으며 기억</b>하고, Attention은 <b>중요한 시점을 골라</b> 보고, Autoencoder는 <b>잘 되살려지지 않는 구간</b>을 이상으로 찾아요.",
         why=why, whole=whole, steps=steps, code_file="examples/seq/seq_models.py", practice=practice, libs=libs, libs_note="<code>batch</code>, <code>fit</code>, <code>windows</code>와 모델 클래스들은 이 파일 안에서 정의했어요.",
-        next_rows=[("<a href=\"llm-principles.html\">Transformer 구조</a>", "Attention을 쌓은 Transformer와 LLM"), ("<a href=\"dl-tensor-training.html\">Tensor와 신경망 학습</a>", "학습 루프의 기본")],
-        sources=["다루는 범위: Day12 (2026-11-02) Sequence Tensor, RNN, LSTM, Autoencoder, Transformer 입문", "데이터: <code>examples/seq/data/</code> (기존 노트와 같은 센서 기록 예제). ⑥의 튀는 값은 확인을 위해 일부러 넣은 것",
+        next_rows=[("<a href=\"power-forecast.html\">내일 전력 소비량 예측하기</a>", "LSTM으로 다음 날 값을 맞히고, 틀린 날 보고 고치기"), ("<a href=\"llm-principles.html\">Transformer 구조</a>", "Attention을 쌓은 Transformer와 LLM"), ("<a href=\"dl-tensor-training.html\">Tensor와 신경망 학습</a>", "학습 루프의 기본")],
+        sources=["다루는 범위: Day12 (2026-11-02) Sequence Tensor, RNN, LSTM, Autoencoder, Transformer 입문. ④의 문 계산과 기울기는 2부 Day08 (2026-12-30)", "데이터: <code>examples/seq/data/</code> (기존 노트와 같은 센서 기록 예제). ⑥의 튀는 값은 확인을 위해 일부러 넣은 것",
                  "결과 값: <code>tools/pages/seq_models.py</code> (seed 0)", "공식 문서: <a href=\"https://docs.pytorch.org/docs/stable/generated/torch.nn.LSTM.html\" target=\"_blank\">nn.LSTM</a>, <a href=\"https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.rnn.pack_padded_sequence.html\" target=\"_blank\">pack_padded_sequence</a>"])
 print("ok")

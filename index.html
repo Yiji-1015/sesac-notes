@@ -130,7 +130,7 @@
       <h2>🧠 모델</h2>
       <p>데이터를 숫자로 바꿔 예측하거나 생성하는 것. 원리, 학습, 평가가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day05~16, 20, 2부 Day03, Day06, Day07</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day05~16, 20, 2부 Day03, Day06~08</small></div>
         <div class="cats">
         <div class="cat">
           <h3>머신러닝 기초</h3>
@@ -160,7 +160,8 @@
         <div class="cat">
           <h3>순서 모델과 Transformer</h3>
           <p>순서가 있는 데이터를 읽는 모델에서 요즘 LLM의 뼈대까지</p>
-          <a class="item" href="topics/model/sequence-models.html"><b>순서 모델</b><small>RNN, LSTM, Autoencoder, Attention 입문</small></a>
+          <a class="item" href="topics/model/sequence-models.html"><b>순서 모델</b><small>RNN, LSTM과 문 세 개, 기울기 소실, Autoencoder, Attention 입문</small></a>
+          <a class="item" href="topics/model/power-forecast.html"><b>내일 전력 소비량 예측하기</b><small>시계열, 날짜 순서로 나누기, 기준선, LSTM, 틀린 날에서 빠진 정보 찾기</small></a>
           <a class="item" href="topics/model/llm-principles.html"><b>Transformer 구조</b><small>Token, 위치 벡터, Attention과 head, 층 하나 직접 계산, 인코더와 디코더, 다음 토큰</small></a>
         </div>
         </div>
@@ -231,7 +232,7 @@
       <h2>🛠️ 백엔드</h2>
       <p>모델을 서비스로 감싸는 것. 저장, 호출, 검색, 오류 처리가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~05</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~05, Day08</small></div>
         <div class="cats">
         <div class="cat">
           <h3>API 서버</h3>
@@ -284,6 +285,7 @@
           <h3>Agent</h3>
           <p>모델이 상황을 보고 도구를 골라 부르게 하기. 앞에서 만든 RAG와 DB를 도구로</p>
           <a class="item" href="topics/backend/agent-tools.html"><b>AI Agent와 도구</b><small>@tool과 입력 모양, 모델이 채울 인수와 앱이 채울 인수, tool_calls 한 바퀴, 답이 나올 때까지 반복</small></a>
+          <a class="item" href="topics/backend/mcp-tools.html"><b>MCP로 도구 연결하기</b><small>서버와 클라이언트, 목록 받기, 부르기, is_error, 서버 바꿔 끼우기</small></a>
           <a class="item" href="topics/backend/agent-tool-control.html"><b>Agent 도구 실행 제어</b><small>create_agent로 돌려 보고 틀린 입력, 위험한 도구, 끝없는 반복, 말로만 완료를 하나씩 막기</small></a>
         </div>
         <div class="cat">
@@ -325,6 +327,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/30</td><td>2부 Day08 <a href="topics/model/power-forecast.html">내일 전력 소비량 예측하기</a> 추가: 지난주 값, 트리 모델, LSTM을 차례로 비교하고, 가장 크게 틀린 날이 모두 공휴일인 걸 찾아 입력에 넣어 오차를 줄여요. <a href="topics/backend/mcp-tools.html">MCP로 도구 연결하기</a> 추가: 별도 프로그램의 도구 목록을 받아 부르고, 코드를 그대로 둔 채 서버만 바꿔 끼워요. <a href="topics/model/sequence-models.html">순서 모델</a>에는 LSTM의 문 세 개 계산과, 길어질수록 기울기가 사라지는 실제 값을 더했어요.</td></tr>
         <tr><td class="when">12/29</td><td>2부 Day07 <a href="topics/model/photo-classifier.html">진짜 사진 분류하기</a> 추가: 동물 사진 240장으로 작은 CNN을 처음부터 배울 때와 ResNet18을 빌려 마지막 층만 배울 때를 비교하고, 학습률이 크면 빌려 온 특징이 망가지는 것과 배우지 않은 동물에도 답하는 것을 보여 줘요. <a href="topics/model/transfer-learning.html">전이학습과 오류 분석</a>은 고정한 Backbone의 BatchNorm이 몰래 바뀌던 것을 바로잡고, 종류별 오류와 무게의 효과를 많이 틀리는 모델로 다시 보여 줘요. <a href="topics/model/cnn.html">CNN</a>에는 컬러 무늬 계산을 더하고, 잔차 연결만으로는 실패할 때도 있다고 고쳤어요.</td></tr>
         <tr><td class="when">12/28</td><td>2부 Day06 <a href="topics/model/bean-net.html">표 데이터로 신경망 만들고 저장하기</a> 추가: 콩 일곱 품종을 맞히는 신경망을 만들고, 열마다 크기를 맞추지 않았을 때와 모델 파일에 평균과 열 순서를 빠뜨렸을 때 무슨 일이 생기는지 보여 줘요. 로지스틱 회귀와도 비교해요. <a href="topics/model/dl-tensor-training.html">Tensor와 신경망 학습</a>에는 XOR과 숫자 하나씩으로 따라가는 역전파를 더했어요. 잔차 연결은 CNN 쪽에 있어서 새로 쓰지 않았어요.</td></tr>
         <tr><td class="when">12/24</td><td>2부 Day05 <a href="topics/backend/docker.html">Docker 기초</a>와 <a href="topics/backend/docker-compose.html">Docker Compose</a> 추가: 작은 메모 API를 이미지로 만들어 켜고, PostgreSQL과 함께 켜요. 포트를 안 이었을 때, DB 주소를 localhost로 적었을 때, 볼륨이 없을 때 무슨 일이 생기는지 실제로 켜서 보여 줘요.</td></tr>
