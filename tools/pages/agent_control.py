@@ -181,6 +181,7 @@ K.build(
         ("④", "<code>ToolCallLimitMiddleware</code>", "도구 호출 횟수 상한"),
     ],
     next_rows=[
+        ("<a href=\"langgraph.html\">LangGraph로 실행 순서 정하기</a>", "갈림길과 되돌아가기를 직접 정하고, 사람이 승인할 때까지 멈추기"),
         ("<a href=\"agent-tools.html\">AI Agent와 도구</a>", "<code>create_agent</code>가 대신 해 주는 반복을 직접 짜 보기"),
         ("<a href=\"rag-api.html\">FastAPI로 RAG 서비스 연결하기</a>", "서비스를 HTTP로 열기"),
         ("<a href=\"rag-eval.html\">RAG 평가</a>", "답의 내용이 근거와 맞는지 재기"),

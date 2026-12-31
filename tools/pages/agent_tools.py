@@ -142,7 +142,7 @@ practice = [("모델이 틀리게 요청하면", "실제 모델은 인수를 잘
             ("LangChain create_agent", "④의 반복(모델 호출, 도구 실행, 결과 전달, 끝날 때까지)은 <code>create_agent(model, tools, system_prompt)</code>가 대신 돌려줘요. 반복 상한은 middleware(<code>ToolCallLimitMiddleware</code>)로 붙여요. 다만 권한 검사와 답 확인은 해 주지 않아서 여전히 도구 안과 앱에서 해요."),
             ("API로 열 때", "로그인으로 회원을 정하고(요청 본문에서 받지 않아요), 확인을 못 넘긴 답이나 도구 장애는 정상 답(200)과 다른 응답(예: 502)으로 돌려줘요."),
             ("기록은 최소한으로", "실행 기록에는 단계와 시간, 보안 기록에는 누가 어떤 도구를 썼는지만 남기고, 토큰, 키, 개인정보, 문서 원문은 남기지 않아요."),
-            ("다음 주제", "여러 단계와 상태를 그래프로 다루는 LangGraph, 문서 속 지시로 모델을 조종하려는 Prompt Injection 같은 보안, 도구를 표준 방식으로 붙이는 <a href=\"mcp-tools.html\">MCP</a>로 이어져요.")]
+            ("다음 주제", "여러 단계와 상태를 그래프로 다루는 <a href=\"langgraph.html\">LangGraph</a>, 문서 속 지시로 모델을 조종하려는 Prompt Injection 같은 보안, 도구를 표준 방식으로 붙이는 <a href=\"mcp-tools.html\">MCP</a>로 이어져요.")]
 libs = [("①", "<code>@tool</code>, <code>tool_call_schema</code>, <code>invoke</code>", "도구 만들기와 실행 (langchain-core)"), ("①", "<code>SentenceTransformer</code>, <code>encode</code>", "규정 검색 (sentence-transformers)"),
         ("②", "<code>sqlite3.connect</code>, <code>execute(SQL, 값)</code>", "DB 조회 (표준 라이브러리)"),
         ("②", "<code>InjectedToolArg</code>, <code>Field</code>, <code>Annotated</code>", "숨긴 인수와 입력 범위 (langchain-core, Pydantic)"),
@@ -151,7 +151,7 @@ K.build(ROOT / "topics" / "backend" / "agent-tools.html", title="AI Agent와 도
         one_line="<b>AI Agent</b>는 도구를 부르는 모델을 <b>일이 끝날 때까지 반복해서</b> 돌리는 구조예요. 모델은 어떤 도구를 어떤 인수로 부를지 <b>요청만</b> 하고, 모델을 둘러싼 코드(<b>하네스</b>)가 실제로 실행해 결과를 돌려줘요. Agent = 모델 + 하네스예요.",
         why=why, whole=whole, steps=steps, code_file="examples/agent_tools/agent.py", practice=practice, libs=libs,
         libs_note="<code>search_rules</code>, <code>read_reservation</code>, <code>lookup_reservation</code>, <code>say</code>, <code>fake_model</code>, <code>execute</code>, <code>run_agent</code>는 이 파일 안에서 정의한 함수예요.",
-        next_rows=[("<a href=\"mcp-tools.html\">MCP로 도구 연결하기</a>", "도구를 별도 프로그램으로 떼어 여러 곳에서 쓰기"), ("<a href=\"rag-service.html\">RAG 서비스</a>", "순서가 정해진 흐름 (Agent와 비교)"), ("<a href=\"agent-tool-control.html\">Agent 도구 실행 제어</a>", "틀린 입력, 위험한 도구, 상한, 완료 확인"), ("<a href=\"rag-rerank.html\">RAG 검색 고치기</a>", "규정 검색 도구 안의 검색"),
+        next_rows=[("<a href=\"langgraph.html\">LangGraph로 실행 순서 정하기</a>", "다음 할 일을 모델이 아니라 내가 정할 때"), ("<a href=\"mcp-tools.html\">MCP로 도구 연결하기</a>", "도구를 별도 프로그램으로 떼어 여러 곳에서 쓰기"), ("<a href=\"rag-service.html\">RAG 서비스</a>", "순서가 정해진 흐름 (Agent와 비교)"), ("<a href=\"agent-tool-control.html\">Agent 도구 실행 제어</a>", "틀린 입력, 위험한 도구, 상한, 완료 확인"), ("<a href=\"rag-rerank.html\">RAG 검색 고치기</a>", "규정 검색 도구 안의 검색"),
                    ("<a href=\"rag-eval.html\">RAG 평가</a>", "검색 도구를 붙이기 전에 재기"), ("<a href=\"postgres.html\">PostgreSQL</a>", "실제 DB에서 읽기 전용 계정과 값 바인딩"),
                    ("<a href=\"llm-client.html\">LLM API 클라이언트</a>", "실제 모델 API를 부를 때")],
         sources=["다루는 범위: Day29 (2026-11-26) AI Agent와 Tool Calling. Agent와 정해진 흐름의 차이, 모델과 도구와 실행 환경의 역할, @tool과 도구 설명, 입력 모양, 메시지와 tool_calls, Agent 루프, DB 도구와 본인 것만 보기, 신원은 서버에서, 반복 상한, create_agent와 middleware. 실패 나누기, 답의 출처 확인, 회귀 시나리오는 🛠️ 실제로 할 때에 정리했어요. 실습 프로젝트의 PostgreSQL 연결, FastAPI 연결, RAG 서비스 재사용은 따라 하지 않고 이 쪽 하나로 실행되게 다시 만들었어요",

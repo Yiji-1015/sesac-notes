@@ -232,7 +232,7 @@
       <h2>🛠️ 백엔드</h2>
       <p>모델을 서비스로 감싸는 것. 저장, 호출, 검색, 오류 처리가 중심이에요.</p>
       <div class="part" data-part="class">
-        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~05, Day08</small></div>
+        <div class="part-label">📘 수업에서 배운 것<small>Day17~29, 31~32, 2부 Day01~05, Day08~09</small></div>
         <div class="cats">
         <div class="cat">
           <h3>API 서버</h3>
@@ -287,6 +287,7 @@
           <a class="item" href="topics/backend/agent-tools.html"><b>AI Agent와 도구</b><small>@tool과 입력 모양, 모델이 채울 인수와 앱이 채울 인수, tool_calls 한 바퀴, 답이 나올 때까지 반복</small></a>
           <a class="item" href="topics/backend/mcp-tools.html"><b>MCP로 도구 연결하기</b><small>서버와 클라이언트, 목록 받기, 부르기, is_error, 서버 바꿔 끼우기</small></a>
           <a class="item" href="topics/backend/agent-tool-control.html"><b>Agent 도구 실행 제어</b><small>create_agent로 돌려 보고 틀린 입력, 위험한 도구, 끝없는 반복, 말로만 완료를 하나씩 막기</small></a>
+          <a class="item" href="topics/backend/langgraph.html"><b>LangGraph로 실행 순서 정하기</b><small>State, 노드와 간선, Reducer, 조건 분기, 다시 시도, 승인까지 멈췄다 이어 가기</small></a>
         </div>
         <div class="cat">
           <h3>배포와 실행 환경</h3>
@@ -327,6 +328,7 @@
       <summary><h2>🕒 업데이트 기록</h2></summary>
       <table>
         <tr><th>날짜</th><th>무엇이 바뀌었나</th></tr>
+        <tr><td class="when">12/31</td><td>2부 Day09 <a href="topics/backend/langgraph.html">LangGraph로 실행 순서 정하기</a> 추가: 환불 처리를 예로 함수 둘을 잇고, 기록을 쌓고, 금액에 따라 가르고, 연결 실패면 한 번 더 시도하고, 담당자가 승인할 때까지 멈췄다가 이어 가요.</td></tr>
         <tr><td class="when">12/30</td><td>2부 Day08 <a href="topics/model/power-forecast.html">내일 전력 소비량 예측하기</a> 추가: 지난주 값, 트리 모델, LSTM을 차례로 비교하고, 가장 크게 틀린 날이 모두 공휴일인 걸 찾아 입력에 넣어 오차를 줄여요. <a href="topics/backend/mcp-tools.html">MCP로 도구 연결하기</a> 추가: 별도 프로그램의 도구 목록을 받아 부르고, 코드를 그대로 둔 채 서버만 바꿔 끼워요. <a href="topics/model/sequence-models.html">순서 모델</a>에는 LSTM의 문 세 개 계산과, 길어질수록 기울기가 사라지는 실제 값을 더했어요.</td></tr>
         <tr><td class="when">12/29</td><td>2부 Day07 <a href="topics/model/photo-classifier.html">진짜 사진 분류하기</a> 추가: 동물 사진 240장으로 작은 CNN을 처음부터 배울 때와 ResNet18을 빌려 마지막 층만 배울 때를 비교하고, 학습률이 크면 빌려 온 특징이 망가지는 것과 배우지 않은 동물에도 답하는 것을 보여 줘요. <a href="topics/model/transfer-learning.html">전이학습과 오류 분석</a>은 고정한 Backbone의 BatchNorm이 몰래 바뀌던 것을 바로잡고, 종류별 오류와 무게의 효과를 많이 틀리는 모델로 다시 보여 줘요. <a href="topics/model/cnn.html">CNN</a>에는 컬러 무늬 계산을 더하고, 잔차 연결만으로는 실패할 때도 있다고 고쳤어요.</td></tr>
         <tr><td class="when">12/28</td><td>2부 Day06 <a href="topics/model/bean-net.html">표 데이터로 신경망 만들고 저장하기</a> 추가: 콩 일곱 품종을 맞히는 신경망을 만들고, 열마다 크기를 맞추지 않았을 때와 모델 파일에 평균과 열 순서를 빠뜨렸을 때 무슨 일이 생기는지 보여 줘요. 로지스틱 회귀와도 비교해요. <a href="topics/model/dl-tensor-training.html">Tensor와 신경망 학습</a>에는 XOR과 숫자 하나씩으로 따라가는 역전파를 더했어요. 잔차 연결은 CNN 쪽에 있어서 새로 쓰지 않았어요.</td></tr>

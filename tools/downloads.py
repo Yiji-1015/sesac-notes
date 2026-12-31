@@ -42,6 +42,7 @@ QUAKES = ["data/usgs_pages/*", "source.md"]
 # 필요한 파일은 코드 폴더 기준. examples/ 나 terms/ 로 시작하면 저장소 기준.
 PAGES = {
     "backend/agent-tool-control": ("agent_control/agent.py", [], []),
+    "backend/langgraph": ("refund/refund.py", [], []),
     "backend/mcp-tools": ("mcp/use_tools.py", ["*.py"], ["<code>mcp</code> 2.x가 필요해요. 1.x에는 <code>MCPServer</code>와 <code>Client</code>가 없어요."]),
     "backend/agent-tools": ("agent_tools/agent.py", [ING, RAG + "more_chunks.json"], [E5]),
     "backend/api-collection": ("api_collect/collect_api.py", ["fake_server.py"], [NET]),

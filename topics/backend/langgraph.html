@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LangGraph로 실행 순서 정하기 | 부트캠프 학습 노트</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../topics/steps.css">
+</head>
+<body>
+  <main class="container wide">
+    <a class="back" href="../../index.html">← 목록으로</a>
+    <header class="note-header">
+      <span class="tag llm">백엔드</span>
+      <h1>LangGraph로 실행 순서 정하기</h1>
+      <div class="meta">백엔드 &gt; Agent</div>
+    </header>
+    <article class="note">
+      <h2 id="what">💡 한 문장으로</h2>
+      <p class="one-line">LangGraph에서는 <b>일은 함수에, 순서는 길에</b> 따로 적어요. 함수들은 표 하나를 함께 보고, 길은 그 표를 보고 <b>갈라지거나, 되돌아가거나, 사람을 기다렸다가</b> 이어져요.</p>
+      <h2 id="why">🤔 왜 필요할까?</h2>
+      <p>환불 요청을 처리한다고 해 볼게요. 금액을 확인하고, 작은 금액이면 바로 돌려주고, 큰 금액이면 담당자에게 물어요. 은행 연결이 잠깐 안 되면 한 번 더 해 보고요.</p>
+<p>순서가 정해져 있으니 <code>if</code>와 <code>while</code>로도 쓸 수 있어요. 그런데 <b>담당자가 내일 답한다면</b> 어떨까요? 함수 한가운데서 하루를 기다릴 수는 없어요. 어디까지 했는지 저장하고 끝냈다가, 답이 오면 그 자리부터 이어 가는 코드를 직접 짜야 해요.</p>
+<p><b>LangGraph</b>는 일을 작은 함수로 나누고, <b>함수 사이의 길</b>을 따로 적게 해요. 지금 어느 함수까지 했는지를 LangGraph가 알고 있으니, 갈라지고 되돌아가는 것은 물론 멈췄다 이어 가는 것도 맡길 수 있어요.</p>
+<table><tr><th>이름</th><th>뜻</th><th>환불에서는</th></tr>
+<tr><td>State (상태)</td><td>함수들이 함께 읽고 쓰는 표</td><td>주문 번호, 금액, 기록</td></tr>
+<tr><td>Node (노드)</td><td>일 하나를 하는 함수</td><td>금액 확인, 환불</td></tr>
+<tr><td>Edge (간선)</td><td>다음에 어디로 갈지</td><td>확인 → 환불</td></tr></table>
+      <h2 id="whole">🗺️ 통째로 한 번</h2>
+      <p>두 함수를 잇고 → 기록을 쌓고 → 갈라지고 → 되돌아가고 → 사람을 기다려요. ①이 LangGraph의 기본이고, 나머지는 길을 하나씩 더하는 거예요. 상자를 누르면 그 단계로 가요.</p><div class="flow" id="flow"></div><div class="out" data-out="map"></div>
+      <h2 id="steps">🔎 한 단계씩: 설명과 코드를 나란히</h2>
+      <!-- run --><div class="run-box" id="run"><p class="kicker">💻 직접 실행해 보기</p><p><a class="dl-btn" href="../../examples/refund/refund.py" download>⬇ 파이썬 파일 받기 (refund.py)</a> 데이터 파일 없이 이 파일 하나로 실행돼요.</p><details><summary>실행 방법</summary><p>받은 파일이 있는 폴더에서 실행해요.</p><pre><code>pip install langgraph
+python -i refund.py</code></pre><p>이 코드는 화면에 출력하지 않고 값을 변수에 담아 둬요. <code>-i</code>를 붙이면 끝난 뒤 <code>&gt;&gt;&gt;</code>가 떠요. 코드에 있는 변수 이름을 쳐서 값을 보고, <code>exit()</code>로 나와요.</p></details></div><!-- /run -->
+      <div class="scrolly">
+        <div class="steps">
+          <section class="step" data-step="1" id="s1"><span class="label">코드의 ① 부분</span><h3>① 함수 두 개를 이어서 실행하기</h3><p class="does">함수는 <b>표를 받아 바꿀 칸만 돌려주고,</b> 다음에 누가 실행될지는 바깥에 길로 적어요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>여러 사람이 접수증 한 장을 돌려 가며 일하는 것과 같아요. 앞사람이 금액 칸을 채우면 다음 사람이 그 칸을 보고 일해요. 이 접수증이 State예요.</p><p><code>check</code> 안에는 <code>pay</code>를 부르는 코드가 없어요. 그래서 나중에 순서를 바꿀 때 함수는 그대로 두고 길만 고치면 돼요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s1"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>class Simple(TypedDict)</code></td><td>표에 어떤 칸이 있는지. 값을 검사하지는 않아요</td></tr><tr><td><code>g.add_node(&quot;check&quot;, check)</code></td><td>함수를 이름으로 등록</td></tr><tr><td><code>g.add_edge(START, &quot;check&quot;)</code></td><td>시작하면 check로. <code>START</code>와 <code>END</code>는 함수가 아니라 입구와 출구예요</td></tr><tr><td><code>g.compile()</code></td><td>적은 길을 확인하고 실행할 수 있는 그래프로 만들기. 아직 아무 함수도 실행하지 않아요</td></tr><tr><td><code>simple.invoke({&quot;order&quot;: &quot;A-1&quot;})</code></td><td>처음 표를 넣고 끝까지 실행한 뒤, 마지막 표를 받기</td></tr></table></section><section class="step" data-step="2" id="s2"><span class="label">코드의 ② 부분</span><h3>② 앞의 기록에 이어 붙이기</h3><p class="does">칸마다 <b>새 값을 어떻게 합칠지</b> 정할 수 있어요. 정하지 않으면 덮어써요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>금액은 새 값으로 바꾸는 게 맞아요. 하지만 기록은 지우지 말고 아래에 한 줄씩 더해야 해요. 이렇게 옛 값과 새 값을 합치는 함수를 <b>Reducer</b>라고 해요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s2"></div><p>자주 하는 실수가 하나 있어요. 함수에서 앞 목록까지 붙여 돌려주는 거예요.</p><div class="out" data-out="twice"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>Annotated[list[str], add]</code></td><td>타입은 글자 목록, 합치는 방법은 <code>add</code>. LangGraph가 <code>add(옛 목록, 새 목록)</code>을 대신 불러요</td></tr><tr><td><code>from operator import add</code></td><td><code>+</code>와 같은 함수예요. 목록끼리 더하면 이어 붙어요</td></tr></table></section><section class="step" data-step="3" id="s3"><span class="label">코드의 ③ 부분</span><h3>③ 금액에 따라 다른 길로 보내기</h3><p class="does"><b>표를 보고 다음 노드의 이름을 돌려주는 함수</b>를 길에 붙이면, 요청마다 한 길로만 가요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>갈림길에 서 있는 안내원이에요. 안내원은 접수증을 읽기만 하고, 손으로 가리키기만 해요. 표를 고치거나 환불을 하지는 않아요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s3"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>by_amount(state)</code></td><td><code>"pay"</code>나 <code>"hold"</code>를 돌려줘요. 노드로 등록하지 않아요</td></tr><tr><td><code>g.add_conditional_edges(&quot;check&quot;, by_amount, [&quot;pay&quot;, &quot;hold&quot;])</code></td><td>check가 끝나면 by_amount에게 물어보기. 마지막 목록은 갈 수 있는 곳이에요</td></tr></table><p>여기서는 금액으로 갈랐지만, 이 자리에서 모델에게 "환불 문의인지 배송 문의인지"를 물어 가를 수도 있어요. 모델이 무엇을 답하든 목록에 있는 곳으로만 가게 할 수 있어요.</p></section><section class="step" data-step="4" id="s4"><span class="label">코드의 ④ 부분</span><h3>④ 연결에 실패하면 한 번만 되돌아가기</h3><p class="does">길이 <b>자기 자신으로 돌아가면</b> 반복이 돼요. 그래서 멈추는 조건을 꼭 같이 적어요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>은행에 연결이 안 되면 잠시 뒤에는 될 수도 있어요. 하지만 계속 안 되면 어느 순간 포기해야 해요. 몇 번 했는지를 표의 <code>tries</code> 칸에 적어 두고, 갈림길에서 그 칸을 봐요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s4"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>class PayState(State)</code></td><td>②의 표에 칸을 더한 표</td></tr><tr><td><code>state.get(&quot;tries&quot;, 0)</code></td><td>처음에는 아직 칸이 비어 있어서 0으로 봐요</td></tr><tr><td><code>again_or_end(state)</code></td><td>실패했고 두 번이 안 됐으면 다시, 아니면 <code>END</code></td></tr></table><p>조건을 빠뜨려도 끝없이 돌지는 않아요. 그래프가 정해진 걸음 수(<code>recursion_limit</code>)를 넘으면 오류를 내요. 하지만 사고를 막는 마지막 장치일 뿐이니, 몇 번 시도할지는 직접 정해요.</p><div class="out" data-out="limit"></div><p>이 모양을 이미 본 적이 있을 거예요. <a href="agent-tool-control.html">Agent 도구 실행 제어</a>의 <code>create_agent</code>도 되돌아가는 길이 있는 LangGraph 그래프예요.</p><div class="out" data-out="agent"></div></section><section class="step" data-step="5" id="s5"><span class="label">코드의 ⑤ 부분</span><h3>⑤ 사람이 승인할 때까지 멈췄다가 이어 가기</h3><p class="does"><code>interrupt</code>를 만나면 <b>표와 멈춘 자리를 저장하고 끝나요.</b> 답을 넣어 다시 부르면 거기서 이어 가요.</p><p class="kicker">먼저 그림으로</p><div class="idea"><p>기다리는 동안 프로그램이 붙잡혀 있지 않아요. 첫 번째 <code>invoke</code>는 질문을 돌려주고 바로 끝나요. 그 질문을 화면이나 메신저로 보내고, 답이 오면 두 번째 <code>invoke</code>를 불러요.</p><p>그 사이에 다른 환불 건도 처리할 수 있어야 하니, 어느 건의 답인지 가리킬 이름이 필요해요. 그게 <code>thread_id</code>예요.</p></div><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s5a"></div><p>담당자의 답을 넣으면 이렇게 끝나요.</p><div class="out" data-out="s5b"></div><p class="kicker">코드 읽기</p><table><tr><th>코드</th><th>뜻</th></tr><tr><td><code>interrupt(&quot;...환불할까요?&quot;)</code></td><td>질문을 내보내고 멈추기. 이어 갈 때는 담당자의 답이 이 함수의 결과가 돼요</td></tr><tr><td><code>compile(checkpointer=InMemorySaver())</code></td><td>노드가 끝날 때마다 표를 저장할 곳. 저장한 것 하나하나를 체크포인트라고 해요</td></tr><tr><td><code>{&quot;configurable&quot;: {&quot;thread_id&quot;: ...}}</code></td><td>저장한 것을 찾는 이름. 멈출 때와 이을 때 같아야 해요</td></tr><tr><td><code>Command(resume=&quot;네&quot;)</code></td><td>새 요청이 아니라 멈춘 곳에 넣을 답</td></tr></table><p>이어 갈 때 <code>approve</code>는 <b>함수의 첫 줄부터 다시</b> 실행돼요. <code>interrupt</code> 앞에서 문자를 보냈다면 두 번 보내요. 그런 일은 <code>interrupt</code> 뒤나 다른 노드에 둬요.</p><p class="kicker">이 단계까지 실행하면</p><div class="out" data-out="s5"></div></section>
+        </div>
+        <aside class="codepanel" id="panel">
+          <div class="bar"><span class="file">examples/refund/refund.py</span><span id="pills"></span><button class="pill" id="showall" type="button">전체 보기</button></div>
+          <div class="now" id="now"></div>
+          <div class="legend"><i style="background:#3ddc84"></i>이 단계에서 추가된 줄<i style="background:rgba(255,255,255,.35)"></i>앞 단계에서 만든 줄</div>
+          <div class="codewrap"><pre class="code" id="code"></pre></div>
+        </aside>
+      </div>
+      <h2 id="practice">🛠️ 실제로 할 때</h2>
+      <table><tr><th>상황</th><th>어떻게</th></tr><tr><td>순서가 한 줄이고 금방 끝난다</td><td>LangGraph 없이 함수를 차례로 부르고 <code>if</code>를 써요. 길이 여럿이고, 중간에 멈추거나 어디까지 했는지 남겨야 할 때 그래프가 값을 해요.</td></tr><tr><td>무엇을 할지 모델이 고르게 하고 싶다</td><td><code>create_agent</code>가 더 짧아요. 순서를 내가 정해야 하면 <code>StateGraph</code>를 써요. 그래프의 노드 하나에서 <code>create_agent</code>로 만든 Agent를 부를 수도 있어요.</td></tr><tr><td>그냥 다시 시도하기만 하면 된다</td><td><code>g.add_node("pay", pay, retry_policy=RetryPolicy(max_attempts=2))</code>처럼 노드에 맡길 수 있어요. 이때 함수는 <code>ConnectionError</code> 같은 오류를 그대로 내야 해요. ④처럼 길로 만들면 시도한 횟수와 결과가 표에 남아요.</td></tr><tr><td>돈을 보냈는데 응답만 끊겼다</td><td>연결 실패로 보여도 환불은 됐을 수 있어요. 다시 시도하면 두 번 나가요. 은행에 주문 번호 같은 <b>같은 요청 번호</b>를 함께 보내서, 은행이 두 번째 요청을 알아보게 해야 해요. 그래프가 막아 주지 않아요.</td></tr><tr><td>프로그램을 껐다 켜도 이어 가야 한다</td><td><code>InMemorySaver</code>는 메모리에만 있어서 끄면 사라져요. SQLite나 PostgreSQL에 저장하는 체크포인터로 바꿔요. 나머지 코드는 같아요.</td></tr><tr><td>새 주문인데 앞 주문의 기록이 섞여 나온다</td><td><code>thread_id</code>를 다시 쓴 거예요. 저장된 표에 이어서 실행되니 <code>log</code>와 <code>tries</code>가 앞 건에서 계속돼요. 건마다 새 이름을 써요.</td></tr><tr><td>어느 노드를 지났는지 보고 싶다</td><td><code>for step in retrying.stream({"order": "A-3"}, stream_mode="updates"): print(step)</code>. 노드가 끝날 때마다 이름과 바꾼 칸이 나와요. 길 전체 그림은 <code>print(refund.get_graph().draw_mermaid())</code>로 얻어요.</td></tr></table>
+      <h2 id="libs">📦 이 코드에 쓴 라이브러리</h2>
+      <table><tr><th>단계</th><th>함수</th><th>하는 일</th></tr><tr><td>①</td><td><code>StateGraph</code>, <code>START</code>, <code>END</code>, <code>add_node</code>, <code>add_edge</code>, <code>compile</code>, <code>invoke</code></td><td>노드와 길을 적고 실행하기 (langgraph)</td></tr><tr><td>②</td><td><code>Annotated</code>, <code>operator.add</code></td><td>칸을 합치는 방법 붙이기 (표준 라이브러리)</td></tr><tr><td>③④</td><td><code>add_conditional_edges</code></td><td>표를 보고 다음 노드 고르기 (langgraph)</td></tr><tr><td>⑤</td><td><code>interrupt</code>, <code>Command</code>, <code>InMemorySaver</code>, <code>get_state</code></td><td>멈추고, 저장하고, 이어 가기 (langgraph)</td></tr></table>
+      <p><code>check</code>, <code>pay</code>, <code>hold</code>, <code>try_pay</code>, <code>approve</code>와 길을 고르는 함수들은 이 파일 안에서 정의했어요.</p>
+      <h2 id="next">이어서 볼 주제</h2>
+      <table><tr><th>주제</th><th>연결</th></tr><tr><td><a href="agent-tools.html">AI Agent와 도구</a></td><td>모델이 다음 할 일을 고르는 반복</td></tr><tr><td><a href="agent-tool-control.html">Agent 도구 실행 제어</a></td><td><code>create_agent</code>에 확인과 상한 붙이기</td></tr><tr><td><a href="mcp-tools.html">MCP로 도구 연결하기</a></td><td>노드에서 쓸 도구를 다른 프로그램에서 가져오기</td></tr></table>
+      <h2>원본 자료</h2>
+      <ul><li>다루는 범위: 2부 Day09 (2026-12-31) Agent Engineering 중 LangGraph. State, Node, Edge, Reducer, 조건 분기, 재시도와 종료. 승인에서 멈췄다 이어 가기는 공식 문서를 보고 더했어요</li><li>데이터: 연습용 주문 네 건과 가짜 은행 (직접 만든 값)</li><li>결과 값: <code>tools/pages/langgraph_flow.py</code>가 실제로 실행한 결과 (Python 3.13.16, langgraph 1.2.24, langchain 1.5.2, 모델 호출 없음)</li><li>공식 문서: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank">Graph API</a>, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank">Interrupts</a>, <a href="https://docs.langchain.com/oss/python/langgraph/persistence" target="_blank">Persistence</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents" target="_blank">Workflows and agents</a></li><li>실행 환경: <span id="env"></span></li></ul>
+    </article>
+  </main>
+  <script src="../../glossary.js"></script>
+  <script src="../../note.js"></script>
+  <script src="langgraph-data.js"></script>
+  <script src="../../topics/steps.js"></script>
+
+</body>
+</html>

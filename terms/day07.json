@@ -27,10 +27,7 @@
  },
  {
   "term": "내부 노드",
-  "aliases": [
-   "노드",
-   "Node"
-  ],
+  "aliases": [],
   "full": "Internal node (내부 노드)",
   "short": "루트 다음에 이어지는 중간 질문들. 자료를 다시 둘로 나눠요.",
   "analogy": "",

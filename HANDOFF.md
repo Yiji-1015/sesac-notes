@@ -267,6 +267,12 @@
 - `sequence-models` ④에 문 계산과 기울기 표를 더했어요
 - 만들지 않은 것: Transformer 다시 설명, 세 모델을 한 API로 묶기, 모델 교환과 보고서 (겹치거나 부수 로직)
 
+### 2부 Day09 (2026-12-31) LangGraph
+
+- `topics/backend/langgraph.html`(원고 `tools/pages/langgraph_flow.py`, 예제 `examples/refund`). 예제 폴더 이름을 `langgraph`로 하면 패키지 이름과 헷갈려서 `refund`로 했어요
+- ⑤의 `interrupt`와 체크포인터는 원본에 말로만 나와서 공식 문서를 보고 더했어요. Thread와 Checkpoint는 01-05에 다시 나올 예정이에요
+- 만들지 않은 것: 노드 7개짜리 통합 Agent(FastAPI, 설정, 검증기, mock/live 전환). 부수 로직이 많고 `rag-api`와 겹쳐요
+
 ### 페이지 만들기
 
 - 페이지마다 `tools/pages/*.py` 빌드 스크립트가 있어요. 실행하면 예제를 단계별로 돌리고, 결과를 담아 `topics/.../*.html`과 `*-data.js`를 다시 만들어요.
